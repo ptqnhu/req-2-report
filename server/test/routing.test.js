@@ -17,7 +17,7 @@ async function knowledgeDir() {
   const files = {
     "joins.yaml": "key: loan number\n",
     "gotchas.md": "# Gotchas\n- trap\n",
-    "lifecycle.yaml": "# The stages a loan goes through.\nstages: []\n",
+    "loan-stages.yaml": "# The stages a loan goes through.\nstages: []\n",
     "glossary/bankruptcy.yaml": "# ══ Bankruptcy (NLS) ══\n# NLS terms for accounts in bankruptcy.\n- term: Account in Bankruptcy\n  synonyms: [BK account, in BK]\n  sql: NLS.dbo.loanacct a WHERE EXISTS (SELECT 1 FROM NLS.dbo.loanacct_statuses s)\n",
     "glossary/dealer.yaml": "- term: Dealer Name\n  sql: APM.dbo.dealer.dealer_nm\n",
     "tables/NLS/loanacct.yaml": "name: NLS.dbo.loanacct\nrow_means: one row per loan account\nuse_for: servicing\n",
@@ -43,13 +43,13 @@ test("the index: tables from schemas and notes, joins and gotchas always sent, t
   assert.deepEqual(index.tables.map((t) => t.id), ["APM.dbo.loan", "APM.dbo.dealer", "NLS.dbo.loanacct", "NLS.dbo.loanacct_statuses", "NLS.dbo.task"]);
   assert.deepEqual(index.pieces.map((p) => [p.path, p.kind]), [
     ["glossary/bankruptcy.yaml", "topic"], ["glossary/dealer.yaml", "topic"], ["gotchas.md", "always"], ["joins.yaml", "always"],
-    ["lifecycle.yaml", "topic"], ["tables/APM/loan.yaml", "table"], ["tables/NLS/loanacct.yaml", "table"],
+    ["loan-stages.yaml", "topic"], ["tables/APM/loan.yaml", "table"], ["tables/NLS/loanacct.yaml", "table"],
   ]);
   const bk = index.pieces.find((p) => p.path === "glossary/bankruptcy.yaml");
   assert.equal(bk.summary, "Bankruptcy (NLS) NLS terms for accounts in bankruptcy. Terms: Account in Bankruptcy (BK account, in BK)");
   const map = routerMap(index);
   assert.match(map, /How the databases link \(joins\.yaml\):\nkey: loan number/);
-  assert.match(map, /- lifecycle\.yaml: The stages a loan goes through\n/);
+  assert.match(map, /- loan-stages\.yaml: The stages a loan goes through\n/);
   assert.match(map, /- NLS\.dbo\.loanacct: one row per loan account; servicing\n- NLS\.dbo\.loanacct_statuses\n/);
 });
 
