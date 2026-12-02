@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 export const KNOWLEDGE_DIR = fileURLToPath(new URL("../../../../knowledge/", import.meta.url));
 
 // golden/ is left out on purpose: those verified queries test the assistant, so it mustn't see them.
-// glossary/ holds one YAML file per topic (customer, collection...), all of them sent. Every other .yaml or .md file
-// at the top of knowledge/ (joins.yaml, gotchas.md...) is sent too, except README.md, which is for people.
+// glossary/ holds one YAML file per topic (customer, collection...). Every other .yaml or .md file at the top of
+// knowledge/ (joins.yaml, gotchas.md...) is shared too, except README.md, which is for people.
 const SHARED = /\.(ya?ml|md)$/i;
 const NOT_SENT = new Set(["readme.md"]);
 
 /** A file's text, without whole-line `#` comments in YAML (Markdown `#` lines are headings); "" if it's missing. */
-async function readText(file) {
+export async function readText(file) {
   let raw;
   try { raw = await readFile(file, "utf8"); } catch { return ""; }
   const lines = raw.replace(/^﻿/, "").split(/\r?\n/);
@@ -23,24 +23,33 @@ async function readText(file) {
 const list = (dir) => readdir(dir).catch(() => []);
 
 /**
- * The knowledge base for this database as plain text for the AI, one `### <path>` section per file:
- * glossary/*.yaml, the top-level files (by name), then tables/<database>/*.yaml (the folder matched ignoring case).
- * "" when there's none.
+ * The knowledge files for these databases (one name or a list), in the order they're sent: glossary/*.yaml, the
+ * top-level files (by name), then tables/<database>/*.yaml for each database in turn (the folder matched ignoring case).
+ * [{ path, kind: "glossary" | "shared" | "table", database? }], paths relative to `dir`.
  */
-export async function loadKnowledge(database, dir = KNOWLEDGE_DIR) {
+export async function knowledgeFiles(databases, dir = KNOWLEDGE_DIR) {
   const glossary = (await list(join(dir, "glossary"))).filter((f) => /\.ya?ml$/i.test(f)).sort();
   const shared = (await list(dir)).filter((f) => SHARED.test(f) && !NOT_SENT.has(f.toLowerCase())).sort();
-  const files = [...glossary.map((f) => `glossary/${f}`), ...shared];
-  const want = String(database || "").toLowerCase();
-  const tablesDir = (await list(join(dir, "tables"))).find((d) => d.toLowerCase() === want);
-  if (tablesDir) {
+  const files = [...glossary.map((f) => ({ path: `glossary/${f}`, kind: "glossary" })), ...shared.map((f) => ({ path: f, kind: "shared" }))];
+  const folders = await list(join(dir, "tables"));
+  for (const database of [].concat(databases || [])) {
+    const tablesDir = folders.find((d) => d.toLowerCase() === String(database).toLowerCase());
+    if (!tablesDir) continue;
     const tables = (await list(join(dir, "tables", tablesDir))).filter((f) => /\.ya?ml$/i.test(f)).sort();
-    files.push(...tables.map((f) => `tables/${tablesDir}/${f}`));
+    files.push(...tables.map((f) => ({ path: `tables/${tablesDir}/${f}`, kind: "table", database })));
   }
+  return files;
+}
+
+/**
+ * The whole knowledge base for these databases as plain text for the AI, one `### <path>` section per file, in the
+ * order of knowledgeFiles. "" when there's none.
+ */
+export async function loadKnowledge(databases, dir = KNOWLEDGE_DIR) {
   const sections = [];
-  for (const f of files) {
-    const text = await readText(join(dir, f));
-    if (text) sections.push(`### ${f}\n${text}`);
+  for (const { path } of await knowledgeFiles(databases, dir)) {
+    const text = await readText(join(dir, path));
+    if (text) sections.push(`### ${path}\n${text}`);
   }
   return sections.join("\n\n");
 }

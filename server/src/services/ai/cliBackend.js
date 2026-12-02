@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { HttpError } from "../../lib/errors.js";
 import { findClaudeCli } from "./claudeCli.js";
-import { INSTRUCTIONS, OUTPUT_SCHEMA, databaseContext, toAnswer } from "./prompt.js";
 
 /** Earlier turns become a transcript, since each CLI run starts a fresh session. */
 function toPrompt(messages) {
@@ -40,18 +39,18 @@ function runCli(cli, args, input, { cwd, timeoutMs }) {
 }
 
 /**
- * Asks Claude for a query by running the Claude Code CLI headless (claude -p), signed in with
- * the account that's logged in to Claude Code on this computer. No tools, no saved session.
+ * Asks Claude for a JSON answer in the shape of `schema` by running the Claude Code CLI headless (claude -p), signed in
+ * with the account that's logged in to Claude Code on this computer. No tools, no saved session. `system` is [{ text }].
  */
-export async function writeQueryWithCli({ schema, database, sqlName, knowledge, messages }, { model, effort, cliPath, timeoutMs = 180_000, run = runCli } = {}) {
-  // The system prompt (with the whole schema and knowledge base) goes in a file: Windows caps a command line at 32,767 characters.
+export async function askWithCli({ system, schema, messages }, { model, effort, cliPath, timeoutMs = 180_000, run = runCli } = {}) {
+  // The system prompt (with the schemas and knowledge base) goes in a file: Windows caps a command line at 32,767 characters.
   const dir = await mkdtemp(path.join(tmpdir(), "rb-ai-"));
   let printed;
   try {
     const promptFile = path.join(dir, "system.txt");
-    await writeFile(promptFile, `${INSTRUCTIONS}\n\n${databaseContext({ database, sqlName, schema, knowledge })}`, "utf8");
+    await writeFile(promptFile, system.map((p) => p.text).join("\n\n"), "utf8");
     const args = [
-      "-p", "--output-format", "json", "--json-schema", JSON.stringify(OUTPUT_SCHEMA),
+      "-p", "--output-format", "json", "--json-schema", JSON.stringify(schema),
       "--system-prompt-file", promptFile,
       "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
       ...(model ? ["--model", model] : []), ...(effort ? ["--effort", effort] : []),
@@ -67,6 +66,6 @@ export async function writeQueryWithCli({ schema, database, sqlName, knowledge, 
   catch { throw new HttpError(502, "The AI assistant sent an answer the app couldn't read. Try again."); }
   if (result.is_error) throw new HttpError(502, `The AI assistant couldn't answer: ${result.result || result.subtype}`);
   const out = result.structured_output;
-  if (!out) throw new HttpError(502, "The AI assistant didn't return a query. Try rewording the request.");
-  return toAnswer(out);
+  if (!out) throw new HttpError(502, "The AI assistant didn't return an answer. Try rewording the request.");
+  return out;
 }

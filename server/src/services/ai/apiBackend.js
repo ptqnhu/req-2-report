@@ -1,6 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { HttpError } from "../../lib/errors.js";
-import { INSTRUCTIONS, OUTPUT_SCHEMA, databaseContext, toAnswer } from "./prompt.js";
 
 let defaultClient;
 const getClient = () => (defaultClient ??= new Anthropic());
@@ -19,21 +18,21 @@ function friendlyError(e) {
   return new HttpError(503, "The AI assistant isn't set up. Set ANTHROPIC_API_KEY on the app's server and restart it.");
 }
 
-/** Asks Claude for a query through the Claude API, with ANTHROPIC_API_KEY. */
-export async function writeQueryWithApi({ schema, database, sqlName, knowledge, messages }, { model, effort, client } = {}) {
+/**
+ * Asks Claude through the Claude API, with ANTHROPIC_API_KEY, for a JSON answer in the shape of `schema`.
+ * `system` is [{ text, cache }]: parts marked cache (the large ones that stay the same through a conversation) are
+ * cached between questions.
+ */
+export async function askWithApi({ system, schema, messages }, { model, effort, client, maxTokens = 16000 } = {}) {
   let response;
   try {
     response = await (client ?? getClient()).beta.messages.create({
       model,
-      max_tokens: 16000,
+      max_tokens: maxTokens,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort, format: { type: "json_schema", schema: OUTPUT_SCHEMA } },
-      system: [
-        { type: "text", text: INSTRUCTIONS },
-        // The schema and knowledge base are the large, unchanging part, so they're cached between questions about the same database.
-        { type: "text", text: databaseContext({ database, sqlName, schema, knowledge }), cache_control: { type: "ephemeral" } },
-      ],
+      output_config: { ...(effort ? { effort } : {}), format: { type: "json_schema", schema } },
+      system: system.map(({ text, cache }) => ({ type: "text", text, ...(cache ? { cache_control: { type: "ephemeral" } } : {}) })),
       messages,
     });
   } catch (e) {
@@ -44,7 +43,7 @@ export async function writeQueryWithApi({ schema, database, sqlName, knowledge, 
   if (response.stop_reason === "max_tokens") throw new HttpError(502, "The AI assistant's answer was cut off. Try a narrower request.");
   const text = response.content.find((b) => b.type === "text")?.text;
   try {
-    return toAnswer(JSON.parse(text));
+    return JSON.parse(text);
   } catch {
     throw new HttpError(502, "The AI assistant sent an answer the app couldn't read. Try again.");
   }
