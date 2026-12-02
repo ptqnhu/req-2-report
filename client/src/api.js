@@ -39,8 +39,12 @@ export const api = {
   knowledgeItem: (id) => request(`/knowledge/item?id=${encodeURIComponent(id)}`),
   /** Saves an edited item into its file: { id, changed }. `version` is the one knowledgeItem returned. */
   saveKnowledgeItem: (id, text, version) => request("/knowledge/item", { method: "PUT", body: { id, text, version } }),
-  /** The AI's version of the draft, for `request`: { text, summary }. Nothing is saved. */
-  refineKnowledge: (id, text, request) => request("/knowledge/refine", { method: "POST", body: { id, text, request } }),
+  /**
+   * The AI's version of the draft: { text, summary, stillOpen }. `input` is { request } (a change to make) or
+   * { answers: [{ question, where, answer }], notes, concise } (what the analyst knows, for a refined definition).
+   * Nothing is saved.
+   */
+  refineKnowledge: (id, text, input) => request("/knowledge/refine", { method: "POST", body: { id, text, ...input } }),
   rdl: (payload) => request("/rdl", { method: "POST", body: payload }),
   listTemplates: () => request("/templates"),
   saveTemplate: (tpl) => request(`/templates/${encodeURIComponent(tpl.name)}`, { method: "PUT", body: tpl }),

@@ -207,15 +207,26 @@ time and return the whole item, edited, in the same format.
 - Never add or change confirmed: or confirmed_by: unless the request says plainly that it is confirmed, and by whom.
 - Return a list entry without its leading "- ", starting at column 0, exactly as the editor shows it.
 - If the request is a question rather than a change, return the item unchanged and answer in the summary.
-- summary: one or two sentences on what you changed, and what is still open.`;
+- summary: one or two sentences on what you changed, and what is still open.
+- still_open: the item's questions that are still unanswered after your edit, as they now read in the item.`;
+
+/** Added when the analyst asks for a refined, concise definition (the "Answer questions" and "Refine definition" forms). */
+export const CONCISE_INSTRUCTIONS = `Make the definition refined and concise (after folding in anything the analyst gave):
+- The meaning opens with one plain sentence saying what it is in business terms, then the rule a report needs (the
+  SQL condition, the codes and what they mean, which date to use), then only the caveats that change a query.
+- Merge overlapping sentences, cut repetition, filler and history that doesn't affect a query. Prefer short bullets
+  ("- ") over long paragraphs when there are several cases.
+- Keep every fact, code, value and caveat that matters; never drop one to save words. Never shorten SQL.
+- Keep the other fields (synonyms, sql, date_column...) and their order; tidy their wording only if it's unclear.`;
 
 export const REFINE_SCHEMA = {
   type: "object",
   properties: {
     text: { type: "string", description: "The whole item, edited, in the same format." },
     summary: { type: "string", description: "What changed, and what is still open." },
+    still_open: { type: "array", items: { type: "string" }, description: "Questions still unanswered after the edit." },
   },
-  required: ["text", "summary"],
+  required: ["text", "summary", "still_open"],
   additionalProperties: false,
 };
 
@@ -258,19 +269,32 @@ async function refineContext(detail, dir, max = 80_000) {
   return out;
 }
 
+/** The analyst's answers as a list for the prompt; blank answers are left out (those questions stay open). */
+const answerList = (answers) => (answers || [])
+  .filter((a) => text(a?.answer))
+  .map((a) => `- Question${a.where ? ` (${a.where})` : ""}: ${text(a.question)}\n  Answer: ${String(a.answer).trim()}`)
+  .join("\n");
+
 /**
- * Asks the AI to refine an item's draft: { text, summary }. `draft` is what's in the editor now, `request` what the
- * person wants changed or answered. The answer is checked to parse before it's returned; nothing is saved.
+ * Asks the AI to refine an item's draft: { text, summary, stillOpen }. `draft` is what's in the editor now. `input` is
+ * the request (a string), or { request, answers: [{ question, where, answer }], notes, concise }: answers to the
+ * item's open questions and anything else the analyst knows, to fold in, and with `concise` a rewrite into a refined,
+ * concise definition. The answer is checked to parse before it's returned; nothing is saved.
  */
-export async function refineItem(id, draft, request, options, dir = KNOWLEDGE_DIR) {
+export async function refineItem(id, draft, input, options, dir = KNOWLEDGE_DIR) {
+  const { request = "", answers = [], notes = "", concise = false } = typeof input === "string" ? { request: input } : input || {};
   const detail = await readItem(id, dir);
   const questions = detail.questions.map((q) => `- ${q.where ? `${q.where}: ` : ""}${q.text}`).join("\n");
   const fence = detail.format === "markdown" ? "markdown" : "yaml";
+  const given = answerList(answers);
   const content = [
     `The item: ${detail.name} (${detail.file}).`,
     `What's in the editor now:\n\`\`\`${fence}\n${draft}\n\`\`\``,
     questions ? `Its open questions:\n${questions}` : "",
-    `The request:\n${request}`,
+    given ? `The analyst's answers. Fold each into the right field and remove the question it answers; questions without an answer stay open:\n${given}` : "",
+    text(notes) ? `More from the analyst, to work in where it belongs:\n${String(notes).trim()}` : "",
+    text(request) ? `The request:\n${String(request).trim()}` : "",
+    concise ? CONCISE_INSTRUCTIONS : "",
   ].filter(Boolean).join("\n\n");
   const system = [{ text: REFINE_INSTRUCTIONS }, { text: await refineContext(detail, dir) }];
   const out = await askJson({ system, schema: REFINE_SCHEMA, messages: [{ role: "user", content }] }, options);
@@ -279,5 +303,6 @@ export async function refineItem(id, draft, request, options, dir = KNOWLEDGE_DI
   if (detail.format === "yaml" && parseDocument(textOut).errors.length) {
     throw new HttpError(502, "The AI assistant's version isn't valid YAML. Try again, or make the change by hand.");
   }
-  return { text: textOut, summary: text(out?.summary) };
+  const stillOpen = Array.isArray(out?.still_open) ? out.still_open.map(text).filter(Boolean) : [];
+  return { text: textOut, summary: text(out?.summary), stillOpen };
 }

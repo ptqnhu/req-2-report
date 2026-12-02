@@ -91,9 +91,36 @@ test("knowledge editor: refine sends the draft, the request and related items, a
     return JSON.stringify({ structured_output: { text: "term: Funded\nmeaning: money paid out\nsql: x = 22", summary: "Removed the TODO." } });
   };
   const out = await refineItem("glossary/funding.yaml#Funded", "term: Funded\nsql: x = 22", "It's dated by Completed", fake, dir);
-  assert.deepEqual(out, { text: "term: Funded\nmeaning: money paid out\nsql: x = 22", summary: "Removed the TODO." });
+  assert.deepEqual(out, { text: "term: Funded\nmeaning: money paid out\nsql: x = 22", summary: "Removed the TODO.", stillOpen: [] });
   assert.match(sent, /It's dated by Completed/);
   assert.match(sent, /Which date/);
   fake.run = async () => JSON.stringify({ structured_output: { text: "term: [broken", summary: "" } });
   await assert.rejects(refineItem("glossary/funding.yaml#Funded", "term: Funded", "x", fake, dir), (e) => e.status === 502);
+});
+
+test("knowledge editor: answers and notes go to the AI, blank answers stay open, concise asks for a tighter definition", async () => {
+  const dir = await setup();
+  let sent;
+  const fake = {
+    backend: "cli", cliPath: "claude",
+    run: async (cli, args, input) => {
+      sent = input;
+      return JSON.stringify({ structured_output: {
+        text: "term: Funded\nmeaning: money paid out on Completed\nsql: x = 22", summary: "Folded in the date.", still_open: ["Who books it?"],
+      } });
+    },
+  };
+  const out = await refineItem("glossary/funding.yaml#Funded", "term: Funded\nsql: x = 22", {
+    answers: [
+      { question: "Which date", where: "", answer: "the date it reached Completed" },
+      { question: "Who books it?", where: "", answer: "  " },
+    ],
+    notes: "Finance reports on it monthly",
+    concise: true,
+  }, fake, dir);
+  assert.deepEqual(out.stillOpen, ["Who books it?"]);
+  assert.match(sent, /Question: Which date\n {2}Answer: the date it reached Completed/);
+  assert.doesNotMatch(sent, /Who books it\?\n {2}Answer/);
+  assert.match(sent, /Finance reports on it monthly/);
+  assert.match(sent, /refined and concise/);
 });

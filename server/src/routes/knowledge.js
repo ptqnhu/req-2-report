@@ -31,16 +31,35 @@ router.put("/knowledge/item", asyncHandler(async (req, res) => {
   res.json(await saveItem(readId(req.body?.id), text, version));
 }));
 
+/** The answers given in the "Answer questions" form: [{ question, where, answer }], at most 200. */
+function readAnswers(list) {
+  if (list == null) return [];
+  if (!Array.isArray(list) || list.length > 200) throw new HttpError(400, "The answers aren't in the right shape.");
+  return list.map((a) => ({
+    question: requireString(a?.question, "question", { max: 4000 }),
+    where: requireString(a?.where ?? "", "where", { max: 300 }),
+    answer: requireString(a?.answer ?? "", "answer", { max: 20_000 }),
+  }));
+}
+
 /**
- * POST /api/knowledge/refine { id, text, request } -> { text, summary }: the AI's version of the draft in the editor,
- * with what it changed. Nothing is saved.
+ * POST /api/knowledge/refine { id, text, request?, answers?, notes?, concise? } -> { text, summary, stillOpen }: the
+ * AI's version of the draft in the editor. `answers` ([{ question, where, answer }]) and `notes` are what the analyst
+ * knows, to fold in; `concise` asks for a refined, concise definition, and is enough on its own. Nothing is saved.
  */
 router.post("/knowledge/refine", asyncHandler(async (req, res) => {
   const draft = requireString(req.body?.text, "text", { max: 500_000, allowEmpty: false });
-  const request = requireString(req.body?.request, "request", { max: 20_000 }).trim();
-  if (!request) throw new HttpError(400, "Say what to change, or answer one of the questions.");
+  const request = requireString(req.body?.request ?? "", "request", { max: 20_000 }).trim();
+  const notes = requireString(req.body?.notes ?? "", "notes", { max: 20_000 }).trim();
+  const answers = readAnswers(req.body?.answers);
+  const concise = req.body?.concise === true;
+  // A concise rewrite needs nothing else: "Refine definition" on an item that's only been seen in the data
+  if (!request && !notes && !concise && !answers.some((a) => a.answer.trim())) {
+    throw new HttpError(400, "Answer at least one question, add a note, or say what to change.");
+  }
   const options = { backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs };
-  res.json(await refineItem(readId(req.body?.id), draft, request, options));
+  const input = { request, answers, notes, concise };
+  res.json(await refineItem(readId(req.body?.id), draft, input, options));
 }));
 
 export default router;

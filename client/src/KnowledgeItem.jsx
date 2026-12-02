@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Icon } from "./components/Icon.jsx";
 import RichText from "./components/RichText.jsx";
+import Segmented from "./components/Segmented.jsx";
 
 const STATE_NAME = { open: "Open questions", seen: "Seen in data", confirmed: "Confirmed" };
 /** Fields whose value is SQL or a column, shown as code. */
@@ -30,12 +31,12 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [prompt, setPrompt] = useState("");
+  const [start, setStart] = useState({ mode: "answers", focus: null, prompt: "" }); // how the editor opens
   const panel = useRef(null);
 
   useEffect(() => {
     let live = true;
-    setDetail(null); setError(""); setEditing(false); setPrompt("");
+    setDetail(null); setError(""); setEditing(false);
     api.knowledgeItem(id).then((d) => live && setDetail(d)).catch((e) => live && setError(e.message));
     return () => { live = false; };
   }, [id]);
@@ -48,7 +49,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
     return () => window.removeEventListener("keydown", onKey);
   }, [editing, onClose]);
 
-  const answer = (q) => { setPrompt(`Answer to "${q.text}"${q.where ? ` (${q.where})` : ""}: `); setEditing(true); };
+  const open = (mode, focus = null) => { setStart({ mode, focus, prompt: "" }); setEditing(true); };
 
   return (
     <div className="kn-drawer-wrap" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !editing) onClose(); }}>
@@ -66,10 +67,10 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
             )}
           </div>
           <div className="row kn-drawer-actions">
-            {detail && !editing && <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>Edit</button>}
+            {detail && !editing && <button type="button" className="btn btn-sm" onClick={() => open("request")}>Edit</button>}
             {detail && !editing && (
-              <button type="button" className="btn btn-sm" onClick={() => { setPrompt(""); setEditing(true); }}>
-                <Icon name="spark" /> Refine with AI
+              <button type="button" className="btn btn-sm" onClick={() => open(detail.questions.length ? "answers" : "refine")}>
+                <Icon name="spark" /> {detail.questions.length ? "Answer with AI" : "Refine with AI"}
               </button>
             )}
             <button type="button" className="kn-close" aria-label="Close" onClick={onClose} disabled={editing}>×</button>
@@ -80,7 +81,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
         {!detail && !error && <p className="muted">Loading…</p>}
 
         {detail && editing && (
-          <Editor detail={detail} initialPrompt={prompt}
+          <Editor detail={detail} start={start}
             onCancel={() => setEditing(false)}
             onSaved={(newId) => { setEditing(false); onSaved(newId); }} />
         )}
@@ -97,7 +98,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
                         {q.where && <code className="kn-where">{q.where}</code>}
                         <span>{q.text}</span>
                         {q.ask && q.ask !== detail.ask && <span className="kn-ask">Ask {q.ask}</span>}
-                        <button type="button" className="kn-answer" onClick={() => answer(q)}>Answer</button>
+                        <button type="button" className="kn-answer" onClick={() => open("answers", n)}>Answer</button>
                       </li>
                     ))}
                   </Folded>
@@ -106,7 +107,14 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
             )}
 
             <section className="kn-sec">
-              <h3>Definition</h3>
+              <div className="row between kn-def-head">
+                <h3>Definition</h3>
+                {detail.questions.length === 0 && (
+                  <button type="button" className="kn-answer" onClick={() => open("refine")}>
+                    <Icon name="spark" /> Refine definition
+                  </button>
+                )}
+              </div>
               {detail.format === "markdown"
                 ? <RichText className="kn-md" text={detail.text} />
                 : detail.value ? <Fields value={detail.value} skip={["term"]} /> : <pre className="kn-code">{detail.text}</pre>}
@@ -203,30 +211,55 @@ function Related({ related, byId, stageName, onOpen, self }) {
  * Edits the item's YAML (or Markdown) by hand or with the AI. The AI's version shows as changes to accept or discard;
  * nothing reaches the file until Save.
  */
-function Editor({ detail, initialPrompt, onCancel, onSaved }) {
+function Editor({ detail, start, onCancel, onSaved }) {
+  const hasQuestions = detail.questions.length > 0;
   const [draft, setDraft] = useState(detail.text);
-  const [request, setRequest] = useState(initialPrompt);
+  // "answers" (fill in the open questions), "refine" (no questions left: tighten the definition) or "request"
+  const [mode, setMode] = useState(start.mode === "request" ? "request" : hasQuestions ? "answers" : "refine");
+  const [request, setRequest] = useState(start.prompt || "");
+  const [answers, setAnswers] = useState(() => detail.questions.map(() => ""));
+  const [notes, setNotes] = useState("");
+  const [concise, setConcise] = useState(true);
   const [suggestion, setSuggestion] = useState(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [showChanges, setShowChanges] = useState(false);
   const ask = useRef(null);
 
+  // Opened from a question's Answer button: put the cursor in that question's box
   useEffect(() => {
-    if (!initialPrompt && !ask.current) return;
-    ask.current?.focus();
-    ask.current?.setSelectionRange(initialPrompt.length, initialPrompt.length);
-  }, [initialPrompt]);
+    if (mode === "answers" && start.focus != null) document.getElementById(`kn-answer-${start.focus}`)?.focus();
+    else if (mode === "refine") document.getElementById("kn-notes")?.focus();
+    else if (mode === "request") ask.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changed = draft.replace(/\s+$/, "") !== detail.text.replace(/\s+$/, "");
   // A glossary term or a stage is one entry in its file; anything else is the whole file
   const what = detail.id.includes("#") || detail.id.startsWith("stage:") ? "entry" : "file";
+  const answered = answers.filter((a) => a.trim()).length;
+  // A concise rewrite needs nothing else, so "Refine definition" works with the notes box left empty
+  const canBuild = answered > 0 || notes.trim().length > 0 || (mode === "refine" && concise);
 
   async function refine() {
     setBusy("ai"); setError(""); setSuggestion(null);
-    try { setSuggestion(await api.refineKnowledge(detail.id, draft, request)); }
-    catch (e) { setError(e.message); }
+    try {
+      const input = mode === "answers"
+        ? {
+          answers: detail.questions.map((q, n) => ({ question: q.text, where: q.where, answer: answers[n] })).filter((a) => a.answer.trim()),
+          notes, concise,
+        }
+        : mode === "refine" ? { notes, concise } : { request };
+      setSuggestion(await api.refineKnowledge(detail.id, draft, input));
+    } catch (e) { setError(e.message); }
     finally { setBusy(""); }
+  }
+
+  /** Takes the AI's version into the editor; the answers it used are done with. */
+  function useSuggestion() {
+    setDraft(suggestion.text);
+    setSuggestion(null);
+    if (mode === "request") setRequest("");
+    else { setAnswers(detail.questions.map(() => "")); setNotes(""); }
   }
 
   async function save() {
@@ -235,48 +268,108 @@ function Editor({ detail, initialPrompt, onCancel, onSaved }) {
     catch (e) { setError(e.message); setBusy(""); }
   }
 
+  const onCtrlEnter = (ok) => (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && ok && !busy) { e.preventDefault(); refine(); } };
+  const same = suggestion && suggestion.text.replace(/\s+$/, "") === draft.replace(/\s+$/, "");
   const rows = Math.min(28, Math.max(8, draft.split("\n").length + 1));
   return (
     <div className="kn-editor">
       <section className="kn-ai">
-        <h3><Icon name="spark" /> Refine with AI</h3>
-        <p className="muted kn-ai-help">
-          Answer a question or say what to change. The AI rewrites the {what} below using only what you tell it and
-          what the knowledge base already says; you review the change before anything is saved.
-        </p>
-        {detail.questions.length > 0 && (
-          <div className="kn-ai-chips">
-            {detail.questions.slice(0, 8).map((q, n) => (
-              <button key={n} type="button" className="kn-chip"
-                onClick={() => { setRequest(`Answer to "${q.text}"${q.where ? ` (${q.where})` : ""}: `); ask.current?.focus(); }}>
-                {q.where ? `${q.where}: ` : ""}{q.text.length > 70 ? `${q.text.slice(0, 68)}…` : q.text}
-              </button>
-            ))}
-          </div>
-        )}
-        <textarea ref={ask} className="kn-ai-input" rows={3} value={request} onChange={(e) => setRequest(e.target.value)}
-          placeholder='e.g. "The values are 1 = phone, 2 = text, 3 = email" or "Tidy up the meaning"'
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && request.trim() && !busy) refine(); }} />
-        <div className="row kn-ai-go">
-          <button type="button" className="btn btn-primary btn-sm" onClick={refine} disabled={!request.trim() || !!busy}>
-            {busy === "ai" ? "Thinking…" : "Ask the AI"}
-          </button>
-          <span className="muted kn-hint">Ctrl+Enter</span>
+        <div className="row between kn-ai-head">
+          <h3><Icon name="spark" /> Refine with AI</h3>
+          <Segmented label="How to refine" value={mode} onChange={(m) => { setMode(m); setSuggestion(null); }}
+            options={[hasQuestions ? ["answers", "Answer questions"] : ["refine", "Refine definition"], ["request", "Ask for a change"]]} />
         </div>
+
+        {mode === "answers" ? (
+          <>
+            <p className="muted kn-ai-help">
+              Write what you know under each question; a few words is enough. Leave a question blank if nobody knows
+              yet. The AI folds your answers into the {what} and, if you like, rewrites it as a short, clear definition.
+              You review the change before anything is saved.
+            </p>
+            <ol className="kn-answers">
+              {detail.questions.map((q, n) => (
+                <li key={n} className={answers[n].trim() ? "done" : ""}>
+                  <label htmlFor={`kn-answer-${n}`} className="kn-answer-q">
+                    {q.where && <code className="kn-where">{q.where}</code>}
+                    <span>{q.text}</span>
+                    {q.ask && <span className="kn-ask">Ask {q.ask}</span>}
+                  </label>
+                  <textarea id={`kn-answer-${n}`} className="kn-ai-input kn-answer-input"
+                    rows={Math.min(6, Math.max(1, answers[n].split("\n").length))} value={answers[n]}
+                    placeholder="Your answer (leave blank if unknown)"
+                    onChange={(e) => { const v = e.target.value; setAnswers((a) => a.map((x, i) => (i === n ? v : x))); }}
+                    onKeyDown={onCtrlEnter(canBuild)} />
+                </li>
+              ))}
+            </ol>
+            <label className="kn-answer-q" htmlFor="kn-notes">Anything else the AI should know</label>
+            <textarea id="kn-notes" className="kn-ai-input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. who uses it, an exception, a better example" onKeyDown={onCtrlEnter(canBuild)} />
+            <div className="row kn-ai-go">
+              <button type="button" className="btn btn-primary btn-sm" onClick={refine} disabled={!canBuild || !!busy}>
+                {busy === "ai" ? "Building…" : concise ? "Build refined definition" : "Fold in my answers"}
+              </button>
+              <label className="kn-concise">
+                <input type="checkbox" checked={concise} onChange={(e) => setConcise(e.target.checked)} />
+                Make it concise
+              </label>
+              <span className="muted kn-hint">{answered} of {detail.questions.length} answered · Ctrl+Enter</span>
+            </div>
+          </>
+        ) : mode === "refine" ? (
+          <>
+            <p className="muted kn-ai-help">
+              This {what} has no open questions: it was worked out from the data. The AI rewrites it as a short, clear
+              definition, keeping every fact, code and caveat. Add anything you know that it should correct or include,
+              or leave the box empty for a cleaner version of what's there. You review the change before anything is
+              saved.
+            </p>
+            <label className="kn-answer-q" htmlFor="kn-notes">Corrections or anything to add (optional)</label>
+            <textarea id="kn-notes" className="kn-ai-input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)}
+              placeholder="e.g. Finance counts it from the funding date, not the contract date" onKeyDown={onCtrlEnter(canBuild)} />
+            <div className="row kn-ai-go">
+              <button type="button" className="btn btn-primary btn-sm" onClick={refine} disabled={!canBuild || !!busy}>
+                {busy === "ai" ? "Refining…" : concise ? "Refine definition" : "Work in my notes"}
+              </button>
+              <label className="kn-concise">
+                <input type="checkbox" checked={concise} onChange={(e) => setConcise(e.target.checked)} />
+                Make it concise
+              </label>
+              <span className="muted kn-hint">Ctrl+Enter</span>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted kn-ai-help">
+              Say what to change, or ask about the {what}. The AI uses only what you tell it and what the knowledge base
+              already says; you review the change before anything is saved.
+            </p>
+            <textarea ref={ask} className="kn-ai-input" rows={3} value={request} onChange={(e) => setRequest(e.target.value)}
+              placeholder='e.g. "Tidy up the meaning" or "Add the synonym PIF"' onKeyDown={onCtrlEnter(!!request.trim())} />
+            <div className="row kn-ai-go">
+              <button type="button" className="btn btn-primary btn-sm" onClick={refine} disabled={!request.trim() || !!busy}>
+                {busy === "ai" ? "Thinking…" : "Ask the AI"}
+              </button>
+              <span className="muted kn-hint">Ctrl+Enter</span>
+            </div>
+          </>
+        )}
 
         {suggestion && (
           <div className="kn-suggestion">
             {suggestion.summary && <p className="kn-summary-text">{suggestion.summary}</p>}
-            {suggestion.text.replace(/\s+$/, "") === draft.replace(/\s+$/, "")
-              ? <p className="muted">No changes to the entry.</p>
-              : <Diff before={draft} after={suggestion.text} />}
+            {suggestion.stillOpen?.length > 0 && (
+              <div className="kn-still-open">
+                <p>Still open after this:</p>
+                <ul className="kn-list">{suggestion.stillOpen.map((q, i) => <li key={i}>{q}</li>)}</ul>
+              </div>
+            )}
+            {same ? <p className="muted">No changes to the {what}.</p> : <Diff before={draft} after={suggestion.text} />}
             <div className="row kn-suggestion-actions">
-              {suggestion.text.replace(/\s+$/, "") !== draft.replace(/\s+$/, "") && (
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => { setDraft(suggestion.text); setSuggestion(null); setRequest(""); }}>
-                  Use this
-                </button>
-              )}
+              {!same && <button type="button" className="btn btn-primary btn-sm" onClick={useSuggestion}>Use this</button>}
               <button type="button" className="btn btn-sm" onClick={() => setSuggestion(null)}>Discard</button>
+              {!same && <span className="muted kn-hint">Then check it below and Save.</span>}
             </div>
           </div>
         )}
