@@ -59,7 +59,7 @@ export default function DetailsStep({
                   ) : <span className="unit">{kinds[0][1]}</span>}
                   {s.kind === "range" && family(c.type) === "Date" && (
                     <>
-                      <span className="unit">Starts on</span>
+                      <span className="unit sep">Starts on</span>
                       <select className="sel" value={s.def?.preset || "none"} aria-label={`Default for ${c.label}`}
                         onChange={(e) => setDef(s.col, { preset: e.target.value, from: s.def?.from || "", to: s.def?.to || "" })}>
                         {DATE_PRESETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
