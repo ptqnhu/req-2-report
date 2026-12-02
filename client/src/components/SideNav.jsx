@@ -6,11 +6,12 @@ import { Icon } from "./Icon.jsx";
 const TOOLS = [
   ["build", "#/build", "SSRS report", "file"],
   ["templates", "#/templates", "Templates", "layers"],
+  ["knowledge", "#/knowledge", "Knowledge", "book"],
 ];
 
 /**
  * The menu on the left of every page: the app's logo (click it to minimize or expand the menu), then the main
- * menu of report tools. `current` is the page on show ("build" or "templates").
+ * menu of report tools. `current` is the page on show ("build", "templates" or "knowledge").
  */
 export default function SideNav({ current }) {
   const here = (on) => (on ? { className: "side-link current", "aria-current": "page" } : { className: "side-link" });

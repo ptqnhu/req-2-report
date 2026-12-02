@@ -135,9 +135,9 @@ function Fields({ value, skip = [] }) {
 }
 
 function Value({ k, v }) {
-  if (v == null || v === "") return <span className="lc-missing">Not known yet</span>;
+  if (v == null || v === "") return <span className="kn-missing">Not known yet</span>;
   if (typeof v === "string") {
-    if (/^TODO\b/.test(v.trim())) return <span className="lc-missing">{v.trim() === "TODO" ? "Not known yet" : v}</span>;
+    if (/^TODO\b/.test(v.trim())) return <span className="kn-missing">{v.trim() === "TODO" ? "Not known yet" : v}</span>;
     return CODE_FIELDS.test(k) ? <code className="kn-inline-code">{v}</code> : <RichText text={v} />;
   }
   if (typeof v !== "object") return <span>{String(v)}</span>;
@@ -153,7 +153,7 @@ function Value({ k, v }) {
     // A map of codes or values (31: Unsubmitted, BR: branch) reads best as a table
     if (v.map.every(([, x]) => x == null || typeof x !== "object")) {
       return (
-        <table className="lc-codes kn-codes">
+        <table className="kn-codes">
           <tbody>{v.map.map(([c, x]) => <tr key={c}><td><code>{c}</code></td><td><RichText text={String(x ?? "")} /></td></tr>)}</tbody>
         </table>
       );
@@ -247,7 +247,7 @@ function Editor({ detail, initialPrompt, onCancel, onSaved }) {
         {detail.questions.length > 0 && (
           <div className="kn-ai-chips">
             {detail.questions.slice(0, 8).map((q, n) => (
-              <button key={n} type="button" className="lc-chip"
+              <button key={n} type="button" className="kn-chip"
                 onClick={() => { setRequest(`Answer to "${q.text}"${q.where ? ` (${q.where})` : ""}: `); ask.current?.focus(); }}>
                 {q.where ? `${q.where}: ` : ""}{q.text.length > 70 ? `${q.text.slice(0, 68)}…` : q.text}
               </button>

@@ -3081,3 +3081,831 @@ html {
     white-space: nowrap
   }
 }
+
+/* RichText: paragraphs and nested bullet lists from the knowledge base */
+.rich > * + * {
+  margin-top: 8px
+}
+
+.rich p {
+  margin: 0
+}
+
+.rich ul {
+  margin: 0;
+  padding-left: 20px
+}
+
+.rich ul ul {
+  margin-top: 2px
+}
+
+.rich li + li {
+  margin-top: 2px
+}
+
+/* ── Knowledge page (#/knowledge): every knowledge item, how sure we are of it, and its open questions ── */
+.kn-dot {
+  --k: var(--ink2);
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--k)
+}
+
+.kn-dot.kn-confirmed { --k: var(--pos) }
+.kn-dot.kn-seen { background: transparent; box-shadow: inset 0 0 0 1.5px var(--pos) }
+.kn-dot.kn-open { --k: var(--warn) }
+
+.kn-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line2)
+}
+
+.kn-bar .kn-confirmed { background: var(--pos) }
+.kn-bar .kn-seen { background: color-mix(in srgb, var(--pos) 35%, transparent) }
+.kn-bar .kn-open { background: var(--warn); opacity: .6 }
+
+.kn-summary .kn-bar {
+  margin: 16px 0 8px
+}
+
+.kn-summary-note {
+  font-size: 12.5px
+}
+
+.kn-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px
+}
+
+.kn-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left
+}
+
+.kn-tile-btn {
+  cursor: pointer
+}
+
+.kn-tile-btn:hover {
+  border-color: var(--hover-line)
+}
+
+.kn-tile-btn.on {
+  border-color: var(--ink);
+  background: var(--field)
+}
+
+.kn-tile-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums
+}
+
+.kn-tile-label {
+  font-size: 12.5px;
+  color: var(--ink2)
+}
+
+.kn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 20px 0 12px
+}
+
+.kn-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 220px;
+  max-width: 360px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: 1px solid var(--btn-line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink2)
+}
+
+.kn-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 7px 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  outline: none
+}
+
+.kn-search:focus-within {
+  border-color: var(--ink2)
+}
+
+.kn-group {
+  border-top: 1px solid var(--line2)
+}
+
+.kn-group:first-child {
+  border-top: 0
+}
+
+.kn-group-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr minmax(100px, max-content) minmax(100px, max-content);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer
+}
+
+.kn-team-row {
+  grid-template-columns: 1fr max-content
+}
+
+.kn-group-row:hover,
+.kn-group.on .kn-group-row {
+  background: var(--field)
+}
+
+.kn-group-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px
+}
+
+.kn-group-name {
+  font-weight: 500
+}
+
+.kn-group-kind {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink2)
+}
+
+.kn-group-count,
+.kn-group-q {
+  font-size: 12.5px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+  text-align: right
+}
+
+.kn-items,
+.kn-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0
+}
+
+.kn-items {
+  padding: 2px 4px 12px
+}
+
+.kn-item {
+  border-bottom: 1px solid var(--line2)
+}
+
+.kn-item:last-child {
+  border-bottom: 0
+}
+
+.kn-item-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 7px 2px;
+  font-size: 13.5px
+}
+
+.kn-item-open,
+.kn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer
+}
+
+.kn-item-open:hover .kn-item-name,
+.kn-link:hover {
+  text-decoration: underline
+}
+
+.kn-item-open:focus-visible,
+.kn-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px
+}
+
+.kn-item-name {
+  font-weight: 500
+}
+
+.kn-item-note {
+  font-size: 12px;
+  color: var(--ink2)
+}
+
+.kn-item-note.kn-open { color: var(--warn) }
+.kn-item-note.kn-confirmed { color: var(--pos) }
+
+.kn-ask {
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mist);
+  color: var(--ink2)
+}
+
+.kn-stages {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px
+}
+
+.kn-stages .kn-chip {
+  font-size: 12px;
+  padding: 0 8px;
+  color: inherit;
+  text-decoration: none
+}
+
+.kn-file {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink3)
+}
+
+.kn-file a {
+  color: var(--ink2)
+}
+
+.kn-questions {
+  margin: 0 2px 10px 19px
+}
+
+.kn-questions li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 4px 0;
+  font-size: 13px
+}
+
+.kn-questions li::before {
+  content: "?";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center
+}
+
+.kn-where {
+  font-size: 12px;
+  color: var(--ink2)
+}
+
+.kn-team-questions {
+  margin: 4px 4px 12px
+}
+
+.kn-team-questions li {
+  border-bottom: 1px solid var(--line2);
+  padding: 7px 0
+}
+
+.kn-team-questions li:last-child {
+  border-bottom: 0
+}
+
+.kn-q-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 500;
+  min-width: min(100%, 220px)
+}
+
+.kn-q-item .kn-file {
+  margin-left: 0;
+  font-weight: 400
+}
+
+.kn-team-tip {
+  margin: 4px 4px 10px
+}
+
+@media (max-width: 640px) {
+  .kn-group-row {
+    grid-template-columns: 1fr max-content;
+    gap: 6px 12px
+  }
+
+  .kn-group-row .kn-bar {
+    grid-column: 1 / -1;
+    grid-row: 2
+  }
+
+  .kn-group-count {
+    text-align: left
+  }
+
+  .kn-search {
+    max-width: none;
+    margin-left: 0
+  }
+
+  .kn-file {
+    margin-left: 0
+  }
+}
+
+/* Knowledge item panel (KnowledgeItem.jsx): slides in from the right over the list */
+.kn-drawer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(0, 0, 0, .28)
+}
+
+.kn-drawer {
+  width: min(760px, 100%);
+  height: 100%;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--card-line);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, .14);
+  padding: 24px 28px 40px;
+  animation: kn-slide .18s ease-out
+}
+
+@keyframes kn-slide {
+  from { transform: translateX(24px); opacity: .6 }
+  to { transform: none; opacity: 1 }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-drawer { animation: none }
+}
+
+.kn-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line2)
+}
+
+.kn-drawer-head h2 {
+  font-size: 22px;
+  margin: 2px 0 6px;
+  overflow-wrap: anywhere
+}
+
+.kn-drawer-head .stepno {
+  overflow-wrap: anywhere
+}
+
+.kn-drawer-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2)
+}
+
+.kn-drawer-actions {
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px
+}
+
+.kn-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer
+}
+
+.kn-close:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--ink)
+}
+
+.kn-close:disabled {
+  opacity: .35;
+  cursor: default
+}
+
+.kn-sec {
+  margin-bottom: 24px
+}
+
+.kn-sec h3,
+.kn-ai h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px
+}
+
+.kn-drawer-questions {
+  margin-left: 0
+}
+
+.kn-answer {
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  cursor: pointer
+}
+
+.kn-answer:hover {
+  color: var(--ink)
+}
+
+.kn-fields {
+  margin: 0;
+  display: grid;
+  gap: 10px
+}
+
+.kn-field {
+  display: grid;
+  grid-template-columns: minmax(110px, 150px) minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13.5px
+}
+
+.kn-field dt {
+  color: var(--ink2);
+  font-size: 12.5px;
+  padding-top: 1px
+}
+
+.kn-field dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere
+}
+
+.kn-field .kn-fields {
+  padding-left: 10px;
+  border-left: 2px solid var(--line2)
+}
+
+.kn-inline-code,
+.kn-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  padding: 2px 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere
+}
+
+.kn-code {
+  display: block;
+  padding: 10px 12px
+}
+
+.kn-list {
+  margin: 0;
+  padding-left: 18px
+}
+
+.kn-list li + li {
+  margin-top: 4px
+}
+
+.kn-chip {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--btn-line);
+  background: var(--field);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 2px 10px;
+  cursor: pointer
+}
+
+.kn-chip:hover {
+  border-color: var(--hover-line)
+}
+
+.kn-missing {
+  font-size: 13px;
+  color: var(--warn);
+  font-style: italic
+}
+
+.kn-codes {
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: min(100%, 360px)
+}
+
+.kn-codes td {
+  vertical-align: top;
+  padding: 4px 14px 4px 0;
+  border-bottom: 1px solid var(--line2)
+}
+
+.kn-codes code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  padding: 1px 6px
+}
+
+.kn-md {
+  font-size: 13.5px
+}
+
+.kn-rel-block + .kn-rel-block {
+  margin-top: 12px
+}
+
+.kn-rel-label {
+  font-size: 12.5px;
+  color: var(--ink2);
+  margin-bottom: 6px
+}
+
+.kn-rels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px
+}
+
+.kn-rels .kn-list {
+  width: 100%;
+  font-size: 13px
+}
+
+.kn-rel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--btn-line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: none;
+  cursor: pointer
+}
+
+.kn-rel:hover {
+  border-color: var(--hover-line)
+}
+
+.kn-rel svg {
+  width: 12px;
+  height: 12px
+}
+
+.kn-rel-group {
+  color: var(--ink3);
+  font-size: 11.5px
+}
+
+.kn-rel-none {
+  cursor: default;
+  border-style: dashed
+}
+
+.kn-rel-none code {
+  font-size: 12px
+}
+
+/* Editor */
+.kn-ai {
+  padding: 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  background: var(--field)
+}
+
+.kn-ai-help {
+  font-size: 12.5px;
+  margin-bottom: 10px
+}
+
+.kn-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px
+}
+
+.kn-ai-chips .kn-chip {
+  font-size: 12px;
+  text-align: left
+}
+
+.kn-ai-input,
+.kn-code-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--btn-line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  resize: vertical
+}
+
+.kn-code-input {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  background: var(--code-bg);
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 2
+}
+
+.kn-ai-input:focus,
+.kn-code-input:focus {
+  outline: none;
+  border-color: var(--ink2)
+}
+
+.kn-ai-go {
+  gap: 10px;
+  margin-top: 8px
+}
+
+.kn-hint {
+  font-size: 12px;
+  margin-top: 6px
+}
+
+.kn-suggestion {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line2)
+}
+
+.kn-summary-text {
+  font-size: 13.5px;
+  margin-bottom: 10px
+}
+
+.kn-suggestion-actions {
+  gap: 8px;
+  margin-top: 10px
+}
+
+.kn-editor-head {
+  margin-bottom: 8px
+}
+
+.kn-editor-head h3 {
+  margin-bottom: 0
+}
+
+.kn-editor-foot {
+  position: sticky;
+  bottom: -40px;
+  gap: 10px;
+  padding: 14px 0 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line2)
+}
+
+.kn-diff {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+  padding: 6px 0;
+  border: 1px solid var(--line2);
+  border-radius: 8px;
+  background: var(--code-bg);
+  max-height: 420px;
+  overflow: auto
+}
+
+.kn-diff-line {
+  display: flex;
+  padding: 0 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere
+}
+
+.kn-diff-line > span {
+  flex: none;
+  width: 16px;
+  color: var(--ink3);
+  user-select: none
+}
+
+.kn-diff-add { background: var(--pos-bg) }
+.kn-diff-add > span { color: var(--pos) }
+.kn-diff-del { background: var(--neg-bg); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--neg) 45%, transparent) }
+.kn-diff-del > span { color: var(--neg) }
+.kn-diff-same { color: var(--ink2) }
+
+.kn-diff-fold {
+  padding: 0 10px;
+  color: var(--ink3)
+}
+
+@media (max-width: 640px) {
+  .kn-drawer {
+    padding: 18px 16px 32px
+  }
+
+  .kn-drawer-head {
+    flex-direction: column
+  }
+
+  .kn-field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px
+  }
+
+  .kn-editor-foot {
+    bottom: -32px
+  }
+}
+
+.kn-more {
+  margin-left: 0;
+  padding: 4px 0
+}

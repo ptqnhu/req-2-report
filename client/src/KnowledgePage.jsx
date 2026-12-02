@@ -207,7 +207,7 @@ function Item({ item, stageName, onOpen }) {
         {item.ask && <span className="kn-ask">Ask {item.ask}</span>}
         {item.stages.length > 0 && item.section !== "Loan stages" && (
           <span className="kn-stages">
-            {item.stages.map((id) => <a key={id} className="lc-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
+            {item.stages.map((id) => <a key={id} className="kn-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
           </span>
         )}
         <span className="kn-file">{item.file}</span>
@@ -258,7 +258,7 @@ function ByTeam({ items, open, toggle, searching, stageName, onOpen }) {
                     <span>{x.text}</span>
                     {x.item.stages.length > 0 && x.item.section !== "Loan stages" && (
                       <span className="kn-stages">
-                        {x.item.stages.map((id) => <a key={id} className="lc-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
+                        {x.item.stages.map((id) => <a key={id} className="kn-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
                       </span>
                     )}
                   </li>
