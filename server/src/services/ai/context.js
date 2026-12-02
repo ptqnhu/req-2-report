@@ -5,7 +5,7 @@ import { KNOWLEDGE_DIR, knowledgeFiles, readText } from "./knowledge.js";
 
 // The schemas and knowledge base split into pieces, so a request can be sent only the ones it needs:
 // - always: joins.yaml and gotchas.md, small and needed by almost every query
-// - topics: each glossary file and every other top-level knowledge file (lifecycle.yaml...)
+// - topics: each glossary file and every other top-level knowledge file
 // - tables: each table or view, its line from the schema file plus its notes file under knowledge/tables/ if any
 // A selection is { everything: true } or { topics: Set, tables: Set } of lowercased ids.
 

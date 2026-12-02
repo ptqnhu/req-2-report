@@ -33,8 +33,6 @@ export const api = {
   aiQuery: (environment, messages, sql) => request("/ai/query", { method: "POST", body: { environment, messages, sql } }),
   /** The columns of a query the user wrote themselves: { columns, table, note, databases }. */
   aiColumns: (environment, sql) => request("/ai/columns", { method: "POST", body: { environment, sql } }),
-  /** The loan stages from the knowledge base (knowledge/lifecycle.yaml): { lifecycle: { phases, stages } | null }. */
-  lifecycle: () => request("/lifecycle"),
   /** Every knowledge item, how sure we are of it, and its open questions: { items, stages }. */
   knowledge: () => request("/knowledge"),
   /** One knowledge item with everything about it: { ...item, format, text, version, value, related }. */

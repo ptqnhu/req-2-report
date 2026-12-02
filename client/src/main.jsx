@@ -2,21 +2,18 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import TemplatesPage from "./TemplatesPage.jsx";
-import LoanStagesPage from "./LoanStagesPage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
 import SideNav from "./components/SideNav.jsx";
 import "./styles.css";
 
 /**
- * Pages outside the builder: "#/templates" the template designer, "#/stages" the loan stages ("#/stages/<id>" opens
- * one stage; "#/lifecycle", its old link, still works) and "#/knowledge" the knowledge tracker. Anything else is the
- * SSRS report builder.
+ * Pages outside the builder: "#/templates" the template designer and "#/knowledge" the knowledge tracker
+ * ("#/knowledge/<id>" opens one item). Anything else is the SSRS report builder.
  */
-const PAGES = { "#/templates": "templates", "#/stages": "stages", "#/lifecycle": "stages", "#/knowledge": "knowledge" };
+const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge" };
 const pageOf = (hash) => PAGES[hash] || PAGES[hash.split("/").slice(0, 2).join("/")] || null;
 const TITLES = {
   templates: "Templates · LoanMart Insights",
-  stages: "Loan stages · LoanMart Insights",
   knowledge: "Knowledge · LoanMart Insights",
 };
 
@@ -38,7 +35,6 @@ function Root() {
       <SideNav current={page || "build"} />
       <div className="app-page">
         {page === "templates" && <TemplatesPage />}
-        {page === "stages" && <LoanStagesPage />}
         {page === "knowledge" && <KnowledgePage />}
         <div hidden={!!page}><App /></div>
       </div>

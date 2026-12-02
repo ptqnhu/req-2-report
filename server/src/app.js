@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import templateRoutes from "./routes/templates.js";
 import rdlRoutes from "./routes/rdl.js";
 import aiRoutes from "./routes/ai.js";
-import loanStagesRoutes from "./routes/loanStages.js";
 import knowledgeRoutes from "./routes/knowledge.js";
 import { errorHandler, notFound } from "./lib/errors.js";
 
@@ -26,7 +25,6 @@ export function createApp() {
   app.use("/api", templateRoutes);
   app.use("/api", rdlRoutes);
   app.use("/api", aiRoutes());
-  app.use("/api", loanStagesRoutes);
   app.use("/api", knowledgeRoutes);
   app.use("/api", notFound);
 

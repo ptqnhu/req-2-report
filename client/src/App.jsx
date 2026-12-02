@@ -11,7 +11,6 @@ import ReportStep from "./steps/ReportStep.jsx";
 import { useRdlExport } from "./hooks/useRdlExport.js";
 import { sortRows } from "./utils/table.js";
 import { sampleRows } from "./utils/sampleRows.js";
-import { ASK_EVENT } from "./utils/askAi.js";
 
 /** `sql` is the query the columns were read from: the report is built from it, not from whatever is in the editor now. */
 const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" };
@@ -35,7 +34,6 @@ export default function App() {
   const [environment, setEnvironmentRaw] = useState(DEFAULT_ENVIRONMENT); // production, sandbox or qa: names the database
   const [sql, setSql] = useState("");
   const [aiChat, setAiChat] = useState([]); // the conversation with the AI query assistant
-  const [aiSeed, setAiSeed] = useState(null); // { text, n }: a request typed into the AI box from another page
   const answers = useRef(new Map()); // the columns of each query the AI wrote, by its SQL
   const [analysis, setAnalysis] = useState(EMPTY_ANALYSIS);
   const [tpl, setTpl] = useState(DEFAULT_TPL);
@@ -108,22 +106,6 @@ export default function App() {
         if (r.databases.length) setDatabase(r.databases[0].name);
       })
       .catch((e) => { setDatabases([]); setError(e.message); });
-  }, []);
-
-  // Another page (Loan stages) starts a report: open the Query step with the request typed in, not sent.
-  const latest = useRef({});
-  latest.current = { databases, database, setDatabase, go };
-  useEffect(() => {
-    const onAsk = (e) => {
-      const { databases: have, database: current, setDatabase: pick, go: show } = latest.current;
-      const want = (e.detail?.databases || []).map((d) => d.toLowerCase());
-      const match = want.map((w) => have?.find((d) => d.name.toLowerCase() === w)).find(Boolean);
-      if (match && match.name !== current) pick(match.name);
-      show("query");
-      setAiSeed((s) => ({ text: e.detail?.text || "", n: (s?.n || 0) + 1 }));
-    };
-    window.addEventListener(ASK_EVENT, onAsk);
-    return () => window.removeEventListener(ASK_EVENT, onAsk);
   }, []);
 
   // Made-up rows that fit the columns' types: the report's look, not its data
@@ -253,7 +235,7 @@ export default function App() {
           {step === "query" && (
             <QueryStep databases={databases} database={database} setDatabase={setDatabase} environment={environment}
               setEnvironment={setEnvironment} sql={sql} setSql={setSql}
-              aiChat={aiChat} setAiChat={setAiChat} aiSeed={aiSeed} onAnswer={rememberAnswer} onAiBusy={setAiBusy} busy={busy}
+              aiChat={aiChat} setAiChat={setAiChat} onAnswer={rememberAnswer} onAiBusy={setAiBusy} busy={busy}
               onSubmit={() => { if (!busy && !aiBusy) next(); }} />
           )}
 
