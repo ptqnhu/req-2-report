@@ -10,7 +10,7 @@ const exampleSql = (apm) => `SELECT\n      l.loan_no\n    , l.application_recvd_
  * databases: [{ name, tables }] from the schema files, or null while loading.
  * environment: production, sandbox or qa, which decides the database's name in queries (APM is Repl_APM outside QA).
  */
-export default function QueryStep({ databases, database, setDatabase, environment, setEnvironment, sql, setSql, aiChat, setAiChat, aiSeed, onAnswer, onAiBusy, busy }) {
+export default function QueryStep({ databases, database, setDatabase, environment, setEnvironment, sql, setSql, aiChat, setAiChat, aiSeed, onAnswer, onAiBusy, busy, onSubmit }) {
   const [copied, setCopied] = useState(""); // a note in place of the hint, for a few seconds after copying
   const timer = useRef();
   const EXAMPLE_SQL = exampleSql(databaseName("APM", environment));
@@ -46,10 +46,10 @@ export default function QueryStep({ databases, database, setDatabase, environmen
         <p className="fld-hint">
           {databases && !databases.length
             ? "Add a schema file for each database to server/schemas/, then reload."
-            : `The AI reads this database's schema file. The report runs the query against it on the SSRS server${sqlName !== database ? `, where it's named ${sqlName}` : ""}.`}
+            : `The AI finds each piece of information in the database that holds it, and joins databases on the loan number when a report needs more than one. The report connects to this database on the SSRS server${sqlName !== database ? `, where it's named ${sqlName}` : ""}; it follows the main database of the AI's query.`}
         </p>
       </div>
-      {database && <AiAssistant database={database} environment={environment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat} seed={aiSeed} onAnswer={onAnswer} onBusy={onAiBusy} locked={busy} />}
+      {database && <AiAssistant environment={environment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat} seed={aiSeed} onAnswer={onAnswer} onBusy={onAiBusy} locked={busy} />}
       <div className="panel">
         <label className="fld">
           <span className="fld-label">SQL query</span>
@@ -57,12 +57,14 @@ export default function QueryStep({ databases, database, setDatabase, environmen
             onKeyDown={(e) => {
               // Tab in the empty box takes the example, as in an IDE; otherwise Tab moves focus as usual
               if (e.key === "Tab" && !e.shiftKey && !sql && !busy) { e.preventDefault(); setSql(EXAMPLE_SQL); }
+              // Ctrl+Enter reads the columns, the same as the Read columns button
+              if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSubmit?.(); }
             }} />
         </label>
         <div className="panel-foot">
           <span className="muted" role="status">
             {copied || (sql
-              ? "Only SELECT statements (including WITH … SELECT) are allowed. The app never runs the query."
+              ? "Only SELECT statements (including WITH … SELECT) are allowed. The app never runs the query. Ctrl+Enter reads the columns."
               : "Press Tab or choose Use example to start from the example query. The app never runs the query.")}
           </span>
           {sql

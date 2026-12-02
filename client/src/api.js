@@ -13,7 +13,12 @@ async function request(path, { method = "GET", body } = {}) {
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status });
+  if (!res.ok) {
+    const fallback = res.status >= 500
+      ? `The server hit a problem (${res.status}). Try again in a moment; if it keeps happening, check the server log.`
+      : `Request failed (${res.status}).`;
+    throw Object.assign(new Error(data.error || fallback), { status: res.status });
+  }
   return data;
 }
 
@@ -22,11 +27,22 @@ export const api = {
   databases: () => request("/databases"),
   /**
    * messages: [{role: "user", content} | {role: "assistant", sql, explanation}].
-   * Returns { sql, explanation, columns, table }: the AI works out the columns, since the query is never run.
+   * Returns { sql, explanation, columns, table, databases }: the AI picks the databases and works out the columns,
+   * since the query is never run. `databases` are the ones the query reads, the main one first.
    */
-  aiQuery: (database, environment, messages, sql) => request("/ai/query", { method: "POST", body: { database, environment, messages, sql } }),
-  /** The columns of a query the user wrote themselves: { columns, table, note }. */
-  aiColumns: (database, environment, sql) => request("/ai/columns", { method: "POST", body: { database, environment, sql } }),
+  aiQuery: (environment, messages, sql) => request("/ai/query", { method: "POST", body: { environment, messages, sql } }),
+  /** The columns of a query the user wrote themselves: { columns, table, note, databases }. */
+  aiColumns: (environment, sql) => request("/ai/columns", { method: "POST", body: { environment, sql } }),
+  /** The loan stages from the knowledge base (knowledge/lifecycle.yaml): { lifecycle: { phases, stages } | null }. */
+  lifecycle: () => request("/lifecycle"),
+  /** Every knowledge item, how sure we are of it, and its open questions: { items, stages }. */
+  knowledge: () => request("/knowledge"),
+  /** One knowledge item with everything about it: { ...item, format, text, version, value, related }. */
+  knowledgeItem: (id) => request(`/knowledge/item?id=${encodeURIComponent(id)}`),
+  /** Saves an edited item into its file: { id, changed }. `version` is the one knowledgeItem returned. */
+  saveKnowledgeItem: (id, text, version) => request("/knowledge/item", { method: "PUT", body: { id, text, version } }),
+  /** The AI's version of the draft, for `request`: { text, summary }. Nothing is saved. */
+  refineKnowledge: (id, text, request) => request("/knowledge/refine", { method: "POST", body: { id, text, request } }),
   rdl: (payload) => request("/rdl", { method: "POST", body: payload }),
   listTemplates: () => request("/templates"),
   saveTemplate: (tpl) => request(`/templates/${encodeURIComponent(tpl.name)}`, { method: "PUT", body: tpl }),

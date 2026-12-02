@@ -40,6 +40,8 @@ All optional; set them in the environment or in a git-ignored `.env` at the proj
 | `AI_EFFORT` | `high` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `AI_TIMEOUT_SECONDS` | `180` | Longest the AI may take |
 | `AI_SCHEMA_MAX_CHARS` | `1500000` | Largest schema the AI may be sent |
+| `AI_ROUTING` | `on` | `off` sends every schema and the whole knowledge base with each request |
+| `AI_ROUTER_MODEL` | `claude-haiku-5-5` | Small model that picks the topics and tables a request needs |
 
 ## What the AI is sent
 
@@ -53,7 +55,9 @@ dbo.loan_person.loan_no -> dbo.loan.loan_no
 
 Export one with `sqlcmd -S <server> -d NLS -E -C -i server/scripts/schema.sql -y 0 -f 65001 -o server/schemas/NLS.txt`, or write it by hand (as `APM.txt` is, from the APM data dictionary).
 
-**Knowledge base.** The files in `knowledge/`, with the chosen database's tables. `golden/` is never sent; those queries test the assistant.
+**Knowledge base.** The files in `knowledge/`. `golden/` is never sent; those queries test the assistant.
+
+The AI looks across all the databases itself. To keep requests small, a small model first picks the knowledge topics and tables the request needs, and only those (plus `joins.yaml` and `gotchas.md`) are sent. If that turns out not to be enough, the request is retried with everything.
 
 Changes to either apply on the next AI request.
 

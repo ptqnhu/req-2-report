@@ -20,6 +20,26 @@ export const databaseName = (database, environment) =>
 export function switchDatabase(sql, database, from, to) {
   const was = databaseName(database, from), now = databaseName(database, to);
   if (!sql || was === now) return sql;
-  const esc = was.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return sql.replace(new RegExp(`(?<![\\w\\[])(\\[?)${esc}(\\]?)(?=\\.)`, "gi"), `$1${now}$2`);
+  return sql.replace(nameRef(was, "gi"), `$1${now}$2`);
+}
+
+/** `sql` written for environment `from`, rewritten for `to`, for every database whose name differs between them. */
+export const switchEnvironment = (sql, from, to) =>
+  Object.keys(NAMES).reduce((s, db) => switchDatabase(s, db, from, to), sql);
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** `name.` or `[name].` as a whole name, not the end of a longer one (MyAPM.). */
+const nameRef = (name, flags) => new RegExp(`(?<![\\w\\[])(\\[?)${escapeRe(name)}(\\]?)(?=\\.)`, flags);
+
+/**
+ * The databases (of `databases`, schema file names) that `sql` reads through three-part names, either as named in
+ * `environment` or by their own name, in the order the query first mentions them, so the main one comes first.
+ */
+export function databasesIn(sql, databases, environment) {
+  const found = [];
+  for (const db of databases || []) {
+    const at = [db, databaseName(db, environment)].map((n) => String(sql || "").search(nameRef(n, "i"))).filter((i) => i >= 0);
+    if (at.length) found.push([db, Math.min(...at)]);
+  }
+  return found.sort((a, b) => a[1] - b[1]).map(([db]) => db);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_TPL, DEFAULT_EXPORT, DEFAULT_ENVIRONMENT, databaseName, switchDatabase, effectiveColumns, keyBy, applyFilters, prettify, liveSlicers, suggestSlicers, applySlicers, describeSlices } from "@req-2-report/shared";
+import { DEFAULT_TPL, DEFAULT_EXPORT, DEFAULT_ENVIRONMENT, databaseName, switchEnvironment, effectiveColumns, keyBy, applyFilters, prettify, liveSlicers, suggestSlicers, applySlicers, describeSlices } from "@req-2-report/shared";
 import { api } from "./api.js";
 import { STEPS, FLOW } from "./steps/steps.js";
 import StepRail from "./components/StepRail.jsx";
@@ -11,14 +11,14 @@ import ReportStep from "./steps/ReportStep.jsx";
 import { useRdlExport } from "./hooks/useRdlExport.js";
 import { sortRows } from "./utils/table.js";
 import { sampleRows } from "./utils/sampleRows.js";
+import { ASK_EVENT } from "./utils/askAi.js";
 
 /** `sql` is the query the columns were read from: the report is built from it, not from whatever is in the editor now. */
 const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" };
-const keyOf = (database, query) => `${database}\u0000${query}`;
 
 /**
- * The SSRS report builder. The app never connects to a database: the AI writes the query from the database's schema
- * file and works out its columns, the preview shows sample rows, and the .rdl runs the query on the report server.
+ * The SSRS report builder. The app never connects to a database: the AI writes the query from the databases' schema
+ * files and works out its columns, the preview shows sample rows, and the .rdl runs the query on the report server.
  */
 export default function App() {
   // Navigation. `step` is a step id; `reached` is how far along the flow the user has got (an index into it).
@@ -35,7 +35,8 @@ export default function App() {
   const [environment, setEnvironmentRaw] = useState(DEFAULT_ENVIRONMENT); // production, sandbox or qa: names the database
   const [sql, setSql] = useState("");
   const [aiChat, setAiChat] = useState([]); // the conversation with the AI query assistant
-  const answers = useRef(new Map()); // the columns of each query the AI wrote, by keyOf(database, sql)
+  const [aiSeed, setAiSeed] = useState(null); // { text, n }: a request typed into the AI box from another page
+  const answers = useRef(new Map()); // the columns of each query the AI wrote, by its SQL
   const [analysis, setAnalysis] = useState(EMPTY_ANALYSIS);
   const [tpl, setTpl] = useState(DEFAULT_TPL);
   const [title, setTitle] = useState("");
@@ -57,22 +58,43 @@ export default function App() {
 
   const go = (id) => { setError(""); setStep(id); setReached((r) => Math.max(r, at(id))); };
 
-  /** A new database: its own schema, so the conversation starts over; the .rdl points at it. */
+  // A new step opens at the top of the page. When the user moved on with the Back/Next buttons or the progress
+  // bar, focus goes to the step's heading, so keyboard and screen reader users start reading the new step.
+  const heading = useRef(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) { firstStep.current = false; return; }
+    window.scrollTo(0, 0);
+    if (document.activeElement?.closest(".rb-nav, .rb-steps")) heading.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  // Leaving or reloading the page loses the report, so the browser asks first once there's a query.
+  // Only in the built app: in development, Vite's full reloads would ask every time.
+  useEffect(() => {
+    if (!import.meta.env.PROD || !sql.trim()) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [sql]);
+
+  /**
+   * The database the .rdl connects to. The AI reads every database's schema and picks where each piece of information
+   * is, so the conversation carries on; its queries name each database in full, so they run from any of them.
+   */
   function setDatabase(name) {
     setDatabaseRaw(name);
-    setAiChat([]);
     setExp((e) => ({ ...e, database: databaseName(name, environment) }));
   }
 
   /**
    * Where the report runs. APM is Repl_APM in production and sandbox, APM in QA; the .rdl connects to that name,
-   * and the query in the editor is renamed to match, keeping the columns already worked out for it.
+   * and every database in the query is renamed to match, keeping the columns already worked out for it.
    */
   function setEnvironment(env) {
-    const renamed = switchDatabase(sql, database, environment, env);
+    const renamed = switchEnvironment(sql, environment, env);
     if (renamed !== sql) {
-      const known = answers.current.get(keyOf(database, sql));
-      if (known) answers.current.set(keyOf(database, renamed), known);
+      const known = answers.current.get(sql);
+      if (known) answers.current.set(renamed, known);
       setSql(renamed);
     }
     setEnvironmentRaw(env);
@@ -86,6 +108,22 @@ export default function App() {
         if (r.databases.length) setDatabase(r.databases[0].name);
       })
       .catch((e) => { setDatabases([]); setError(e.message); });
+  }, []);
+
+  // Another page (Loan stages) starts a report: open the Query step with the request typed in, not sent.
+  const latest = useRef({});
+  latest.current = { databases, database, setDatabase, go };
+  useEffect(() => {
+    const onAsk = (e) => {
+      const { databases: have, database: current, setDatabase: pick, go: show } = latest.current;
+      const want = (e.detail?.databases || []).map((d) => d.toLowerCase());
+      const match = want.map((w) => have?.find((d) => d.name.toLowerCase() === w)).find(Boolean);
+      if (match && match.name !== current) pick(match.name);
+      show("query");
+      setAiSeed((s) => ({ text: e.detail?.text || "", n: (s?.n || 0) + 1 }));
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
   }, []);
 
   // Made-up rows that fit the columns' types: the report's look, not its data
@@ -126,7 +164,7 @@ export default function App() {
 
   /** New columns for the query, so filters and sort start over. */
   function applyAnalysis(res, query) {
-    setAnalysis({ columns: res.columns, table: res.table, key: keyOf(database, query), sql: query, note: res.note || "" });
+    setAnalysis({ columns: res.columns, table: res.table, key: query, sql: query, note: res.note || "" });
     setFilters([]);
     setSlicersRaw([]);
     setSliceValues({});
@@ -137,26 +175,37 @@ export default function App() {
     setReached(at("query")); // the steps after this one start again
   }
 
-  /** Keeps the columns of each AI answer, so moving on with that query needs no second request. */
+  /** The report connects to the main database a query reads (the first of `names`), when it has a schema file. */
+  const followDatabase = (names) => {
+    const main = databases?.find((d) => d.name.toLowerCase() === String(names?.[0] || "").toLowerCase());
+    if (main && main.name !== database) setDatabase(main.name);
+  };
+
+  /**
+   * Keeps the columns of each AI answer, so moving on with that query needs no second request, and points the report
+   * at the main database the AI chose.
+   */
   const rememberAnswer = (answer) => {
-    if (answer.columns?.length) answers.current.set(keyOf(database, answer.sql), { columns: answer.columns, table: answer.table });
+    if (answer.columns?.length) answers.current.set(answer.sql, { columns: answer.columns, table: answer.table });
+    followDatabase(answer.databases);
   };
 
   async function next() {
     setError("");
     if (step === "query") {
-      if (!database) return setError("Pick a database. Its schema file is what the query is written from.");
+      if (!database) return setError("Pick the database the report connects to.");
       if (!sql.trim()) return setError("Write a query, or ask AI to write one.");
       const query = sql;
-      const key = keyOf(database, query);
-      if (key !== analysis.key) {
-        const known = answers.current.get(key);
+      if (query !== analysis.key) {
+        const known = answers.current.get(query);
         if (known) applyAnalysis(known, query);
         else {
           // Written or edited by hand: the AI works out its columns from the schema
           setBusy(true);
           try {
-            applyAnalysis(await api.aiColumns(database, environment, query), query);
+            const res = await api.aiColumns(environment, query);
+            applyAnalysis(res, query);
+            followDatabase(res.databases);
           } catch (e) {
             return setError(e.message);
           } finally {
@@ -187,7 +236,7 @@ export default function App() {
         <main className="rb-main">
           <div className="page-head">
             <p className="stepno">SSRS report · Step {stepNo + 1} of {FLOW.length}</p>
-            <h1>{S.heading}</h1>
+            <h1 ref={heading} tabIndex={-1}>{S.heading}</h1>
             <p className="help">{S.help}</p>
           </div>
 
@@ -204,7 +253,8 @@ export default function App() {
           {step === "query" && (
             <QueryStep databases={databases} database={database} setDatabase={setDatabase} environment={environment}
               setEnvironment={setEnvironment} sql={sql} setSql={setSql}
-              aiChat={aiChat} setAiChat={setAiChat} onAnswer={rememberAnswer} onAiBusy={setAiBusy} busy={busy} />
+              aiChat={aiChat} setAiChat={setAiChat} aiSeed={aiSeed} onAnswer={rememberAnswer} onAiBusy={setAiBusy} busy={busy}
+              onSubmit={() => { if (!busy && !aiBusy) next(); }} />
           )}
 
           {step === "columns" && <ColumnsStep columns={columns} setColumns={setColumns} rows={rows} tpl={tpl} setTpl={setTpl} />}

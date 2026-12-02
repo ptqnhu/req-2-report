@@ -12,4 +12,10 @@ export const settings = {
   aiEffort: process.env.AI_EFFORT || "high",
   aiTimeoutMs: num(process.env.AI_TIMEOUT_SECONDS, 180) * 1000,
   aiSchemaMaxChars: num(process.env.AI_SCHEMA_MAX_CHARS, 1_500_000),
+  /**
+   * Routing: a small model first picks the knowledge topics and tables a request needs, so only those are sent to
+   * write the query. AI_ROUTING=off sends everything every time.
+   */
+  aiRouting: !/^(off|false|0|no)$/i.test((process.env.AI_ROUTING || "on").trim()),
+  aiRouterModel: process.env.AI_ROUTER_MODEL || "claude-haiku-5-5",
 };

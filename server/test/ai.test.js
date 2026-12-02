@@ -8,7 +8,7 @@ import { loadKnowledge } from "../src/services/ai/knowledge.js";
 import { writeQuery } from "../src/services/ai/queryWriter.js";
 import { toColumns } from "../src/services/columns.js";
 import { databaseContext } from "../src/services/ai/prompt.js";
-import { databaseName, switchDatabase } from "@req-2-report/shared";
+import { databaseName, switchDatabase, switchEnvironment, databasesIn } from "@req-2-report/shared";
 import { readEnvironment } from "../src/routes/ai.js";
 
 test("APM is Repl_APM in production and sandbox, APM in QA; other databases keep their name", () => {
@@ -35,9 +35,33 @@ test("environment: production when not given, case ignored, anything else refuse
 });
 
 test("the prompt tells the AI the database's name where the report runs, only when it differs", () => {
-  const prod = databaseContext({ database: "APM", sqlName: "Repl_APM", schema: "dbo.loan (table): loan_no int" });
-  assert.match(prod, /^Database: APM\nWhere this report runs the database is named Repl_APM: write every table as Repl_APM\.dbo\.<table>/);
-  assert.equal(databaseContext({ database: "APM", sqlName: "APM", schema: "s" }), "Database: APM\n\nSchema:\ns");
+  const prod = databaseContext({ databases: [{ database: "APM", sqlName: "Repl_APM", schema: "dbo.loan (table): loan_no int" }] });
+  assert.match(prod, /^Database: APM\nWhere this report runs the database is named Repl_APM: write its tables as Repl_APM\.dbo\.<table>/);
+  assert.equal(databaseContext({ databases: [{ database: "APM", sqlName: "APM", schema: "s" }] }), "Database: APM\n\nSchema:\ns");
+});
+
+test("the prompt describes every database, then the knowledge base once", () => {
+  const text = databaseContext({
+    databases: [{ database: "APM", sqlName: "Repl_APM", schema: "dbo.loan (table): loan_no int" }, { database: "NLS", sqlName: "NLS", schema: "dbo.loanacct (table): acctrefno int" }],
+    knowledge: "### joins.yaml\nkey: loan number",
+  });
+  assert.match(text, /^Database: APM\n[^\n]*Repl_APM[\s\S]*\n\nDatabase: NLS\n\nSchema:\ndbo\.loanacct[\s\S]*\n\nKnowledge base:\n### joins\.yaml/);
+  assert.equal(text.match(/Knowledge base:/g).length, 1);
+});
+
+test("the databases a query reads, as named in the environment or by their own name, the first one named first", () => {
+  const both = "SELECT a.loan_number FROM NLS.dbo.loanacct a JOIN Repl_APM.dbo.loan l ON CAST(l.loan_no AS varchar(25)) = a.loan_number";
+  assert.deepEqual(databasesIn(both, ["APM", "LoanMart", "NLS"], "production"), ["NLS", "APM"]);
+  assert.deepEqual(databasesIn("SELECT * FROM [APM].dbo.loan", ["APM", "NLS"], "qa"), ["APM"]);
+  assert.deepEqual(databasesIn("SELECT * FROM apm.dbo.loan", ["APM", "NLS"], "production"), ["APM"]);
+  assert.deepEqual(databasesIn("SELECT * FROM MyNLS.dbo.x", ["NLS"], "production"), []);
+  assert.deepEqual(databasesIn("", ["NLS"], "production"), []);
+});
+
+test("switching environment renames every database in a query that spans several", () => {
+  const prod = "SELECT 1 FROM Repl_APM.dbo.loan l JOIN NLS.dbo.loanacct a ON a.loan_number = CAST(l.loan_no AS varchar(25))";
+  assert.equal(switchEnvironment(prod, "production", "qa"), prod.replace("Repl_APM", "APM"));
+  assert.equal(switchEnvironment(prod, "production", "sandbox"), prod);
 });
 
 /** A stand-in for the Claude CLI that records how it was run and prints a canned result. */
@@ -104,10 +128,12 @@ test("knowledge: shared files and the database's tables, without YAML comments o
   assert.match(text, /### gotchas\.md\n# Gotchas\n\n- trap\n\n### notes\.yaml\n- extra\n\n### tables/);
   assert.doesNotMatch(text, /# header|NLS|secret|joins|For people/);
   assert.equal(await loadKnowledge("APM", join(dir, "missing")), "");
+  const all = await loadKnowledge(["APM", "nls", "Sales"], dir);
+  assert.match(all, /### tables\/APM\/loan\.yaml\nname: APM\.dbo\.loan\n\n### tables\/NLS\/acct\.yaml\nname: NLS\.dbo\.acct$/);
 });
 
 test("both backends put the knowledge base after the schema", async () => {
-  const input = { schema: "dbo.T (table): A int", database: "Sales", knowledge: "### gotchas.md\n- trap", messages: [{ role: "user", content: "q" }] };
+  const input = { databases: [{ database: "Sales", schema: "dbo.T (table): A int" }], knowledge: "### gotchas.md\n- trap", messages: [{ role: "user", content: "q" }] };
   const client = fakeApiClient({ sql: "SELECT 1", explanation: "" });
   await writeQuery(input, { backend: "api", client });
   assert.match(client.calls[0].system.at(-1).text, /Schema:\ndbo\.T[\s\S]*Knowledge base:\n### gotchas\.md\n- trap$/);
@@ -123,9 +149,9 @@ test("both backends put the knowledge base after the schema", async () => {
 
 test("the cli backend runs Claude Code headless with no tools, asks for JSON and returns the query", async () => {
   const cli = fakeCli(answer({ sql: " SELECT 1 AS One ", explanation: "Returns one.", columns: [{ name: "One", type: "int" }] }));
-  const out = await writeQuery({ schema: "dbo.T (table): A int", database: "Sales", messages: [{ role: "user", content: "one" }] },
+  const out = await writeQuery({ databases: [{ database: "Sales", schema: "dbo.T (table): A int" }], messages: [{ role: "user", content: "one" }] },
     { model: "claude-opus-5-5", effort: "high", cliPath: "claude", run: cli.run });
-  assert.deepEqual(out, { sql: "SELECT 1 AS One", explanation: "Returns one.", columns: [{ name: "One", type: "int" }] });
+  assert.deepEqual(out, { sql: "SELECT 1 AS One", explanation: "Returns one.", columns: [{ name: "One", type: "int" }], missingContext: false });
   const { args, input } = cli.calls[0];
   assert.equal(input, "one");
   for (const flag of ["-p", "--json-schema", "--system-prompt-file", "--no-session-persistence"]) assert.ok(args.includes(flag), flag);
@@ -135,14 +161,14 @@ test("the cli backend runs Claude Code headless with no tools, asks for JSON and
 
 test("the cli backend sends earlier turns as a transcript", async () => {
   const cli = fakeCli(answer({ sql: "SELECT 2", explanation: "" }));
-  await writeQuery({ schema: "x", database: "d", messages: [
+  await writeQuery({ databases: [{ database: "d", schema: "x" }], messages: [
     { role: "user", content: "first" }, { role: "assistant", content: '{"sql":"SELECT 1"}' }, { role: "user", content: "second" },
   ] }, { cliPath: "claude", run: cli.run });
   assert.match(cli.calls[0].input, /User:\nfirst[\s\S]*You answered:\n\{"sql":"SELECT 1"\}[\s\S]*latest request:\nsecond$/);
 });
 
 test("the cli backend reports CLI errors and unreadable output", async () => {
-  const input = { schema: "x", database: "d", messages: [{ role: "user", content: "q" }] };
+  const input = { databases: [{ database: "d", schema: "x" }], messages: [{ role: "user", content: "q" }] };
   await assert.rejects(writeQuery(input, { cliPath: "claude", run: fakeCli({ is_error: true, result: "Not logged in" }).run }),
     (e) => e.status === 502 && /Not logged in/.test(e.message));
   await assert.rejects(writeQuery(input, { cliPath: "claude", run: async () => "oops" }), (e) => e.status === 502);
@@ -159,9 +185,9 @@ function fakeApiClient(answer, { stop_reason = "end_turn" } = {}) {
 
 test("the api backend caches the schema prompt, asks for JSON and returns the query", async () => {
   const client = fakeApiClient({ sql: " SELECT 1 AS One ", explanation: "Returns one." });
-  const out = await writeQuery({ schema: "dbo.T (table): A int", database: "Sales", messages: [{ role: "user", content: "one" }] },
+  const out = await writeQuery({ databases: [{ database: "Sales", schema: "dbo.T (table): A int" }], messages: [{ role: "user", content: "one" }] },
     { backend: "api", model: "claude-opus-5-5", effort: "high", client });
-  assert.deepEqual(out, { sql: "SELECT 1 AS One", explanation: "Returns one.", columns: [] });
+  assert.deepEqual(out, { sql: "SELECT 1 AS One", explanation: "Returns one.", columns: [], missingContext: false });
   const req = client.calls[0];
   assert.equal(req.model, "claude-opus-5-5");
   assert.equal(req.output_config.format.type, "json_schema");
@@ -170,12 +196,12 @@ test("the api backend caches the schema prompt, asks for JSON and returns the qu
 });
 
 test("the api backend reports refusals and cut-off answers", async () => {
-  const input = { schema: "x", database: "d", messages: [{ role: "user", content: "q" }] };
+  const input = { databases: [{ database: "d", schema: "x" }], messages: [{ role: "user", content: "q" }] };
   await assert.rejects(writeQuery(input, { backend: "api", client: fakeApiClient({}, { stop_reason: "refusal" }) }), (e) => e.status === 422);
   await assert.rejects(writeQuery(input, { backend: "api", client: fakeApiClient({}, { stop_reason: "max_tokens" }) }), (e) => e.status === 502);
 });
 
 test("an unknown AI_BACKEND is a readable error", async () => {
-  await assert.rejects(writeQuery({ schema: "x", database: "d", messages: [] }, { backend: "gpt" }),
+  await assert.rejects(writeQuery({ databases: [{ database: "d", schema: "x" }], messages: [] }, { backend: "gpt" }),
     (e) => e.status === 503 && /AI_BACKEND "gpt"/.test(e.message));
 });

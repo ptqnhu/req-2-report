@@ -1,10 +1,11 @@
 import { Router } from "express";
-import { ENVIRONMENTS, DEFAULT_ENVIRONMENT, databaseName } from "@req-2-report/shared";
+import { ENVIRONMENTS, DEFAULT_ENVIRONMENT, databaseName, databasesIn } from "@req-2-report/shared";
 import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString, optionalString } from "../lib/validate.js";
 import { settings } from "../lib/config.js";
 import { listSchemas, loadSchema } from "../services/ai/schema.js";
-import { loadKnowledge } from "../services/ai/knowledge.js";
+import { loadIndex, buildContext, toSelection, mergeSelections, expandSelection, tablesNamed, selectionToJson, EVERYTHING } from "../services/ai/context.js";
+import { routeRequest } from "../services/ai/router.js";
 import { writeQuery } from "../services/ai/queryWriter.js";
 import { describeRequest } from "../services/ai/prompt.js";
 import { checkReadOnly } from "../services/queryGuard.js";
@@ -31,12 +32,65 @@ export function readEnvironment(value) {
   return env;
 }
 
-/** Asks the AI with the database's schema file and the knowledge base, naming the database as it is in `environment`. */
-async function ask(database, environment, messages) {
-  const schema = await loadSchema(database, { maxChars: settings.aiSchemaMaxChars });
-  const knowledge = await loadKnowledge(database);
-  return writeQuery({ schema, database, sqlName: databaseName(database, environment), knowledge, messages },
-    { backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs });
+/**
+ * The selection carried from earlier answers in the conversation (each assistant message brings back the `context` it
+ * was answered with), so follow-ups keep what the conversation already needed. null when there's none.
+ */
+export function readContext(list, index) {
+  let carried = null;
+  for (const m of Array.isArray(list) ? list : []) {
+    const c = m?.role === "assistant" && m.context && typeof m.context === "object" ? m.context : null;
+    if (!c) continue;
+    const ids = (v) => (Array.isArray(v) ? v.slice(0, 1000).filter((x) => typeof x === "string" && x.length <= 300) : []);
+    carried = mergeSelections(carried, toSelection(index, { everything: c.everything === true, topics: ids(c.topics), tables: ids(c.tables) }));
+  }
+  return carried;
+}
+
+/** Every database's schema file and the knowledge base, in pieces, each database named as it is in `environment`. */
+async function loadAll(environment) {
+  const names = (await listSchemas()).map((d) => d.name);
+  if (!names.length) throw new HttpError(404, "There are no schema files yet. Add one per database to server/schemas/.");
+  const databases = [];
+  let left = settings.aiSchemaMaxChars;
+  for (const database of names) {
+    const schema = await loadSchema(database, { maxChars: left });
+    left -= schema.length;
+    databases.push({ database, sqlName: databaseName(database, environment), schema });
+  }
+  return { names, index: await loadIndex(databases) };
+}
+
+const aiOptions = () => ({ backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs });
+
+/**
+ * Asks the AI with the picked part of the schemas and knowledge base. When that turns out not to be enough (the AI
+ * says something it needs is missing), asks once more with everything. Returns { answer, selection }.
+ */
+async function answerWith(index, selection, messages) {
+  let answer = await writeQuery({ ...buildContext(index, selection), messages }, aiOptions());
+  if (answer.missingContext && !selection.everything) {
+    selection = EVERYTHING;
+    answer = await writeQuery({ ...buildContext(index, selection), messages }, aiOptions());
+  }
+  return { answer, selection };
+}
+
+/**
+ * What to send for the conversation's latest request: everything when routing is off or the conversation already
+ * needed it; otherwise what the router picks, plus what earlier answers used and the tables the picked terms and the
+ * conversation name. Everything when the router fails, so a request never fails because of it.
+ */
+async function pickFor(index, messages, carried) {
+  if (!settings.aiRouting || carried?.everything) return EVERYTHING;
+  let picked;
+  try {
+    picked = await routeRequest(index, messages, { backend: settings.aiBackend, model: settings.aiRouterModel, timeoutMs: settings.aiTimeoutMs });
+  } catch (e) {
+    console.error("AI router:", e.message);
+    return EVERYTHING;
+  }
+  return expandSelection(index, mergeSelections(carried, picked), messages.map((m) => m.content));
 }
 
 export default function aiRoutes() {
@@ -48,35 +102,44 @@ export default function aiRoutes() {
   }));
 
   /**
-   * POST /api/ai/query { database, environment?, messages: [{role: "user", content} | {role: "assistant", sql, explanation}], sql? }
-   * -> { sql, explanation, columns, table }. `sql` is what's in the editor now, so "add a filter for…" works on it.
-   * `columns` are the report's columns, worked out by the AI since the query is never run.
+   * POST /api/ai/query { environment?, messages: [{role: "user", content} | {role: "assistant", sql, explanation, context}], sql? }
+   * -> { sql, explanation, columns, table, databases, context }. `sql` is what's in the editor now, so "add a filter for…" works on it.
+   * `columns` are the report's columns, worked out by the AI since the query is never run. The AI picks the databases
+   * itself; `databases` are the ones the query reads, the one it names first (its main database) first. `context` is
+   * what the AI was sent ({ topics, tables } or { everything: true }); the client keeps it with the answer, so the next
+   * request in the conversation starts from it.
    */
   router.post("/ai/query", asyncHandler(async (req, res) => {
-    const database = requireString(req.body?.database, "database", { max: 128, allowEmpty: false });
     const environment = readEnvironment(req.body?.environment);
     const messages = readMessages(req.body?.messages);
     if (messages.at(-1).role !== "user") throw new HttpError(400, "The conversation is out of order.");
     const current = optionalString(req.body?.sql, "sql", 200_000).trim();
     if (current) messages.at(-1).content += `\n\nThe query in the editor right now:\n\`\`\`sql\n${current}\n\`\`\``;
 
-    const answer = await ask(database, environment, messages);
+    const { names, index } = await loadAll(environment);
+    const picked = await pickFor(index, messages, readContext(req.body.messages, index));
+    const { answer, selection } = await answerWith(index, picked, messages);
     const columns = answer.sql && answer.columns.length ? toColumns(answer.columns) : [];
-    res.json({ sql: answer.sql, explanation: answer.explanation, columns, table: firstTableName(answer.sql) });
+    res.json({ sql: answer.sql, explanation: answer.explanation, columns, table: firstTableName(answer.sql),
+      databases: databasesIn(answer.sql, names, environment), context: selectionToJson(index, selection) });
   }));
 
   /**
-   * POST /api/ai/columns { database, environment?, sql } -> { columns, table, note }: the columns of a query the user wrote themselves.
-   * `note` is the AI's warning when the query uses names that aren't in the schema.
+   * POST /api/ai/columns { environment?, sql } -> { columns, table, note, databases }: the columns of a query the user
+   * wrote themselves. `note` is the AI's warning when the query uses names that aren't in the schemas. Only the tables
+   * the query names in full (APM.dbo.loan) are sent; everything when it names none that way.
    */
   router.post("/ai/columns", asyncHandler(async (req, res) => {
-    const database = requireString(req.body?.database, "database", { max: 128, allowEmpty: false });
     const environment = readEnvironment(req.body?.environment);
     const sql = requireString(req.body?.sql, "sql", { allowEmpty: false });
     const problem = checkReadOnly(sql);
     if (problem) throw new HttpError(422, problem);
-    const answer = await ask(database, environment, [{ role: "user", content: describeRequest(sql) }]);
-    res.json({ columns: toColumns(answer.columns), table: firstTableName(sql), note: answer.explanation });
+    const { names, index } = await loadAll(environment);
+    const tables = tablesNamed(index, sql);
+    const picked = tables.size ? { topics: new Set(), tables } : EVERYTHING;
+    const { answer } = await answerWith(index, picked, [{ role: "user", content: describeRequest(sql) }]);
+    res.json({ columns: toColumns(answer.columns), table: firstTableName(sql), note: answer.explanation,
+      databases: databasesIn(sql, names, environment) });
   }));
 
   return router;
