@@ -2,16 +2,21 @@ import { useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 
-/** The main menu: [id, link, label, icon]. `id` matches what SideNav's `current` gets. */
-const TOOLS = [
-  ["build", "#/build", "SSRS report", "file"],
-  ["templates", "#/templates", "Templates", "layers"],
-  ["knowledge", "#/knowledge", "Knowledge", "book"],
+/** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
+const GROUPS = [
+  ["Reports", [
+    ["build", "#/build", "SSRS report", "file"],
+    ["templates", "#/templates", "Templates", "layers"],
+  ]],
+  ["Reference", [
+    ["knowledge", "#/knowledge", "Knowledge", "book"],
+  ]],
 ];
 
 /**
- * The menu on the left of every page: the app's logo (click it to minimize or expand the menu), then the main
- * menu of report tools. `current` is the page on show ("build", "templates" or "knowledge").
+ * The menu on the left of every page: a white panel with the app's logo and a button to minimize it at the top,
+ * then the report tools in groups. Minimized, only the icons show; click the logo to expand it again.
+ * `current` is the page on show ("build", "templates" or "knowledge").
  */
 export default function SideNav({ current }) {
   const here = (on) => (on ? { className: "side-link current", "aria-current": "page" } : { className: "side-link" });
@@ -21,20 +26,28 @@ export default function SideNav({ current }) {
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
   return (
     <aside className={`side-nav no-print${mini ? " mini" : ""}`}>
-      <p className="side-brand">
-        <button type="button" onClick={toggle} aria-expanded={!mini} title={mini ? "Expand the menu" : "Minimize the menu"}>
-          <Logo size={22} /><span className="side-label">LoanMart Insights</span>
+      <div className="side-head">
+        <button type="button" className="side-brand" onClick={mini ? toggle : undefined} tabIndex={mini ? 0 : -1}
+          aria-expanded={mini ? false : undefined} title={mini ? "Expand the menu" : undefined}>
+          <Logo size={28} /><span className="side-label">LoanMart Insights</span>
         </button>
-      </p>
+        <button type="button" className="side-collapse" onClick={toggle} aria-expanded={!mini} title="Minimize the menu"
+          tabIndex={mini ? -1 : 0}>
+          <Icon name="chevron" size={18} />
+        </button>
+      </div>
       <nav aria-label="Main menu">
-        <p className="side-group">Main menu</p>
-        {TOOLS.map(([id, href, label, icon]) => (
-          <a key={id} href={href} {...here(current === id)} {...tip(label)}><Icon name={icon} /><span className="side-label">{label}</span></a>
+        {GROUPS.map(([heading, links]) => (
+          <div key={heading} className="side-section">
+            <p className="side-group">{heading}</p>
+            {links.map(([id, href, label, icon]) => (
+              <a key={id} href={href} {...here(current === id)} {...tip(label)}>
+                <Icon name={icon} size={20} /><span className="side-label">{label}</span>
+              </a>
+            ))}
+          </div>
         ))}
       </nav>
-      <button type="button" className="side-link side-toggle" onClick={toggle} aria-expanded={!mini} {...tip("Expand the menu")}>
-        <Icon name={mini ? "expand" : "collapse"} /><span className="side-label">Minimize</span>
-      </button>
     </aside>
   );
 }

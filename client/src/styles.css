@@ -2827,120 +2827,173 @@ html {
   min-width: 0
 }
 
+/* A white panel floating on the page's grey, with rounded corners. Minimizing narrows it to the icons; the icons
+   stay where they are (26px from the panel's edge: 14px panel padding + 12px link padding) */
 .side-nav {
+  --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
   position: sticky;
-  top: 0;
+  top: 12px;
   flex: none;
-  width: 220px;
-  height: 100vh;
+  box-sizing: border-box;
+  width: 248px;
+  height: calc(100vh - 24px);
+  margin: 12px 0 12px 12px;
+  overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 14px 12px 14px;
-  background: var(--bg); /* the same as the page */
-  transition: width .15s ease
+  padding: 16px 14px;
+  background: var(--raised);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .14);
+  transition: width var(--side-ease)
 }
 
-/* Minimize / expand, at the bottom of the menu */
-.side-toggle {
-  width: 100%;
-  margin-top: auto;
+/* The logo and name, and the button that minimizes the menu */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 6px
+}
+
+.side-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 8px;
   border: 0;
   background: none;
-  font: inherit;
-  font-size: 14px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   text-align: left;
-  cursor: pointer
+  cursor: default;
+  transition: gap var(--side-ease)
 }
 
-/* Minimized: only the icons (and the logo) show */
+.side-brand .rb-logo {
+  flex: none
+}
+
+.side-collapse {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: opacity .16s ease, width var(--side-ease), background .15s ease, color .15s ease
+}
+
+.side-collapse:hover {
+  background: var(--mist);
+  color: var(--ink)
+}
+
+/* Names fade and slide away as the menu narrows */
+.side-label {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  transition: max-width var(--side-ease), opacity .16s ease
+}
+
+/* Group headings: REPORTS, REFERENCE */
+.side-group {
+  padding: 18px 12px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink3);
+  transition: opacity .16s ease
+}
+
+/* Each link is a 44px row; the page you're on is a lime pill */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 2px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition: gap var(--side-ease), background .15s ease, color .15s ease
+}
+
+.side-link:hover {
+  background: var(--accent-soft)
+}
+
+.side-link.current {
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 600
+}
+
+.side-link.current:hover {
+  background: var(--lime-hover)
+}
+
+.side-link .lp-icon {
+  flex: none
+}
+
+/* Minimized: only the icons and the logo show; click the logo to expand */
 @media (min-width: 861px) {
-  /* The icons stay where they are when expanded (20px from the edge: 12px menu padding + 8px link padding), each
-     on a 34px circle (9px round the icon), so the menu narrows to 11px + 34px + 11px */
   .side-nav.mini {
-    width: 56px;
-    padding-left: 11px;
-    padding-right: 11px;
-    overflow-x: hidden /* the hidden "Main menu" is wider than the menu; no scrollbar for it */
+    width: 72px
   }
 
   .side-nav.mini .side-label {
-    display: none
+    max-width: 0;
+    opacity: 0
   }
 
-  /* "Main menu" keeps its space, so the icons below it don't move up */
+  /* Headings keep their space, so the icons below them don't move up */
   .side-nav.mini .side-group {
-    visibility: hidden;
-    white-space: nowrap
+    opacity: 0
+  }
+
+  .side-nav.mini .side-link,
+  .side-nav.mini .side-brand {
+    gap: 0
   }
 
   .side-nav.mini .side-brand {
-    padding-left: 9px
+    cursor: pointer
   }
 
-  .side-nav.mini .side-brand .rb-logo {
-    margin-right: 0
-  }
-
-  .side-nav.mini .side-link {
-    padding: 0
-  }
-
-  /* Each icon sits on a white circle; the page you're on gets a black circle with a white icon */
-  .side-nav.mini .side-link .lp-icon {
-    box-sizing: content-box;
-    padding: 9px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    color: var(--ink);
-    transition: background .15s ease, color .15s ease
-  }
-
-  .side-nav.mini .side-link:hover,
-  .side-nav.mini .side-link.current {
-    background: none
-  }
-
-  .side-nav.mini .side-link:hover .lp-icon {
-    background: var(--mist)
-  }
-
-  .side-nav.mini .side-link.current .lp-icon {
-    background: var(--ink);
-    color: #FFFFFF
+  .side-nav.mini .side-collapse {
+    width: 0;
+    opacity: 0;
+    pointer-events: none
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .side-nav,
-  .side-nav .lp-icon {
+  .side-nav * {
     transition: none
   }
-}
-
-/* The app's logo and name, at the top of the menu */
-.side-brand {
-  padding: 2px 8px 6px;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 16px;
-  letter-spacing: -0.02em;
-  white-space: nowrap
-}
-
-/* The logo minimizes and expands the menu */
-.side-brand button {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink);
-  cursor: pointer
-}
-
-.side-brand .rb-logo {
-  margin-right: 8px;
-  vertical-align: middle
 }
 
 /* The signed-in person (UserBadge), at the right of each page's top bar: the picture, which opens a card with the
@@ -3041,43 +3094,6 @@ html {
   color: var(--ink)
 }
 
-.side-group {
-  padding: 16px 8px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink3)
-}
-
-/* Rows are 36px whether the menu is expanded or minimized, so the icons don't move between the two */
-.side-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 7px 8px;
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--ink2);
-  text-decoration: none
-}
-
-.side-link:hover {
-  background: var(--accent-soft);
-  color: var(--ink)
-}
-
-.side-link.current {
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-weight: 600
-}
-
-.side-link .lp-icon {
-  flex: none
-}
-
 /* Narrow windows: the menu becomes a strip across the top */
 @media (max-width: 860px) {
   .app-frame {
@@ -3089,28 +3105,33 @@ html {
     position: static;
     width: auto;
     height: auto;
+    margin: 8px 8px 0;
     flex-direction: row;
     align-items: center;
     gap: 12px;
-    padding: 8px 12px;
+    padding: 8px;
+    border-radius: 16px;
     overflow-x: auto
   }
 
-  .side-nav nav {
+  .side-head {
+    margin: 0
+  }
+
+  .side-nav nav,
+  .side-section {
     display: flex;
-    gap: 2px
+    gap: 4px
   }
 
   .side-group,
-  .side-toggle {
+  .side-collapse {
     display: none
   }
 
-  .side-brand {
-    padding: 0 4px
-  }
-
   .side-link {
+    height: 40px;
+    margin: 0;
     white-space: nowrap
   }
 }
