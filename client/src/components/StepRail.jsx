@@ -1,18 +1,18 @@
 import { STEPS } from "../steps/steps.js";
-import UserBadge from "./UserBadge.jsx";
+import TopBar from "./TopBar.jsx";
+import Greeting from "./Greeting.jsx";
 
 /**
- * Sticky top bar (the signed-in person), with the progress bar of the steps in its own row below.
+ * Sticky top bar (search and the signed-in person), then the greeting with "New report" at its right, then the
+ * progress bar of the steps in its own row.
  * The progress bar scrolls away with the page, so long reports get the full height.
  */
 export default function StepRail({ flow, step, reached, onGo, sql }) {
   return (
     <>
-      <header className="rb-rail">
-        <div className="rail-end">
-          <UserBadge />
-        </div>
-      </header>
+      <TopBar />
+
+      <Greeting />
 
       <nav className="rb-steps" aria-label="Progress">
         <ol className="steps">

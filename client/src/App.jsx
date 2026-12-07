@@ -11,6 +11,7 @@ import ReportStep from "./steps/ReportStep.jsx";
 import { useRdlExport } from "./hooks/useRdlExport.js";
 import { sortRows } from "./utils/table.js";
 import { sampleRows } from "./utils/sampleRows.js";
+import { NEW_REPORT } from "./components/NewReportButton.jsx";
 
 /** `sql` is the query the columns were read from: the report is built from it, not from whatever is in the editor now. */
 const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" };
@@ -19,7 +20,7 @@ const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" 
  * The SSRS report builder. The app never connects to a database: the AI writes the query from the databases' schema
  * files and works out its columns, the preview shows sample rows, and the .rdl runs the query on the report server.
  */
-export default function App() {
+export default function App({ onNew }) {
   // Navigation. `step` is a step id; `reached` is how far along the flow the user has got (an index into it).
   const [step, setStep] = useState("query");
   const [reached, setReached] = useState(0);
@@ -65,6 +66,16 @@ export default function App() {
     window.scrollTo(0, 0);
     if (document.activeElement?.closest(".rb-nav, .rb-steps")) heading.current?.focus({ preventScroll: true });
   }, [step]);
+
+  // "New report" (from any page): starts over with an empty builder, asking first if there's a report under way
+  useEffect(() => {
+    const startOver = () => {
+      if (sql.trim() && !window.confirm("Start a new report? The report you're working on will be cleared.")) return;
+      onNew?.();
+    };
+    window.addEventListener(NEW_REPORT, startOver);
+    return () => window.removeEventListener(NEW_REPORT, startOver);
+  }, [sql, onNew]);
 
   // Leaving or reloading the page loses the report, so the browser asks first once there's a query.
   // Only in the built app: in development, Vite's full reloads would ask every time.

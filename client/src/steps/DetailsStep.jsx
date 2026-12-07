@@ -1,6 +1,8 @@
 import { family, slicerKinds, defaultSlicerKind, DATE_PRESETS, presetRange } from "@req-2-report/shared";
 import ReportDocument from "../components/ReportDocument.jsx";
 import SlicerBar from "../components/SlicerBar.jsx";
+import { useRef } from "react";
+import { useFlip } from "../utils/smoothRemove.js";
 
 /**
  * Title, description, and the readers' slicers: the filters SSRS shows above the report so readers can slice the
@@ -10,6 +12,10 @@ export default function DetailsStep({
   title, setTitle, desc, setDesc, effCols, colsByKey, tpl, previewProps,
   slicers, setSlicers, sliceValues, setSliceValues, filteredRows, paramLayout, setParamLayout, onRename,
 }) {
+  // Removing a filter: its row fades out, then the rows below glide up into its place
+  const filtersRef = useRef(null);
+  const removeSmoothly = useFlip(filtersRef, slicers.map((s) => s.col).join("|"));
+
   /** A date range's default: saved on the slicer (exported) and applied to the preview straight away. */
   function setDef(col, def) {
     setSlicers((ss) => ss.map((x) => (x.col === col ? { ...x, def } : x)));
@@ -45,11 +51,11 @@ export default function DetailsStep({
         {slicers.length === 0 ? (
           <p className="muted">None yet. Add a column so readers can filter the report themselves.</p>
         ) : (
-          <div className="filters">
+          <div className="filters" ref={filtersRef}>
             {slicers.map((s) => {
               const c = colsByKey[s.col], kinds = slicerKinds(c);
               return (
-                <div className="filter-row" key={s.col}>
+                <div className="filter-row" key={s.col} data-flip={s.col}>
                   <strong className="slicer-col">{c.label}</strong>
                   {kinds.length > 1 ? (
                     <select className="sel" value={s.kind} aria-label={`How readers filter ${c.label}`}
@@ -74,7 +80,10 @@ export default function DetailsStep({
                     </>
                   )}
                   <button className="btn btn-quiet btn-sm" style={{ marginLeft: "auto" }}
-                    onClick={() => { setSlicers((ss) => ss.filter((x) => x.col !== s.col)); setSliceValues((v) => ({ ...v, [s.col]: undefined })); }}>Remove</button>
+                    onClick={(e) => removeSmoothly(e.currentTarget.closest(".filter-row"), () => {
+                      setSlicers((ss) => ss.filter((x) => x.col !== s.col));
+                      setSliceValues((v) => ({ ...v, [s.col]: undefined }));
+                    })}>Remove</button>
                 </div>
               );
             })}

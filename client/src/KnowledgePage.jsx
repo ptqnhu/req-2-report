@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
-import UserBadge from "./components/UserBadge.jsx";
+import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
 import KnowledgeItem from "./KnowledgeItem.jsx";
 import KnowledgeColumns from "./KnowledgeColumns.jsx";
+import KnowledgeQuests from "./KnowledgeQuests.jsx";
+import { award, progressBetween } from "./utils/quests.js";
+import Greeting from "./components/Greeting.jsx";
 
 const STATES = [
   ["open", "Open questions", "Has something we don't know yet"],
@@ -21,12 +24,13 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
  * Everything in the knowledge base (#/knowledge): each glossary term, table file, loan stage and the joins and
  * gotchas files, whether it's confirmed, only seen in data, or still has open questions. Grouped by file, or by the
  * team who can answer the questions (`ask:` in the files). Clicking an item opens it in a side panel to read, edit and
- * refine with the AI; "#/knowledge/<id>" opens one directly.
+ * refine with the AI; "#/knowledge/<id>" opens one directly. The Tasks view (the default) turns every open question
+ * and every item waiting for confirmation into a task worth XP, and a save that completes tasks shows the reward.
  */
 export default function KnowledgePage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [view, setView] = useState("file");
+  const [view, setView] = useState("tasks");
   const [show, setShow] = useState("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(() => new Set());
@@ -40,11 +44,23 @@ export default function KnowledgePage() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const load = () => api.knowledge().then(setData).catch((e) => setError(e.message));
+  // A save from the item panel: the knowledge base before it, to see what the save completed once it's read again
+  const pending = useRef(null);
+  const [reward, setReward] = useState(null);
+  const [startAt, setStartAt] = useState(null); // where a task opens its item: { action: "answer", n } or { action: "confirm" }
+  const load = () => api.knowledge().then((d) => {
+    if (pending.current) {
+      const r = award(progressBetween(pending.current, d.items));
+      pending.current = null;
+      if (r) setReward({ ...r, at: Date.now() });
+    }
+    setData(d);
+  }).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
   // The open item is in the address, so it can be linked to; replaceState, so the page doesn't jump to the top
-  const select = (id) => {
+  const select = (id, at = null) => {
+    setStartAt(at);
     setSelected(id);
     history.replaceState(null, "", id ? `#/knowledge/${encodeURIComponent(id)}` : "#/knowledge");
   };
@@ -65,12 +81,10 @@ export default function KnowledgePage() {
   return (
     <div className="rb">
       <div className="rb-shell">
-        <header className="rb-rail">
-          <div className="rail-end">
-            <a className="btn btn-sm" href="#/build">Create SSRS report</a>
-            <UserBadge />
-          </div>
-        </header>
+        <TopBar>
+          <a className="btn btn-sm rail-cta" href="#/build"><Icon name="file" size={15} />Create SSRS report</a>
+        </TopBar>
+        <Greeting />
 
         <main className="rb-main">
           <div className="page-head">
@@ -93,7 +107,7 @@ export default function KnowledgePage() {
 
           {items.length > 0 && (
             <>
-              <div className="panel kn-summary">
+              {view !== "tasks" && <div className="panel kn-summary">
                 <div className="kn-tiles">
                   <div className="kn-tile">
                     <span className="kn-tile-num">{questionCount}</span>
@@ -111,11 +125,11 @@ export default function KnowledgePage() {
                 <p className="muted kn-summary-note">
                   {plural(items.length, "item")}: glossary terms, table files, loan stages, joins and gotchas
                 </p>
-              </div>
+              </div>}
 
               <div className="kn-controls">
                 <Segmented label="Group by" value={view} onChange={setView}
-                  options={[["file", "By file"], ["team", "By team to ask"], ["columns", "Columns"]]} />
+                  options={[["tasks", "Tasks"], ["file", "By file"], ["team", "By team to ask"], ["columns", "Columns"]]} />
                 {view === "file" && (
                   <Segmented label="Show" value={show} onChange={setShow}
                     options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
@@ -123,11 +137,15 @@ export default function KnowledgePage() {
                 <label className="kn-search">
                   <Icon name="search" />
                   <input type="search" value={query}
-                    placeholder={view === "columns" ? "Search columns, types, definitions…" : "Search terms, tables, questions…"}
+                    placeholder={view === "columns" ? "Search columns, types, definitions…" : view === "tasks" ? "Search tasks, items, teams…" : "Search terms, tables, questions…"}
                     onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
                 </label>
               </div>
 
+              {view === "tasks" && (
+                <KnowledgeQuests items={items} query={query}
+                  onStart={(t) => select(t.item.id, t.kind === "confirm" ? { action: "confirm" } : { action: "answer", n: t.n })} />
+              )}
               {view === "file" && <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
               {view === "team" && <ByTeam items={items.filter(matches)} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
               {view === "columns" && <KnowledgeColumns query={query} reload={saves} />}
@@ -135,12 +153,32 @@ export default function KnowledgePage() {
           )}
 
           {selected && data && (
-            <KnowledgeItem key={selected} id={selected} byId={byId} stageName={stageName} onOpen={select}
+            <KnowledgeItem key={selected} id={selected} byId={byId} stageName={stageName} onOpen={select} startAt={startAt}
               onClose={() => select(null)}
-              onSaved={(id) => { load(); setSaves((n) => n + 1); setSelected(null); setTimeout(() => select(id), 0); }} />
+              onSaved={(id) => { pending.current = items; load(); setSaves((n) => n + 1); setSelected(null); setTimeout(() => select(id), 0); }} />
           )}
+          {reward && <RewardToast key={reward.at} reward={reward} onDone={() => setReward(null)} />}
         </main>
       </div>
+    </div>
+  );
+}
+
+/** The reward after a save completes tasks: the XP gained, and a level-up when there is one. */
+function RewardToast({ reward, onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, reward.after.level > reward.before.level ? 4200 : 3200);
+    return () => clearTimeout(t);
+  }, []);
+  const up = reward.after.level > reward.before.level;
+  return (
+    <div className={`qb-toast${up ? " up" : ""}`} role="status">
+      <span className="qb-toast-xp">+{reward.gained} XP</span>
+      <span className="qb-toast-text">
+        {up ? <>Level up! You're now level {reward.after.level}, <b>{reward.after.rank}</b></>
+          : reward.tasks ? `${plural(reward.tasks, "task")} done. Nice work.` : "Item finished. Nice work."}
+      </span>
+      <span className="qb-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</span>
     </div>
   );
 }

@@ -32,6 +32,8 @@
   --accent-hover: #3A3A3A;
   --accent-ink: #FFFFFF;
   --accent-soft: rgba(0, 0, 0, .06);
+  /* Pop-overs (menus, cards, tooltips that float over the page): one shadow for all of them */
+  --pop-shadow: 0 14px 32px -12px rgba(0, 0, 0, .22);
   --muted-pill: var(--mist);
   /* Smaller surfaces */
   --raised: #FFFFFF;
@@ -80,7 +82,15 @@
   color: var(--ink);
   background: var(--bg);
   min-height: 100vh;
-  font-size: 15px;
+  /* Type scale: one ratio (1.25) up from the 16px body text, so each size is 1.25x the one below */
+  --fs-label: 12px;   /* labels: form fields, tiles, the small label above a title, menu group names */
+  --fs-small: 13px;   /* small text: captions, notes */
+  --fs-body: 16px;    /* body */
+  --fs-sub: 20px;     /* subheading: a card's or section's title */
+  --fs-heading: 25px; /* heading: a panel's or drawer's title, a big number */
+  --fs-big: 31px;     /* big heading: the page's own title */
+  --fs-title: 39px;   /* page title: the greeting at the top of every page */
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 
@@ -95,6 +105,21 @@
   margin: 0
 }
 
+/* No grey flash on links and buttons when tapped on phones and tablets; hover and focus styles show instead */
+html,
+.rb * {
+  -webkit-tap-highlight-color: transparent
+}
+
+/* Line heights: titles 1.2, paragraphs 1.5. Low specificity, so a component can still set its own */
+:where(.rb) h1 {
+  line-height: 1.2
+}
+
+:where(.rb) p {
+  line-height: 1.5
+}
+
 /* The main area fills the window, so on short steps the bottom bar (.rb-nav) sits at the window's bottom edge
    rather than partway down the page */
 .rb-shell {
@@ -103,7 +128,8 @@
   flex-direction: column
 }
 
-/* Sticky top bar: page links and the signed-in person, at the right. Stays at the top while scrolling. */
+/* Sticky top bar (TopBar): a search pill at the left; the page's buttons and the signed-in person at the right.
+   Stays at the top while scrolling. */
 .rb-rail {
   position: sticky;
   top: 0;
@@ -112,10 +138,38 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 10px clamp(16px, 4vw, 48px);
+  padding: 14px clamp(16px, 4vw, 48px);
   background: var(--bar-bg);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: var(--ink2)
+}
+
+/* The greeting row under every page's top bar (Greeting): "Good afternoon, <name>" and today's date at the left,
+   "New report" at the right */
+/* Spacing on an 8px grid: 32px above (a little under the greeting's size), 8px below to the steps */
+.greet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 32px clamp(16px, 4vw, 48px) 8px
+}
+
+/* The largest text on the page: the display size, tight */
+.greet {
+  font-family: var(--display);
+  font-size: var(--fs-title);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: var(--ink)
+}
+
+.greet-sub {
+  margin-top: 4px;
+  font-size: var(--fs-body);
   color: var(--ink2)
 }
 
@@ -229,7 +283,7 @@
 }
 
 .rb-main {
-  padding: 28px clamp(16px, 4vw, 48px) 0;
+  padding: 32px clamp(16px, 4vw, 48px) 0;
   min-width: 0;
   flex: 1;
   display: flex;
@@ -243,24 +297,36 @@
 
 .page-head {
   max-width: 72ch;
-  margin-bottom: 24px
+  margin-bottom: 32px
+}
+
+/* "New report" (components/NewReportButton.jsx): a black pill with a plus */
+.page-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 20px;
+  flex: none
 }
 
 .page-head .stepno {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--emerald);
-  margin-bottom: 6px
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 8px
 }
 
-/* Large and confident, slightly tight */
+/* The page's own title: one step under the greeting, so the greeting leads */
 .page-head h1 {
   font-family: var(--display);
-  font-size: 36px;
+  font-size: var(--fs-big);
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   color: var(--ink);
-  line-height: 1.12
+  line-height: 1.2
 }
 
 /* The one serif italic moment on a screen: a single word or phrase, never a whole heading */
@@ -282,7 +348,26 @@
 
 .page-head p.help {
   color: var(--ink2);
-  margin-top: 8px
+  margin-top: 12px
+}
+
+/* Narrow windows: each size one step down the scale */
+@media (max-width: 640px) {
+  .greet {
+    font-size: var(--fs-big)
+  }
+
+  .page-head h1 {
+    font-size: var(--fs-heading)
+  }
+
+  .greet-row {
+    padding-top: 16px
+  }
+
+  .rb-main {
+    padding-top: 24px
+  }
 }
 
 .panel {
@@ -310,7 +395,7 @@
 .fld-label {
   display: block;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-label);
   margin-bottom: 6px
 }
 
@@ -412,7 +497,7 @@
 
 .sql-input::selection {
   color: transparent;
-  background: rgba(15, 81, 49, .2)
+  background: color-mix(in srgb, var(--lime) 60%, transparent)
 }
 
 .sel {
@@ -737,7 +822,7 @@ details.opt[open] summary {
 }
 
 .panel-title {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   margin-bottom: 10px
 }
@@ -755,7 +840,7 @@ details.opt[open] summary {
 }
 
 .group h3 {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   margin-bottom: 10px
 }
@@ -790,7 +875,7 @@ details.opt[open] summary {
   background: var(--seg-on);
   color: var(--ink);
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(10, 42, 28, .12)
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08)
 }
 
 /* Sliding pill: Segmented draws one thumb behind the buttons and moves it to the chosen one.
@@ -812,7 +897,7 @@ details.opt[open] summary {
   left: 0;
   border-radius: 999px;
   background: var(--seg-on);
-  box-shadow: 0 1px 2px rgba(10, 42, 28, .12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
   pointer-events: none
 }
 
@@ -1384,7 +1469,7 @@ details.opt[open] summary {
 
 .export h2 {
   font-family: var(--display);
-  font-size: 22px;
+  font-size: var(--fs-sub);
   font-weight: 500;
   letter-spacing: -0.025em;
   color: var(--ink);
@@ -1563,7 +1648,148 @@ details.opt[open] summary {
 
 .conn-title {
   font-weight: 600;
-  font-size: 16px
+  font-size: var(--fs-body)
+}
+
+/* Query step: where the report runs. A title and the environment switch on one line, then the databases as cards
+   you pick one of (a radio group); the chosen card has an ink edge, a lime icon and a check */
+.source-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  margin-bottom: 24px
+}
+
+.source-title {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2
+}
+
+.source-sub {
+  margin-top: 4px;
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.source-note {
+  padding: 14px 16px;
+  border: 1px dashed var(--btn-line);
+  border-radius: 14px;
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.db-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px
+}
+
+.db-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--field);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease
+}
+
+.db-card:hover {
+  border-color: var(--hover-line)
+}
+
+.db-card.on {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink)
+}
+
+.db-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px
+}
+
+.db-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--mist);
+  color: var(--ink2);
+  transition: background .15s ease, color .15s ease
+}
+
+.db-card.on .db-icon {
+  background: var(--lime);
+  color: var(--lime-ink)
+}
+
+.db-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35
+}
+
+.db-name {
+  font-size: 16px; /* fixed: database names stay 16px whatever the body size */
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.db-meta {
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.db-meta b {
+  font-weight: 600;
+  color: var(--ink)
+}
+
+.db-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--btn-line);
+  border-radius: 50%;
+  color: var(--accent-ink);
+  transition: background .15s ease, border-color .15s ease
+}
+
+.db-card.on .db-check {
+  background: var(--ink);
+  border-color: var(--ink)
+}
+
+.source .fld-hint {
+  margin-top: 16px
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-card,
+  .db-icon,
+  .db-check {
+    transition: none
+  }
 }
 
 .connect-grid {
@@ -1672,6 +1898,137 @@ details.opt[open] summary {
   margin-left: auto
 }
 
+/* The page's main action in the top bar: a black pill */
+.rb-rail .rail-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  text-decoration: none
+}
+
+.rb-rail .rail-cta:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--accent-ink)
+}
+
+/* Search pill: jumps to a page; Ctrl K / ⌘K focuses it */
+.top-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 1 420px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px 0 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink3);
+  transition: box-shadow .15s ease
+}
+
+.top-search:focus-within {
+  box-shadow: 0 0 0 3px var(--accent-soft)
+}
+
+.top-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none
+}
+
+.top-search input::placeholder {
+  color: var(--ink3)
+}
+
+.top-search input::-webkit-search-cancel-button {
+  display: none
+}
+
+.top-search kbd {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--mist);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink3)
+}
+
+.top-search-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border-radius: 16px;
+  box-shadow: var(--pop-shadow);
+  transform-origin: 24px top; /* the search icon */
+  animation: menu-grow .32s both
+}
+
+.top-search-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink2);
+  cursor: pointer
+}
+
+.top-search-list li.on {
+  background: var(--accent-soft);
+  color: var(--ink)
+}
+
+.top-search-list .top-search-none {
+  color: var(--ink3);
+  cursor: default
+}
+
+@media (max-width: 640px) {
+  .top-search kbd,
+  .user-first {
+    display: none
+  }
+}
+
+/* Menus grow out of the button that opens them: from small at the button's corner (each menu's transform-origin),
+   they swell just past full size and settle */
+@keyframes menu-grow {
+  0% { opacity: 0; transform: scale(.35); animation-timing-function: cubic-bezier(.2, .7, .3, 1) }
+  55% { opacity: 1; transform: scale(1.035); animation-timing-function: cubic-bezier(.4, 0, .4, 1) }
+  100% { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-search-list,
+  .user-card,
+  .pick[open] .pick-pop { animation: none }
+}
+
 body {
   margin: 0
 }
@@ -1710,16 +2067,16 @@ body {
 
 /* Empty cells show as faint outlines, and stand out while a filter is being dragged */
 .slicer-cell.empty {
-  border-color: rgba(120, 140, 130, .28)
+  border-color: var(--line)
 }
 
 .slicer-bar.is-dragging .slicer-cell {
-  border-color: rgba(120, 140, 130, .45)
+  border-color: var(--hover-line)
 }
 
 .slicer-cell.over {
   border-color: var(--accent) !important;
-  background: rgba(15, 82, 50, .06)
+  background: var(--accent-soft)
 }
 
 .slicer-cell.dragging {
@@ -1737,7 +2094,7 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   font-weight: 600;
   color: var(--ink2);
   white-space: nowrap;
@@ -1773,7 +2130,7 @@ body {
 .slicer-grip:hover,
 .slicer-grip:focus-visible {
   color: var(--ink);
-  background: rgba(120, 140, 130, .16)
+  background: var(--accent-soft)
 }
 
 .slicer-grip:focus-visible {
@@ -1882,7 +2239,12 @@ body {
   background: var(--surface);
   border: 1px solid var(--field-line);
   border-radius: 12px;
-  box-shadow: 0 14px 32px -12px rgba(10, 42, 28, .22)
+  box-shadow: var(--pop-shadow)
+}
+
+.pick[open] .pick-pop {
+  transform-origin: 24px top;
+  animation: menu-grow .3s both
 }
 
 .pick-pop label {
@@ -2026,7 +2388,7 @@ body {
 
 .slicer-name:hover,
 .slicer-name:focus-visible {
-  background: rgba(120, 140, 130, .14);
+  background: var(--accent-soft);
   color: var(--ink)
 }
 
@@ -2178,7 +2540,7 @@ body {
   background: var(--hero-bg);
   border-color: var(--hero-bg);
   color: var(--ink);
-  box-shadow: 0 24px 48px -28px rgba(10, 42, 28, .55)
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, .45)
 }
 
 .rb .hero .inp,
@@ -2404,7 +2766,7 @@ html {
 }
 
 .ch-results .ch-results-title {
-  font-size: 17px;
+  font-size: var(--fs-sub);
   font-weight: 600;
   letter-spacing: -0.01em;
   margin: 28px 0 12px
@@ -2442,7 +2804,7 @@ html {
 }
 
 .ch-tile-label {
-  font-size: 15px;
+  font-size: var(--fs-label);
   color: var(--ink)
 }
 
@@ -2495,7 +2857,7 @@ html {
 }
 
 .ch-head h3 {
-  font-size: 20px;
+  font-size: var(--fs-sub);
   font-weight: 500;
   letter-spacing: -0.02em
 }
@@ -2728,7 +3090,7 @@ html {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 8px 24px -12px rgba(10, 42, 28, .35);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .3);
   padding: 8px 12px;
   font-size: 12.5px
 }
@@ -2839,9 +3201,8 @@ html {
   display: flex;
   flex-direction: column;
   padding: 16px 14px;
-  background: var(--raised);
+  background: var(--surface);
   border-radius: 20px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .14);
   transition: width var(--side-ease)
 }
 
@@ -2865,7 +3226,7 @@ html {
   background: none;
   font-family: var(--display);
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--fs-body);
   letter-spacing: -0.02em;
   color: var(--ink);
   text-align: left;
@@ -2910,7 +3271,7 @@ html {
 /* Group headings: REPORTS, REFERENCE */
 .side-group {
   padding: 18px 12px 8px;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -2928,7 +3289,7 @@ html {
   margin-bottom: 2px;
   padding: 0 12px;
   border-radius: 14px;
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
@@ -2949,7 +3310,7 @@ html {
   background: var(--lime-hover)
 }
 
-/* Once SideNav has placed it, one lime pill sits behind the page you're on and moves to the next page */
+/* Once SideNav has placed it, one lime pill sits behind the page you're on and slides to the next page */
 .side-nav nav {
   position: relative
 }
@@ -2989,6 +3350,19 @@ html {
 
 .has-pill:has(.side-link.current:hover) > .side-pill {
   background: var(--lime-hover)
+}
+
+/* Page changes cross-fade the page (main.jsx); the menu stays live so the pill's slide shows */
+.side-nav {
+  view-transition-name: side-nav
+}
+
+::view-transition-old(side-nav) {
+  display: none
+}
+
+::view-transition-new(side-nav) {
+  animation: none
 }
 
 .side-link .lp-icon {
@@ -3041,18 +3415,36 @@ html {
   flex: none
 }
 
+/* A white pill: picture, first name and a chevron */
 .user-btn {
-  display: block;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 12px 0 6px;
   border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: box-shadow .15s ease
 }
 
-.user-btn:hover .user-avatar,
-.user-btn[aria-expanded=true] .user-avatar {
+.user-btn .lp-icon {
+  color: var(--ink3);
+  transition: transform .2s ease
+}
+
+.user-btn:hover,
+.user-btn[aria-expanded=true] {
   box-shadow: 0 0 0 3px var(--accent-soft)
+}
+
+.user-btn[aria-expanded=true] .lp-icon {
+  transform: rotate(180deg)
 }
 
 .user-avatar {
@@ -3079,7 +3471,9 @@ html {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 14px 32px -12px rgba(10, 42, 28, .22)
+  box-shadow: var(--pop-shadow);
+  transform-origin: calc(100% - 24px) top; /* the name pill's chevron */
+  animation: menu-grow .32s both
 }
 
 .user-card-head {
@@ -3181,28 +3575,6 @@ html {
   }
 }
 
-/* RichText: paragraphs and nested bullet lists from the knowledge base */
-.rich > * + * {
-  margin-top: 8px
-}
-
-.rich p {
-  margin: 0
-}
-
-.rich ul {
-  margin: 0;
-  padding-left: 20px
-}
-
-.rich ul ul {
-  margin-top: 2px
-}
-
-.rich li + li {
-  margin-top: 2px
-}
-
 /* ── Knowledge page (#/knowledge): every knowledge item, how sure we are of it, and its open questions ── */
 .kn-dot {
   --k: var(--ink2);
@@ -3274,13 +3646,13 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 22px;
+  font-size: var(--fs-heading);
   font-weight: 600;
   font-variant-numeric: tabular-nums
 }
 
 .kn-tile-label {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   color: var(--ink2)
 }
 
@@ -3701,7 +4073,7 @@ html {
 }
 
 .kn-cols-gname {
-  font-size: 15px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ink)
 }
@@ -3906,7 +4278,7 @@ html {
 }
 
 .kn-drawer-head h2 {
-  font-size: 22px;
+  font-size: var(--fs-heading);
   margin: 2px 0 6px;
   overflow-wrap: anywhere
 }
@@ -3940,7 +4312,7 @@ html {
 }
 
 .kn-confirm label {
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 500
 }
 
@@ -4132,7 +4504,7 @@ html {
 }
 
 .kn-rel-label {
-  font-size: 12.5px;
+  font-size: var(--fs-label);
   color: var(--ink2);
   margin-bottom: 6px
 }
@@ -4470,7 +4842,7 @@ html {
 .kn-items > .kn-item:nth-child(n+7), .tpl-cards > .tpl-card:nth-child(n+7) { animation-delay: .18s }
 
 @keyframes page-in {
-  from { opacity: 0; transform: translateY(6px) }
+  from { opacity: 0; transform: translateY(10px) }
   to { opacity: 1; transform: none }
 }
 
@@ -4483,4 +4855,480 @@ html {
   .rb-main,
   .kn-items > .kn-item,
   .tpl-cards > .tpl-card { animation: none }
+}
+
+/* Moving to another page (main.jsx): the old page fades out as the new one fades and rises in; the menu stays
+   still. Browsers without view transitions keep the simple fade-in above. */
+@supports (view-transition-name: none) {
+  .app-page {
+    view-transition-name: page
+  }
+
+  .rb-main {
+    animation: none
+  }
+
+  ::view-transition-group(page) {
+    animation: none
+  }
+
+  ::view-transition-old(page) {
+    animation: page-out .16s cubic-bezier(.4, 0, 1, 1) both
+  }
+
+  ::view-transition-new(page) {
+    animation: page-in .32s cubic-bezier(.2, 0, 0, 1) .06s both
+  }
+
+  /* The menu only changes its lime pill: a quick cross-fade */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: .2s
+  }
+}
+
+@keyframes page-out {
+  from { opacity: 1; transform: none }
+  to { opacity: 0; transform: translateY(-4px) }
+}
+
+/* ── Knowledge page, Tasks view (KnowledgeQuests.jsx): questions and confirmations as tasks worth XP ── */
+.qb {
+  display: grid;
+  gap: 16px
+}
+
+/* Your progress: the screen's dark hero block, with the XP bar in lime */
+.qb-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding: 22px 26px;
+  border-radius: 20px;
+  background: var(--hero-bg);
+  color: #FFFFFF
+}
+
+.qb-level {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0
+}
+
+.qb-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--lime-ink)
+}
+
+.qb-rank {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2
+}
+
+.qb-xpbar {
+  width: min(360px, 56vw);
+  height: 10px;
+  margin: 10px 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden
+}
+
+.qb-xpbar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lime);
+  transition: width .9s cubic-bezier(.2, .8, .2, 1)
+}
+
+.qb-xp {
+  font-size: var(--fs-small);
+  color: rgba(255, 255, 255, .7)
+}
+
+.qb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 10px 32px;
+  margin: 0
+}
+
+.qb-stats dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .6)
+}
+
+.qb-stats dd {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  font-weight: 600
+}
+
+.qb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px
+}
+
+.qb-left {
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+/* The next task, in the spotlight */
+.qb-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 24px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 4px 0 0 var(--lime)
+}
+
+.qb-next-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink3)
+}
+
+.qb-next-label::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 35%, transparent)
+}
+
+.qb-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px
+}
+
+/* The other tasks, as cards */
+.qb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px
+}
+
+.qb-task {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--surface);
+  transition: border-color .15s ease, transform .2s ease
+}
+
+.qb-task:hover {
+  border-color: var(--line);
+  transform: translateY(-2px)
+}
+
+.qb-go {
+  align-self: flex-start
+}
+
+.qb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px
+}
+
+.qb-kind,
+.qb-reward,
+.qb-bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1.6
+}
+
+.qb-answer { background: var(--warn-bg); color: var(--warn) }
+.qb-confirm { background: var(--pos-bg); color: var(--pos) }
+
+.qb-reward {
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 700
+}
+
+.qb-bonus {
+  background: var(--mist);
+  color: var(--ink)
+}
+
+.qb-title {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--ink)
+}
+
+.qb-title-big {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  letter-spacing: -0.015em;
+  line-height: 1.3
+}
+
+.qb-where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.qb-where b {
+  font-weight: 600;
+  color: var(--ink)
+}
+
+.qb-file {
+  margin-left: auto;
+  color: var(--ink3)
+}
+
+.qb-more {
+  justify-self: center;
+  margin-top: 12px
+}
+
+/* A section of tasks (APM, NLS, Glossary…): a header with its tasks, XP and how much of it is confirmed */
+.qb-section {
+  display: grid;
+  margin-top: 8px
+}
+
+.qb-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  width: 100%;
+  padding: 10px 4px;
+  margin-bottom: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer
+}
+
+.qb-section-head .lp-icon {
+  color: var(--ink3);
+  transform: rotate(-90deg);
+  transition: transform .2s ease
+}
+
+.qb-section.on .qb-section-head .lp-icon {
+  transform: none
+}
+
+.qb-section-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px
+}
+
+.qb-section-name {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  letter-spacing: -0.02em
+}
+
+.qb-section-meta {
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.qb-section-meta b {
+  font-weight: 600;
+  color: var(--ink)
+}
+
+.qb-section-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: var(--fs-small);
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums
+}
+
+.qb-minibar {
+  display: inline-block;
+  width: 96px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line2);
+  overflow: hidden
+}
+
+.qb-minibar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pos)
+}
+
+.qb-section .qb-list {
+  margin-top: 12px
+}
+
+.qb-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px
+}
+
+/* The reward after a save completes tasks: pops up from the bottom with a burst around the XP */
+.qb-toast {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 20px 8px 8px;
+  border-radius: 999px;
+  background: var(--hero-bg);
+  color: #FFFFFF;
+  box-shadow: var(--pop-shadow);
+  transform: translateX(-50%);
+  animation: toast-in .55s both
+}
+
+.qb-toast-xp {
+  position: relative;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 700;
+  white-space: nowrap
+}
+
+.qb-toast.up .qb-toast-xp {
+  animation: xp-pop .6s .25s both
+}
+
+.qb-toast-text b {
+  color: var(--lime)
+}
+
+.qb-burst {
+  position: absolute;
+  left: 44px;
+  top: 50%;
+  pointer-events: none
+}
+
+.qb-burst i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: burst .7s .15s cubic-bezier(.2, .7, .3, 1) both
+}
+
+.qb-burst i:nth-child(even) {
+  background: #FFFFFF
+}
+
+@keyframes toast-in {
+  0% { opacity: 0; transform: translate(-50%, 24px) scale(.85) }
+  60% { opacity: 1; transform: translate(-50%, -4px) scale(1.03) }
+  100% { opacity: 1; transform: translate(-50%, 0) }
+}
+
+@keyframes xp-pop {
+  0% { transform: scale(1) }
+  40% { transform: scale(1.25) }
+  100% { transform: scale(1) }
+}
+
+@keyframes burst {
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(1) }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 36deg)) translateY(-38px) scale(.3) }
+}
+
+@media (max-width: 760px) {
+  .qb-stats {
+    grid-template-columns: repeat(2, auto)
+  }
+
+  .qb-next {
+    grid-template-columns: minmax(0, 1fr)
+  }
+
+  .qb-start {
+    justify-self: start
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qb-xpbar span,
+  .qb-task,
+  .qb-section-head .lp-icon { transition: none }
+  .qb-task:hover { transform: none }
+  .qb-toast,
+  .qb-toast.up .qb-toast-xp,
+  .qb-burst i { animation: none }
+  .qb-burst { display: none }
 }

@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DEFAULT_TPL, templateStyle } from "@req-2-report/shared";
-import UserBadge from "./components/UserBadge.jsx";
+import TopBar from "./components/TopBar.jsx";
+import { Icon } from "./components/Icon.jsx";
 import TemplateDesigner from "./components/TemplateDesigner.jsx";
 import { useTemplates } from "./hooks/useTemplates.js";
+import { useFlip } from "./utils/smoothRemove.js";
+import Greeting from "./components/Greeting.jsx";
 
 const STYLE_NAMES = { loanmart: "LoanMart", ledger: "Ledger", clean: "Clean", contrast: "Contrast" };
 const DENSITY_NAMES = { compact: "compact rows", normal: "normal rows", comfortable: "roomy rows" };
@@ -28,19 +31,20 @@ export default function TemplatesPage() {
     setDesigning(null);
     setMessage(`Saved “${t.name}”. Pick it in the Template step of any SSRS report.`);
   }
-  async function onDelete(name) {
-    if (window.confirm(`Delete the template “${name}”? Reports you've already exported keep their look.`)) await remove(name);
+  // Deleting a template: its card fades out, then the cards after it glide into its place
+  const cardsRef = useRef(null);
+  const removeSmoothly = useFlip(cardsRef, templates.map((t) => t.name).join("|"));
+  async function onDelete(name, card) {
+    if (window.confirm(`Delete the template “${name}”? Reports you've already exported keep their look.`)) await removeSmoothly(card, () => remove(name));
   }
 
   return (
     <div className="rb">
       <div className="rb-shell">
-        <header className="rb-rail">
-          <div className="rail-end">
-            <a className="btn btn-sm" href="#/build">Create SSRS report</a>
-            <UserBadge />
-          </div>
-        </header>
+        <TopBar>
+          <a className="btn btn-sm rail-cta" href="#/build"><Icon name="file" size={15} />Create SSRS report</a>
+        </TopBar>
+        <Greeting />
 
         <main className="rb-main">
           <div className="page-head">
@@ -65,14 +69,14 @@ export default function TemplatesPage() {
               {templates.length === 0 ? (
                 <p className="muted">No templates yet. Click New template to design one on sample data.</p>
               ) : (
-                <ul className="tpl-cards">
+                <ul className="tpl-cards" ref={cardsRef}>
                   {templates.map((t) => (
-                    <li key={t.name} className="tpl-card">
+                    <li key={t.name} className="tpl-card" data-flip={t.name}>
                       <strong>{t.name}</strong>
                       <span className="muted">{summary(t)}</span>
                       <span className="row" style={{ gap: 6, marginTop: 8 }}>
                         <button className="btn btn-sm" onClick={() => open({ ...templateStyle(t), name: t.name })}>Edit</button>
-                        <button className="btn btn-quiet btn-sm" onClick={() => onDelete(t.name)}>Delete</button>
+                        <button className="btn btn-quiet btn-sm" onClick={(e) => onDelete(t.name, e.currentTarget.closest(".tpl-card"))}>Delete</button>
                       </span>
                     </li>
                   ))}

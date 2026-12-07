@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Icon } from "./Icon.jsx";
 
 /** The signed-in person. A demo stand-in; add `photo` (an image URL) to show a picture. */
-const USER = { name: "Jillian Phan", role: "BI Developer" };
+export const USER = { name: "Jillian Phan", role: "BI Developer" };
 
 /**
  * Signing out: the app has no accounts yet, so this starts over on the home page.
@@ -9,8 +10,8 @@ const USER = { name: "Jillian Phan", role: "BI Developer" };
 const signOut = () => { location.href = location.pathname; };
 
 /**
- * The signed-in person, at the right of each page's top bar: just the picture (or initials when there's no picture
- * or it can't load). Clicking it opens a card with the name, role and Sign out; a click elsewhere or Escape closes it.
+ * The signed-in person, at the right of each page's top bar: a pill with the picture (or initials when there's no
+ * picture or it can't load) and first name. Clicking it opens a card with the name, role and Sign out; a click elsewhere or Escape closes it.
  */
 export default function UserBadge({ user = USER }) {
   const [open, setOpen] = useState(false);
@@ -36,7 +37,9 @@ export default function UserBadge({ user = USER }) {
     <div className="user-badge" ref={ref}>
       <button type="button" className="user-btn" ref={button} onClick={() => setOpen((o) => !o)}
         aria-expanded={open} aria-controls={cardId} aria-label={`${user.name}: account`} title={user.name}>
-        {avatar(32)}
+        {avatar(30)}
+        <span className="user-first">{user.name.split(/\s+/)[0]}</span>
+        <Icon name="down" size={15} />
       </button>
       {open && (
         <div className="user-card" id={cardId}>

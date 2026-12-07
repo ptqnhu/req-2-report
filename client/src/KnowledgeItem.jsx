@@ -61,7 +61,7 @@ function Folded({ children, limit = 10, noun = "more" }) {
  * One knowledge item in a side panel: its open questions, its definition, everything it's connected to, and an editor
  * that saves back to its file, with the AI to help write the answer. `byId` resolves related item ids to names.
  */
-export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, onSaved }) {
+export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, onSaved, startAt = null }) {
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
@@ -100,6 +100,15 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   }, [editing, confirming, onClose]);
 
   const open = (mode, focus = null) => { setStart({ mode, focus, prompt: "" }); setEditing(true); };
+
+  // Opened from a task (Knowledge page, Tasks view): go straight to its question, or to the Confirm form
+  const started = useRef(false);
+  useEffect(() => {
+    if (!detail || !startAt || started.current) return;
+    started.current = true;
+    if (startAt.action === "answer" && detail.questions.length) open("answers", Math.min(startAt.n ?? 0, detail.questions.length - 1));
+    if (startAt.action === "confirm" && canConfirm(detail)) setConfirming(true);
+  }, [detail]);
 
   return (
     <div className="kn-drawer-wrap" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !editing) onClose(); }}>

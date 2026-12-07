@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import TemplatesPage from "./TemplatesPage.jsx";
@@ -20,10 +21,26 @@ const TITLES = {
 /** The builder stays mounted while another page shows, so a visit to the template designer doesn't lose work. */
 function Root() {
   const [page, setPage] = useState(pageOf(location.hash));
+  const pageRef = useRef(page);
+  // "New report" mounts a fresh builder (a new key) and shows it
+  const [run, setRun] = useState(0);
+  const newReport = useCallback(() => {
+    setRun((r) => r + 1);
+    if (pageOf(location.hash)) location.hash = "#/build";
+    else window.scrollTo(0, 0);
+  }, []);
+  pageRef.current = page;
   useEffect(() => {
-    const onHash = () => {
+    const show = () => {
       window.scrollTo(0, 0);
-      setPage(pageOf(location.hash));
+      flushSync(() => setPage(pageOf(location.hash)));
+    };
+    // Fade the old page out and the new one in, where the browser can; otherwise swap straight away
+    const onHash = () => {
+      const next = pageOf(location.hash);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!document.startViewTransition || reduce || next === pageRef.current) show();
+      else document.startViewTransition(show);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -36,7 +53,7 @@ function Root() {
       <div className="app-page">
         {page === "templates" && <TemplatesPage />}
         {page === "knowledge" && <KnowledgePage />}
-        <div hidden={!!page}><App /></div>
+        <div hidden={!!page}><App key={run} onNew={newReport} /></div>
       </div>
     </div>
   );
