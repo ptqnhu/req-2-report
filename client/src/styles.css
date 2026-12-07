@@ -816,12 +816,8 @@ details.opt[open] summary {
   pointer-events: none
 }
 
-.seg-thumb.moving {
-  transition: transform .26s cubic-bezier(.3, .7, .2, 1), width .26s cubic-bezier(.3, .7, .2, 1), height .26s cubic-bezier(.3, .7, .2, 1)
-}
-
+/* The thumb's stretch-and-settle move is animated in Segmented.jsx (and skipped there with reduced motion) */
 @media (prefers-reduced-motion: reduce) {
-  .seg-thumb.moving,
   .seg.has-thumb button { transition: none }
 }
 
@@ -2953,6 +2949,48 @@ html {
   background: var(--lime-hover)
 }
 
+/* Once SideNav has placed it, one lime pill sits behind the page you're on and moves to the next page */
+.side-nav nav {
+  position: relative
+}
+
+.side-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--pill-h, 44px);
+  border-radius: 14px;
+  background: var(--lime);
+  transform: translateY(var(--pill-y, 0));
+  opacity: 0;
+  pointer-events: none
+}
+
+.has-pill > .side-pill {
+  opacity: 1
+}
+
+/* Its stretch-and-settle move between links is animated in SideNav.jsx (and skipped there with reduced motion) */
+.side-pill {
+  transition: background .15s ease
+}
+
+/* The links sit above the pill. Only the links are positioned, not their groups, so SideNav measures each link
+   from the top of the whole menu */
+.side-link {
+  position: relative
+}
+
+.has-pill .side-link.current,
+.has-pill .side-link.current:hover {
+  background: none
+}
+
+.has-pill:has(.side-link.current:hover) > .side-pill {
+  background: var(--lime-hover)
+}
+
 .side-link .lp-icon {
   flex: none
 }
@@ -3133,6 +3171,13 @@ html {
     height: 40px;
     margin: 0;
     white-space: nowrap
+  }
+
+  /* In the strip the pill moves sideways */
+  .side-pill {
+    right: auto;
+    width: var(--pill-w, 0);
+    transform: translate(var(--pill-x, 0), var(--pill-y, 0))
   }
 }
 

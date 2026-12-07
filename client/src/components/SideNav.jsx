@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 
@@ -13,6 +13,9 @@ const GROUPS = [
   ]],
 ];
 
+/** Every page in the menu, in order (the top bar's search goes through these). */
+export const MENU = GROUPS.flatMap(([, links]) => links);
+
 /**
  * The menu on the left of every page: a white panel with the app's logo and a button to minimize it at the top,
  * then the report tools in groups. Minimized, only the icons show; click the logo to expand it again.
@@ -24,6 +27,31 @@ export default function SideNav({ current }) {
   const toggle = () => setMini((m) => { saveFlag(MINI_KEY, !m); return !m; });
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
+  // One lime pill sits behind the page you're on and stretches then settles onto the next one when you move
+  const navRef = useRef(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const place = (animate) => {
+      const link = nav.querySelector(".side-link.current");
+      nav.classList.toggle("has-pill", !!link);
+      const next = link ? { x: link.offsetLeft, y: link.offsetTop, w: link.offsetWidth, h: link.offsetHeight } : null;
+      const prev = lastPill;
+      lastPill = next;
+      if (!next) return;
+      nav.style.setProperty("--pill-x", `${next.x}px`);
+      nav.style.setProperty("--pill-y", `${next.y}px`);
+      nav.style.setProperty("--pill-w", `${next.w}px`);
+      nav.style.setProperty("--pill-h", `${next.h}px`);
+      // Animate only a move between links, so the pill doesn't fly in on load
+      if (animate && prev && (prev.x !== next.x || prev.y !== next.y) && !reducedMotion()) {
+        stretchAndSettle(nav.querySelector(".side-pill"), prev, next);
+      }
+    };
+    place(true);
+    const onResize = () => place(false);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [current]);
   return (
     <aside className={`side-nav no-print${mini ? " mini" : ""}`}>
       <div className="side-head">
@@ -36,7 +64,8 @@ export default function SideNav({ current }) {
           <Icon name="chevron" size={18} />
         </button>
       </div>
-      <nav aria-label="Main menu">
+      <nav aria-label="Main menu" ref={navRef}>
+        <span className="side-pill" aria-hidden="true" />
         {GROUPS.map(([heading, links]) => (
           <div key={heading} className="side-section">
             <p className="side-group">{heading}</p>
@@ -50,6 +79,43 @@ export default function SideNav({ current }) {
       </nav>
     </aside>
   );
+}
+
+/** Where the pill sat last ({ x, y, w, h }), kept outside the component so it still animates if the menu remounts. */
+let lastPill = null;
+
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Moves the pill from `a` to `b` like the Segmented thumb: it stretches along the move until it spans both links
+ * (thinner across), then the trailing edge catches up and it eases to rest on the new link, never passing it.
+ * Vertical moves stretch its height; sideways moves (the narrow-screen menu) stretch its width.
+ */
+function stretchAndSettle(pill, a, b) {
+  if (!pill) return;
+  const vertical = a.y !== b.y;
+  // On wide screens the pill spans the menu's width (CSS left/right), so it only moves down; keep x at 0 there
+  const fullWidth = getComputedStyle(pill).right !== "auto";
+  const pos = (r) => (vertical ? r.y : r.x);
+  const len = (r) => (vertical ? r.h : r.w);
+  const frame = (p, size, squash = 1) => {
+    const x = vertical ? (fullWidth ? 0 : b.x) : p;
+    const y = vertical ? p : b.y;
+    return {
+      transform: `translate(${x}px, ${y}px) scale(${vertical ? squash : 1}, ${vertical ? 1 : squash})`,
+      [vertical ? "height" : "width"]: `${size}px`,
+    };
+  };
+  const start = Math.min(pos(a), pos(b));
+  const span = Math.max(pos(a) + len(a), pos(b) + len(b)) - start;
+  pill.style.transformOrigin = "center";
+  pill.animate([
+    { ...frame(pos(a), len(a)), easing: "cubic-bezier(.5, 0, .3, 1)" },
+    // 1. stretch: spanning both links, a little thinner across
+    { offset: 0.42, ...frame(start, span, 0.94), easing: "cubic-bezier(.2, 0, 0, 1)" },
+    // 2. settle onto the new link, no overshoot
+    frame(pos(b), len(b)),
+  ], { duration: 460 });
 }
 
 /** Whether the menu is minimized, kept in this browser. */
