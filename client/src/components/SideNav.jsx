@@ -27,7 +27,7 @@ export default function SideNav({ current }) {
   const toggle = () => setMini((m) => { saveFlag(MINI_KEY, !m); return !m; });
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
-  // One lime pill sits behind the page you're on and stretches then settles onto the next one when you move
+  // One mint pill sits behind the page you're on and stretches then settles onto the next one when you move
   const navRef = useRef(null);
   useLayoutEffect(() => {
     const nav = navRef.current;

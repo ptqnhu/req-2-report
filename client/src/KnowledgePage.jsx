@@ -143,7 +143,7 @@ export default function KnowledgePage() {
               </div>
 
               {view === "tasks" && (
-                <KnowledgeQuests items={items} query={query}
+                <KnowledgeQuests items={items} query={query} byId={byId} stageName={stageName} onOpen={select}
                   onStart={(t) => select(t.item.id, t.kind === "confirm" ? { action: "confirm" } : { action: "answer", n: t.n })} />
               )}
               {view === "file" && <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}

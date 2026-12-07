@@ -6,8 +6,9 @@
    Shared by every page. The exported reports and the report preview keep their own colours
    (.doc below). */
 .rb {
-  /* Core palette: neutral greys with near-black for emphasis and lime as the one accent. The page and the menu
-     share --bg; cards sit on it a step lighter, with no edge or shadow. */
+  /* Core palette: neutral greys with near-black for emphasis, and two accents: mint (the main one, used most)
+     and choco (the dark blocks and the logo's lines). The page and the menu share --bg; cards sit on it a step
+     lighter, with no edge or shadow. */
   --ink: #1C1C1C;
   --ink2: #555555;
   --ink3: #666666;
@@ -15,12 +16,21 @@
   --bg: #EAEAEA;
   --surface: #F7F7F7;
   --mist: #E2E2E2;
-  /* Lime: the accent. Used sparingly: a highlighted value, the highlighted word, the AI sparkle.
+  /* Mint: the main accent. The page you're on, highlighted values and words, pills, the AI sparkle.
      Always with near-black text on it, never as text on a light background (too little contrast). */
-  --lime: #D7F36B;
-  --lime-hover: #E3F78F;
-  --lime-ink: #1C1C1C;
-  --ai: var(--lime);
+  --mint: #9EE6C4;
+  --mint-hover: #B9EED5;
+  --mint-ink: #1C1C1C;
+  --mint-deep: #3FA97D;
+  --ai: var(--mint);
+  /* Choco: the second accent. The dark hero blocks and the lead tile, with white or mint on them */
+  --choco: #4A2E22;
+  --choco-soft: #7A5140;
+  /* The logo (components/Logo.jsx): mint data dots, choco report lines */
+  --logo-dot-a: var(--mint);
+  --logo-dot-b: var(--mint-deep);
+  --logo-bar-a: var(--choco);
+  --logo-bar-b: var(--choco-soft);
   --line: #DCDCDC;
   --line2: #E6E6E6;
   --card-line: transparent;
@@ -31,7 +41,7 @@
   --accent: #1C1C1C;
   --accent-hover: #3A3A3A;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(0, 0, 0, .06);
+  --accent-soft: color-mix(in srgb, var(--mint) 35%, transparent);
   /* Pop-overs (menus, cards, tooltips that float over the page): one shadow for all of them */
   --pop-shadow: 0 14px 32px -12px rgba(0, 0, 0, .22);
   --muted-pill: var(--mist);
@@ -42,7 +52,7 @@
   --code-bg: #FAFAFA;
   --code-preview: #F1F1F1;
   --bar-bg: rgba(234, 234, 234, .86);
-  --hero-bg: #1C1C1C;
+  --hero-bg: var(--choco);
   --wire: #CCCCCC;
   --badge-num-bg: #E4E4E4;
   --badge-date-bg: #E8ECEF;
@@ -337,11 +347,11 @@ html,
   letter-spacing: 0
 }
 
-/* Lime highlighter: a marker stroke across the lower part of a word. */
+/* Mint highlighter: a marker stroke across the lower part of a word. */
 .rb .hl {
   padding: 0 .08em;
   margin: 0 -.04em;
-  background: linear-gradient(transparent 56%, var(--lime) 56%, var(--lime) 92%, transparent 92%);
+  background: linear-gradient(transparent 56%, var(--mint) 56%, var(--mint) 92%, transparent 92%);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone
 }
@@ -497,7 +507,7 @@ html,
 
 .sql-input::selection {
   color: transparent;
-  background: color-mix(in srgb, var(--lime) 60%, transparent)
+  background: color-mix(in srgb, var(--mint) 60%, transparent)
 }
 
 .sel {
@@ -1652,7 +1662,7 @@ details.opt[open] summary {
 }
 
 /* Query step: where the report runs. A title and the environment switch on one line, then the databases as cards
-   you pick one of (a radio group); the chosen card has an ink edge, a lime icon and a check */
+   you pick one of (a radio group); the chosen card has an ink edge, a mint icon and a check */
 .source-head {
   display: flex;
   align-items: flex-start;
@@ -1733,8 +1743,8 @@ details.opt[open] summary {
 }
 
 .db-card.on .db-icon {
-  background: var(--lime);
-  color: var(--lime-ink)
+  background: var(--mint);
+  color: var(--mint-ink)
 }
 
 .db-text {
@@ -2525,12 +2535,12 @@ body {
   --field: rgba(255, 255, 255, .06);
   --field-line: rgba(255, 255, 255, .16);
   --btn-line: rgba(255, 255, 255, .3);
-  /* The main action on a hero card is a lime pill */
-  --accent: var(--lime);
-  --accent-hover: var(--lime-hover);
-  --accent-ink: var(--lime-ink);
+  /* The main action on a hero card is a mint pill */
+  --accent: var(--mint);
+  --accent-hover: var(--mint-hover);
+  --accent-ink: var(--mint-ink);
   --accent-soft: rgba(255, 255, 255, .1);
-  --emerald: var(--lime);
+  --emerald: var(--mint);
   --danger: #F0B4A6;
   --sql-keyword: #6CB4F5;
   --sql-function: #E38CE8;
@@ -2822,9 +2832,9 @@ html {
   color: var(--ink2)
 }
 
-/* The first tile, the number the view leads with: white on near-black; the change in lime or a light coral */
+/* The first tile, the number the view leads with: white on near-black; the change in mint or a light coral */
 .ch-card.ch-tile-lead {
-  background: var(--ink);
+  background: var(--choco);
   color: #FFFFFF
 }
 
@@ -2837,7 +2847,7 @@ html {
 }
 
 .ch-tile-lead .ch-change.up {
-  color: var(--lime)
+  color: var(--mint)
 }
 
 .ch-tile-lead .ch-change.down {
@@ -2922,7 +2932,7 @@ html {
 
 /* The largest bar */
 .ch-bar.top {
-  background: var(--lime)
+  background: var(--mint)
 }
 
 .ch-bar-value {
@@ -2985,7 +2995,7 @@ html {
 
 /* The largest part */
 .ch-part-fill.top {
-  background: var(--lime)
+  background: var(--mint)
 }
 
 .ch-part-pct {
@@ -2997,7 +3007,7 @@ html {
 }
 
 .ch-part-fill .ch-part-pct {
-  color: var(--lime-ink)
+  color: var(--mint-ink)
 }
 
 .ch-part-value {
@@ -3073,13 +3083,13 @@ html {
 }
 
 .ch-end {
-  fill: var(--lime-ink);
+  fill: var(--mint-ink);
   font-size: 12.5px;
   font-weight: 600
 }
 
 .ch-end-pill {
-  fill: var(--lime)
+  fill: var(--mint)
 }
 
 .ch-tip {
@@ -3280,7 +3290,7 @@ html {
   transition: opacity .16s ease
 }
 
-/* Each link is a 44px row; the page you're on is a lime pill */
+/* Each link is a 44px row; the page you're on is a mint pill */
 .side-link {
   display: flex;
   align-items: center;
@@ -3301,16 +3311,16 @@ html {
 }
 
 .side-link.current {
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--mint);
+  color: var(--mint-ink);
   font-weight: 600
 }
 
 .side-link.current:hover {
-  background: var(--lime-hover)
+  background: var(--mint-hover)
 }
 
-/* Once SideNav has placed it, one lime pill sits behind the page you're on and slides to the next page */
+/* Once SideNav has placed it, one mint pill sits behind the page you're on and slides to the next page */
 .side-nav nav {
   position: relative
 }
@@ -3322,7 +3332,7 @@ html {
   right: 0;
   height: var(--pill-h, 44px);
   border-radius: 14px;
-  background: var(--lime);
+  background: var(--mint);
   transform: translateY(var(--pill-y, 0));
   opacity: 0;
   pointer-events: none
@@ -3349,7 +3359,7 @@ html {
 }
 
 .has-pill:has(.side-link.current:hover) > .side-pill {
-  background: var(--lime-hover)
+  background: var(--mint-hover)
 }
 
 /* Page changes cross-fade the page (main.jsx); the menu stays live so the pill's slide shows */
@@ -4880,7 +4890,7 @@ html {
     animation: page-in .32s cubic-bezier(.2, 0, 0, 1) .06s both
   }
 
-  /* The menu only changes its lime pill: a quick cross-fade */
+  /* The menu only changes its mint pill: a quick cross-fade */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: .2s
@@ -4898,7 +4908,7 @@ html {
   gap: 16px
 }
 
-/* Your progress: the screen's dark hero block, with the XP bar in lime */
+/* Your progress: the screen's dark hero block, with the XP bar in mint */
 .qb-player {
   display: flex;
   flex-wrap: wrap;
@@ -4925,8 +4935,8 @@ html {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--lime);
-  color: var(--lime-ink)
+  background: var(--mint);
+  color: var(--mint-ink)
 }
 
 .qb-rank {
@@ -4950,7 +4960,7 @@ html {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--lime);
+  background: var(--mint);
   transition: width .9s cubic-bezier(.2, .8, .2, 1)
 }
 
@@ -5005,7 +5015,7 @@ html {
   padding: 22px 24px;
   border-radius: 20px;
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--lime)
+  box-shadow: inset 4px 0 0 var(--mint)
 }
 
 .qb-next-label {
@@ -5025,8 +5035,8 @@ html {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 35%, transparent)
+  background: var(--mint);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 35%, transparent)
 }
 
 .qb-start {
@@ -5044,7 +5054,7 @@ html {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 12px
+  gap: 16px
 }
 
 .qb-task {
@@ -5093,8 +5103,8 @@ html {
 .qb-confirm { background: var(--pos-bg); color: var(--pos) }
 
 .qb-reward {
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--mint);
+  color: var(--mint-ink);
   font-weight: 700
 }
 
@@ -5140,6 +5150,139 @@ html {
   justify-self: center;
   margin-top: 12px
 }
+
+/* A task card opens "Where it fits" when clicked anywhere */
+.qb-card { cursor: pointer }
+
+.qb-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px
+}
+
+.qb-task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px
+}
+
+.qb-task-foot .qb-go { align-self: auto }
+
+.qb-fit-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink3);
+  transition: color .15s ease
+}
+
+.qb-card:hover .qb-fit-hint { color: var(--ink) }
+
+.qb-next .qb-fit-hint {
+  grid-column: 1 / -1;
+  justify-self: start
+}
+
+/* The pop-up itself, centred over the page */
+.qb-pop-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 24px
+}
+
+.qb-pop-shade {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .28)
+}
+
+.qb-pop {
+  display: grid;
+  gap: 16px;
+  width: min(560px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 22px 24px;
+  border: 1px solid var(--card-line);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+  position: relative;
+  transform-origin: 0 0; /* grows from the card's corner: see WhereItFits */
+  will-change: transform
+}
+
+.qb-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px
+}
+
+.qb-pop-head h2 {
+  margin: 2px 0 4px;
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  letter-spacing: -0.015em
+}
+
+.qb-pop-task {
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.qb-pop-foot {
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line2)
+}
+
+.qb-fit-body {
+  display: grid;
+  gap: 12px;
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.qb-fit-path,
+.qb-fit-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px
+}
+
+.qb-fit-path span { color: var(--ink); font-weight: 500 }
+.qb-fit-path .lp-icon { color: var(--ink3) }
+
+.qb-fit-muted { color: var(--ink3) }
+
+.qb-fit-block .kn-rel-label { margin-bottom: 6px }
+
+/* Connections that arrive after the pop-up opened fade in as it eases to its new height */
+.qb-fit-fresh { animation: qb-fit-fresh .36s ease-out both }
+
+@keyframes qb-fit-fresh { from { opacity: 0; transform: translateY(4px) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .qb-fit-fresh { animation: none }
+}
+
+.qb-fit-qs {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  color: var(--ink)
+}
+
+.qb-fit-qs .kn-where { margin-right: 6px }
+
 
 /* A section of tasks (APM, NLS, Glossary…): a header with its tasks, XP and how much of it is confirmed */
 .qb-section {
@@ -5256,8 +5399,8 @@ html {
   position: relative;
   padding: 7px 14px;
   border-radius: 999px;
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--mint);
+  color: var(--mint-ink);
   font-weight: 700;
   white-space: nowrap
 }
@@ -5267,7 +5410,7 @@ html {
 }
 
 .qb-toast-text b {
-  color: var(--lime)
+  color: var(--mint)
 }
 
 .qb-burst {
@@ -5283,7 +5426,7 @@ html {
   height: 6px;
   margin: -3px;
   border-radius: 50%;
-  background: var(--lime);
+  background: var(--mint);
   animation: burst .7s .15s cubic-bezier(.2, .7, .3, 1) both
 }
 
