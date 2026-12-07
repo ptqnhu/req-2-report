@@ -4,6 +4,7 @@ import UserBadge from "./components/UserBadge.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
 import KnowledgeItem from "./KnowledgeItem.jsx";
+import KnowledgeColumns from "./KnowledgeColumns.jsx";
 
 const STATES = [
   ["open", "Open questions", "Has something we don't know yet"],
@@ -29,6 +30,7 @@ export default function KnowledgePage() {
   const [show, setShow] = useState("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(() => new Set());
+  const [saves, setSaves] = useState(0); // counts saves, so the Columns view reads the files again
   const fromHash = () => decodeURIComponent(location.hash.split("/").slice(2).join("/")) || null;
   const [selected, setSelected] = useState(fromHash);
   // A link to another item ("#/knowledge/<id>") while the page is open
@@ -113,28 +115,29 @@ export default function KnowledgePage() {
 
               <div className="kn-controls">
                 <Segmented label="Group by" value={view} onChange={setView}
-                  options={[["file", "By file"], ["team", "By team to ask"]]} />
+                  options={[["file", "By file"], ["team", "By team to ask"], ["columns", "Columns"]]} />
                 {view === "file" && (
                   <Segmented label="Show" value={show} onChange={setShow}
                     options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
                 )}
                 <label className="kn-search">
                   <Icon name="search" />
-                  <input type="search" placeholder="Search terms, tables, questions…" value={query}
+                  <input type="search" value={query}
+                    placeholder={view === "columns" ? "Search columns, types, definitions…" : "Search terms, tables, questions…"}
                     onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
                 </label>
               </div>
 
-              {view === "file"
-                ? <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />
-                : <ByTeam items={items.filter(matches)} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
+              {view === "file" && <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
+              {view === "team" && <ByTeam items={items.filter(matches)} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
+              {view === "columns" && <KnowledgeColumns query={query} reload={saves} />}
             </>
           )}
 
           {selected && data && (
             <KnowledgeItem key={selected} id={selected} byId={byId} stageName={stageName} onOpen={select}
               onClose={() => select(null)}
-              onSaved={(id) => { load(); setSelected(null); setTimeout(() => select(id), 0); }} />
+              onSaved={(id) => { load(); setSaves((n) => n + 1); setSelected(null); setTimeout(() => select(id), 0); }} />
           )}
         </main>
       </div>

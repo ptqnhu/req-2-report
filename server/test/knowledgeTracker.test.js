@@ -34,7 +34,7 @@ stages:
 - { term: Seen, meaning: worked out from data, sql: z }
 `, "utf8");
   await writeFile(join(dir, "tables", "APM", "loan.yaml"), "# TODO in a comment\ncolumns:\n  a: one thing\n  b:\n    meaning: a code. TODO the values\n", "utf8");
-  await writeFile(join(dir, "joins.yaml"), "databases:\n  LoanMart:\n    table: TODO   # which tables carry LoanNumber?\n", "utf8");
+  await writeFile(join(dir, "joins.yaml"), "databases:\n  GenesysCloud:\n    table: TODO   # which tables carry LoanNumber?\n", "utf8");
 
   const { items, stages } = await loadKnowledgeTracker(dir);
   assert.deepEqual(stages, [{ id: "app", name: "Application" }]);

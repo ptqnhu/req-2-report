@@ -1,6 +1,6 @@
 # LoanMart Insights
 
-Turns a plain-English business request into a SQL query for LoanMart's databases (APM, NLS, LoanMart), then into a formatted report exported as an `.rdl` file for SQL Server Reporting Services (SSRS).
+Turns a plain-English business request into a SQL query for LoanMart's databases (APM, NLS, GenesysCloud), then into a formatted report exported as an `.rdl` file for SQL Server Reporting Services (SSRS).
 
 The app never connects to a database. Queries are written from saved schema files (names and types, no data), and SSRS runs them through a data source configured on the report server.
 

@@ -762,6 +762,7 @@ details.opt[open] summary {
 
 /* Segmented control: a mist pill track, the chosen item a white pill */
 .seg {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 3px;
@@ -790,6 +791,38 @@ details.opt[open] summary {
   color: var(--ink);
   font-weight: 500;
   box-shadow: 0 1px 2px rgba(10, 42, 28, .12)
+}
+
+/* Sliding pill: Segmented draws one thumb behind the buttons and moves it to the chosen one.
+   .seg is always positioned so the buttons' offsets are measured from it, even on the first pass. */
+.seg.has-thumb button {
+  position: relative;
+  z-index: 1;
+  transition: color .2s ease
+}
+
+.seg.has-thumb button[aria-pressed=true] {
+  background: transparent;
+  box-shadow: none
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--seg-on);
+  box-shadow: 0 1px 2px rgba(10, 42, 28, .12);
+  pointer-events: none
+}
+
+.seg-thumb.moving {
+  transition: transform .26s cubic-bezier(.3, .7, .2, 1), width .26s cubic-bezier(.3, .7, .2, 1), height .26s cubic-bezier(.3, .7, .2, 1)
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb.moving,
+  .seg.has-thumb button { transition: none }
 }
 
 .radio {
@@ -3465,6 +3498,307 @@ html {
   }
 }
 
+/* Knowledge page, Columns view (KnowledgeColumns.jsx): every column of every table file, grouped by table */
+.kn-cols {
+  padding-top: 14px
+}
+
+.kn-cols-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line2)
+}
+
+.kn-cols-pick {
+  min-width: 220px;
+  max-width: 100%
+}
+
+.kn-cols-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto
+}
+
+.kn-cols-status button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink2);
+  background: var(--field);
+  border: 1px solid var(--btn-line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer
+}
+
+.kn-cols-status button:hover {
+  border-color: var(--hover-line)
+}
+
+.kn-cols-status button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent)
+}
+
+.kn-cs-n {
+  font-variant-numeric: tabular-nums;
+  opacity: .7
+}
+
+.kn-cs-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%
+}
+
+.kn-cs-defined { background: var(--pos) }
+.kn-cs-todo { background: var(--warn) }
+.kn-cs-not_used { background: var(--btn-line) }
+
+.kn-cols-scroll {
+  overflow-x: auto
+}
+
+.kn-cols-table {
+  width: 100%;
+  min-width: 860px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px
+}
+
+.kn-cw-col { width: 19% }
+.kn-cw-type { width: 128px }
+.kn-cw-vals { width: 28% }
+
+.kn-cols-table thead th {
+  text-align: left;
+  padding: 10px 12px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  border-bottom: 1px solid var(--line)
+}
+
+.kn-cols-table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer
+}
+
+.kn-cols-table thead button:hover,
+.kn-cols-table thead button.on {
+  color: var(--ink)
+}
+
+.kn-sort {
+  font-size: 11px;
+  opacity: .5
+}
+
+.kn-cols-table thead button.on .kn-sort {
+  opacity: 1
+}
+
+/* The table band */
+.kn-cols-group th {
+  text-align: left;
+  font-weight: inherit;
+  padding: 18px 12px 8px;
+  border-bottom: 1px solid var(--line)
+}
+
+.kn-cols-ghead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px
+}
+
+.kn-cols-gname {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink)
+}
+
+.kn-cols-gdb {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--ink2);
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 6px
+}
+
+.kn-cols-gmeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums
+}
+
+.kn-cols-gbar {
+  display: inline-flex;
+  width: 96px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--line2)
+}
+
+.kn-cols-gbar > span {
+  height: 100%
+}
+
+/* Rows */
+.kn-cols-row td {
+  vertical-align: top;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line2);
+  line-height: 1.45
+}
+
+.kn-cols-row:hover td {
+  background: var(--accent-soft)
+}
+
+.kn-cols-row.is-todo td:first-child {
+  box-shadow: inset 2px 0 0 var(--warn)
+}
+
+.kn-cols-name {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink);
+  overflow-wrap: anywhere
+}
+
+.kn-type {
+  display: inline-block;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--ink2);
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 6px;
+  white-space: nowrap
+}
+
+.kn-type.is-guess {
+  border-style: dashed
+}
+
+.kn-cols-def {
+  color: var(--ink)
+}
+
+.kn-cols-none {
+  color: var(--line)
+}
+
+.kn-cols-row.is-unused td {
+  padding-top: 5px;
+  padding-bottom: 5px
+}
+
+.kn-cols-row.is-unused .kn-cols-name {
+  font-style: italic;
+  color: var(--ink3)
+}
+
+.kn-cols-na {
+  font-style: italic;
+  color: var(--ink3)
+}
+
+/* Values */
+.kn-vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px
+}
+
+.kn-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink2);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 7px 1px 3px
+}
+
+.kn-val code {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border-radius: 3px;
+  padding: 0 4px
+}
+
+.kn-val-more {
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  background: none;
+  border: 1px dashed var(--btn-line);
+  border-radius: 5px;
+  padding: 1px 7px;
+  cursor: pointer
+}
+
+.kn-val-more:hover {
+  border-color: var(--ink2)
+}
+
+.kn-cols-empty {
+  padding: 24px 0
+}
+
+.kn-cols-foot {
+  margin: 12px 0 0;
+  font-size: 12px
+}
+
+@media (max-width: 760px) {
+  .kn-cols-status {
+    margin-left: 0
+  }
+
+  .kn-cols-gmeta {
+    margin-left: 0
+  }
+}
+
 /* Knowledge item panel (KnowledgeItem.jsx): slides in from the right over the list */
 .kn-drawer-wrap {
   position: fixed;
@@ -3521,6 +3855,45 @@ html {
   gap: 8px;
   font-size: 13px;
   color: var(--ink2)
+}
+
+/* Confirm: a small button beside the state, and the "Who checked it?" form under the title */
+.kn-confirm-btn {
+  margin-left: 4px
+}
+
+.kn-confirm {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--card-line);
+  border-radius: 10px;
+  background: var(--surface);
+  animation: item-in .2s ease-out
+}
+
+.kn-confirm label {
+  font-size: 13px;
+  font-weight: 500
+}
+
+.kn-confirm-row {
+  gap: 8px
+}
+
+.kn-confirm-row input {
+  flex: 1;
+  min-width: 0
+}
+
+.kn-confirm-note {
+  margin: 0;
+  font-size: 12px
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-confirm { animation: none }
 }
 
 .kn-drawer-actions {
@@ -4011,4 +4384,37 @@ html {
 .kn-def-head .kn-answer svg {
   width: 13px;
   height: 13px
+}
+
+/* Page and list motion */
+.rb-main {
+  animation: page-in .24s ease-out
+}
+
+.kn-items > .kn-item,
+.tpl-cards > .tpl-card {
+  animation: item-in .28s ease-out both
+}
+
+.kn-items > .kn-item:nth-child(2), .tpl-cards > .tpl-card:nth-child(2) { animation-delay: .03s }
+.kn-items > .kn-item:nth-child(3), .tpl-cards > .tpl-card:nth-child(3) { animation-delay: .06s }
+.kn-items > .kn-item:nth-child(4), .tpl-cards > .tpl-card:nth-child(4) { animation-delay: .09s }
+.kn-items > .kn-item:nth-child(5), .tpl-cards > .tpl-card:nth-child(5) { animation-delay: .12s }
+.kn-items > .kn-item:nth-child(6), .tpl-cards > .tpl-card:nth-child(6) { animation-delay: .15s }
+.kn-items > .kn-item:nth-child(n+7), .tpl-cards > .tpl-card:nth-child(n+7) { animation-delay: .18s }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px) }
+  to { opacity: 1; transform: none }
+}
+
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(8px) }
+  to { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-main,
+  .kn-items > .kn-item,
+  .tpl-cards > .tpl-card { animation: none }
 }

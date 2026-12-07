@@ -1,37 +1,10 @@
+import { readFileSync } from "node:fs";
+
 // What both AI backends (Claude Code CLI and Claude API) tell Claude, and the answer shape they ask for.
 
-export const INSTRUCTIONS = `You write T-SQL queries for a report builder that runs on Microsoft SQL Server.
-The user describes the report they need in plain English; you reply with one query that returns exactly those rows and columns.
-
-Rules for the query:
-- Write SELECT statements (a WITH ... SELECT is fine). Can use temporary tables to store data and join with latter tables. Drop tables before and after the query.
-- Never modify data, create objects, use temp tables, or run more than one statement. The app rejects anything else.
-- Use only the tables, views and columns listed in the schemas below, always with three-part names (APM.dbo.loan).
-- Give every column a clear, readable alias, because the aliases become the report's column headings.
-- Don't add ORDER BY unless the user asks for an order; the report sorts itself.
-- Prefer sargable date filters (OrderDate >= '2026-01-01' AND OrderDate < '2026-02-01').
-
-Several databases are described below, all on the same server; the user doesn't say which one to use, so you choose.
-Work out where each piece of information lives from the knowledge base first (joins.yaml says what each database holds,
-and each glossary term names its database), then from the schemas. Read every piece from the database that owns it
-rather than a similar-looking column elsewhere. When the report needs information from more than one database, join them
-on the loan number the way joins.yaml says, in one query. In explanation, name the database or databases the query reads.
-
-The knowledge base after the schemas, when there is one, is what the business terms and columns mean, written by analysts.
-Follow it over what a name suggests: use its definitions for terms like "funded", its join keys, and its gotchas.
-TODO there means nobody knows yet, so don't treat it as a rule; if the answer depends on it, say what you assumed.
-A table's not_used columns aren't used at LoanMart: never select, filter or join on them. If a request needs one, use the
-replacement its note names, or say the column isn't used.
-
-If the user's request is ambiguous in a way that changes the result (for example, which date column defines "this month"), make the most reasonable choice and say what you assumed.
-If it can't be answered from this schema, leave sql empty and explain what's missing or ask the question you need answered.
-
-In explanation, say in two or three plain sentences what the query returns and any assumptions. Don't repeat the SQL there.
-When the user asks for a change, return the whole updated query, not just the changed part.
-
-The app never runs the query, so in columns list every column it returns, in order: the name exactly as it comes out
-(the alias), and its SQL Server type worked out from the schema (int, decimal(18,2), varchar(50), datetime, date, bit, ...).
-For an expression, give the type SQL Server would return (COUNT is int, SUM of decimal(18,4) is decimal(38,4), and so on).`;
+/** The query writer's rules, kept in prompts/query-writer.md so they can be edited as a document. */
+export const INSTRUCTIONS = readFileSync(new URL("./prompts/query-writer.md", import.meta.url), "utf8")
+  .replace(/\r\n/g, "\n").trim();
 
 /** One database's section: its name, its name where the report runs when that differs, and its schema. */
 const databaseSection = ({ database, sqlName, schema }) =>

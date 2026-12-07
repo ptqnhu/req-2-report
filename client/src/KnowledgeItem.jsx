@@ -14,6 +14,40 @@ const label = (k) => {
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
+/** Only a filled-in YAML item can be confirmed: one with open questions stays "Open questions" whatever it says. */
+const canConfirm = (d) => d.state === "seen" && d.format === "yaml";
+
+/** A confirmed YAML item can have its confirmation taken back. */
+const canUnconfirm = (d) => d.confirmed && d.format === "yaml";
+
+/** Who checked the item, then Confirm: writes `confirmed: true` and `confirmed_by:` into its file. */
+function ConfirmForm({ detail, onCancel, onSaved }) {
+  const [by, setBy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const r = await api.confirmKnowledgeItem(detail.id, by.trim(), detail.version);
+      onSaved(r.id);
+    } catch (err) { setError(err.message); setBusy(false); }
+  };
+  return (
+    <form className="kn-confirm" onSubmit={submit}>
+      <label htmlFor="kn-confirm-by">Who checked it?</label>
+      <div className="row kn-confirm-row">
+        <input id="kn-confirm-by" className="kn-ai-input kn-answer-input" autoFocus value={by} maxLength={200}
+          placeholder="Name and team, e.g. Jane Doe, Collections" onChange={(e) => setBy(e.target.value)} disabled={busy} />
+        <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>{busy ? "Saving…" : "Confirm"}</button>
+        <button type="button" className="btn btn-sm" onClick={onCancel} disabled={busy}>Cancel</button>
+      </div>
+      <p className="muted kn-confirm-note">Adds <code>confirmed: true</code>{by.trim() && <> and <code>confirmed_by</code></>} to the file. The old file is kept in <code>knowledge/.history/</code>.</p>
+      {error && <p className="error">{error}</p>}
+    </form>
+  );
+}
+
 /** The first `limit` children, and a button to show the rest. */
 function Folded({ children, limit = 10, noun = "more" }) {
   const [all, setAll] = useState(false);
@@ -32,11 +66,24 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
   const [start, setStart] = useState({ mode: "answers", focus: null, prompt: "" }); // how the editor opens
+  const [confirming, setConfirming] = useState(false);
+  const [unconfirming, setUnconfirming] = useState(false);
+
+  // Takes the confirmation back after asking, since the confirmed_by name is lost (a backup of the file is kept)
+  const unconfirm = async () => {
+    const who = detail.confirmedBy ? ` by ${detail.confirmedBy}` : "";
+    if (!window.confirm(`Take back the confirmation${who}? It goes back to "Seen in data".`)) return;
+    setUnconfirming(true); setError("");
+    try {
+      const r = await api.unconfirmKnowledgeItem(detail.id, detail.version);
+      onSaved(r.id);
+    } catch (e) { setError(e.message); setUnconfirming(false); }
+  };
   const panel = useRef(null);
 
   useEffect(() => {
     let live = true;
-    setDetail(null); setError(""); setEditing(false);
+    setDetail(null); setError(""); setEditing(false); setConfirming(false);
     api.knowledgeItem(id).then((d) => live && setDetail(d)).catch((e) => live && setError(e.message));
     return () => { live = false; };
   }, [id]);
@@ -44,10 +91,13 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   useEffect(() => { panel.current?.scrollTo(0, 0); }, [id, editing]);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && !editing) onClose(); };
+    const onKey = (e) => {
+      if (e.key !== "Escape" || editing) return;
+      if (confirming) setConfirming(false); else onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editing, onClose]);
+  }, [editing, confirming, onClose]);
 
   const open = (mode, focus = null) => { setStart({ mode, focus, prompt: "" }); setEditing(true); };
 
@@ -63,7 +113,21 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
                 <i className={`kn-dot kn-${detail.state}`} />
                 {detail.state === "confirmed" && detail.confirmedBy ? `Confirmed by ${detail.confirmedBy}` : STATE_NAME[detail.state]}
                 {detail.ask && <span className="kn-ask">Ask {detail.ask}</span>}
+                {canUnconfirm(detail) && !editing && (
+                  <button type="button" className="btn btn-sm kn-confirm-btn" onClick={unconfirm} disabled={unconfirming}>
+                    {unconfirming ? "Saving…" : "Unconfirm"}
+                  </button>
+                )}
+                {canConfirm(detail) && !editing && !confirming && (
+                  <button type="button" className="btn btn-sm kn-confirm-btn" onClick={() => setConfirming(true)}>
+                    <Icon name="check" /> Confirm
+                  </button>
+                )}
               </p>
+            )}
+            {detail && confirming && (
+              <ConfirmForm detail={detail} onCancel={() => setConfirming(false)}
+                onSaved={(newId) => { setConfirming(false); onSaved(newId); }} />
             )}
           </div>
           <div className="row kn-drawer-actions">

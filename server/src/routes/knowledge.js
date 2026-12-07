@@ -3,7 +3,8 @@ import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString } from "../lib/validate.js";
 import { settings } from "../lib/config.js";
 import { loadKnowledgeTracker } from "../services/knowledgeTracker.js";
-import { readItem, saveItem, refineItem } from "../services/knowledgeEditor.js";
+import { readItem, saveItem, refineItem, confirmItem, unconfirmItem } from "../services/knowledgeEditor.js";
+import { loadColumnDictionary } from "../services/columnDictionary.js";
 
 const router = Router();
 const readId = (v) => requireString(v, "id", { max: 500, allowEmpty: false });
@@ -11,6 +12,11 @@ const readId = (v) => requireString(v, "id", { max: 500, allowEmpty: false });
 /** GET /api/knowledge -> { items, stages }: every knowledge item, how sure we are of it, and its open questions. */
 router.get("/knowledge", asyncHandler(async (req, res) => {
   res.json(await loadKnowledgeTracker());
+}));
+
+/** GET /api/knowledge/columns -> { rows }: every column of every table file, with its data type and definition. */
+router.get("/knowledge/columns", asyncHandler(async (req, res) => {
+  res.json(await loadColumnDictionary());
 }));
 
 /**
@@ -29,6 +35,25 @@ router.put("/knowledge/item", asyncHandler(async (req, res) => {
   const text = requireString(req.body?.text, "text", { max: 500_000, allowEmpty: false });
   const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
   res.json(await saveItem(readId(req.body?.id), text, version));
+}));
+
+/**
+ * POST /api/knowledge/confirm { id, by?, version } -> { id, changed }: marks the item `confirmed: true`, with
+ * `confirmed_by: <by>` when given. Saved like an edit: 409 when the file changed since `version`.
+ */
+router.post("/knowledge/confirm", asyncHandler(async (req, res) => {
+  const by = requireString(req.body?.by ?? "", "by", { max: 200 });
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await confirmItem(readId(req.body?.id), by, version));
+}));
+
+/**
+ * POST /api/knowledge/unconfirm { id, version } -> { id, changed }: removes the item's `confirmed:` and `confirmed_by:`.
+ * Saved like an edit: 409 when the file changed since `version`.
+ */
+router.post("/knowledge/unconfirm", asyncHandler(async (req, res) => {
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await unconfirmItem(readId(req.body?.id), version));
 }));
 
 /** The answers given in the "Answer questions" form: [{ question, where, answer }], at most 200. */

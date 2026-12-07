@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readItem, saveItem, refineItem } from "../src/services/knowledgeEditor.js";
+import { readItem, saveItem, refineItem, confirmItem, unconfirmItem } from "../src/services/knowledgeEditor.js";
 
 const GLOSSARY = `# ══ Funding ══
 
@@ -123,4 +123,63 @@ test("knowledge editor: answers and notes go to the AI, blank answers stay open,
   assert.doesNotMatch(sent, /Who books it\?\n {2}Answer/);
   assert.match(sent, /Finance reports on it monthly/);
   assert.match(sent, /refined and concise/);
+});
+
+test("knowledge editor: refine refuses an answer that drops a table column, but a column may move to not_used", async () => {
+  const dir = await setup();
+  let answer;
+  const fake = { backend: "cli", cliPath: "claude", run: async () => JSON.stringify({ structured_output: { text: answer, summary: "" } }) };
+  const draft = "columns:\n  a: the Funded flag\n  b: TODO what it is";
+  answer = "columns:\n  a: the Funded flag";
+  await assert.rejects(refineItem("tables/APM/loan.yaml", draft, { concise: true }, fake, dir), (e) => e.status === 502 && /\(b\)/.test(e.message));
+  answer = "columns:\n  a: the Funded flag\nnot_used:\n  b: not used";
+  assert.equal((await refineItem("tables/APM/loan.yaml", draft, { concise: true }, fake, dir)).text, answer);
+});
+
+test("knowledge editor: confirm adds confirmed and confirmed_by, replaces old ones, and refuses open items", async () => {
+  const dir = await setup();
+  // Open questions (a TODO) must be answered first
+  const open = await readItem("glossary/funding.yaml#Funded", dir);
+  await assert.rejects(confirmItem(open.id, "Jane", open.version, dir), (e) => e.status === 422);
+
+  // A block file: two lines at the end, nothing else moves
+  const t = await readItem("tables/APM/loan.yaml", dir);
+  assert.deepEqual(await confirmItem(t.id, "  Jane Doe,  Collections ", t.version, dir), { id: t.id, changed: true });
+  assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"),
+    'columns:\n  a: the Funded flag, see APM.dbo.loan_history\nconfirmed: true\nconfirmed_by: "Jane Doe, Collections"\n');
+  // Confirming again replaces the old lines instead of adding more
+  const t2 = await readItem(t.id, dir);
+  assert.equal(t2.state, "confirmed");
+  assert.equal(t2.confirmedBy, "Jane Doe, Collections");
+  await confirmItem(t.id, "", t2.version, dir);
+  assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"),
+    "columns:\n  a: the Funded flag, see APM.dbo.loan_history\nconfirmed: true\n");
+
+  // A one-line { ... } entry stays one line, inside its list
+  const d = await readItem("glossary/funding.yaml#Draft", dir);
+  await confirmItem(d.id, "Ops", d.version, dir);
+  const after = await readFile(join(dir, "glossary", "funding.yaml"), "utf8");
+  assert.match(after, /^- \{ term: Draft, meaning: y, sql: z, confirmed: true, confirmed_by: Ops \}$/m);
+  assert.equal((await readItem(d.id, dir)).state, "confirmed");
+  // Stale version
+  await assert.rejects(confirmItem(d.id, "Ops", d.version, dir), (e) => e.status === 409);
+});
+
+test("knowledge editor: unconfirm removes confirmed and confirmed_by and leaves the rest as it was", async () => {
+  const dir = await setup();
+  const before = await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8");
+  const t = await readItem("tables/APM/loan.yaml", dir);
+  await confirmItem(t.id, "Jane Doe", t.version, dir);
+  const t2 = await readItem(t.id, dir);
+  assert.deepEqual(await unconfirmItem(t.id, t2.version, dir), { id: t.id, changed: true });
+  assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"), before);
+  assert.equal((await readItem(t.id, dir)).state, "seen");
+
+  // A one-line entry, and nothing to undo is no change
+  const d = await readItem("glossary/funding.yaml#Draft", dir);
+  await confirmItem(d.id, "Ops", d.version, dir);
+  await unconfirmItem(d.id, (await readItem(d.id, dir)).version, dir);
+  assert.equal(await readFile(join(dir, "glossary", "funding.yaml"), "utf8"), GLOSSARY);
+  const d3 = await readItem(d.id, dir);
+  assert.deepEqual(await unconfirmItem(d.id, d3.version, dir), { id: d.id, changed: false });
 });

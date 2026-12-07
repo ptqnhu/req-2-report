@@ -92,7 +92,7 @@ function matcher(name, { table } = {}) {
 function relatedTo(item, items, gotchas) {
   const tableIds = new Map(items.filter((i) => i.section === "Tables").map((i) => [i.name.toLowerCase(), i.id]));
   const own = item.text || "";
-  const tables = [...new Set([...own.matchAll(/\b(APM|NLS|LoanMart|GenesysCloud)\.dbo\.(\w+)/gi)].map((m) => `${m[1]}.dbo.${m[2]}`))]
+  const tables = [...new Set([...own.matchAll(/\b(APM|NLS|GenesysCloud)\.dbo\.(\w+)/gi)].map((m) => `${m[1]}.dbo.${m[2]}`))]
     .filter((t) => t.toLowerCase() !== item.name.toLowerCase())
     .map((t) => ({ id: tableIds.get(t.toLowerCase()) || null, name: t }));
   const terms = items.filter((i) => i.section === "Glossary" && i.id !== item.id && i.name.length >= 4);
@@ -173,7 +173,10 @@ export async function saveItem(id, edited, version, dir = KNOWLEDGE_DIR) {
     const { start, end, indent, tail } = entrySlice(body, node);
     const pad = " ".repeat(indent);
     const placed = clean.split("\n").map((l, i) => (i === 0 || !l ? l : pad + l)).join("\n");
-    next = body.slice(0, start) + placed + (tail || "\n") + body.slice(end);
+    // A line break after the entry only when what follows doesn't start with one, so saving the last entry in a
+    // file doesn't add a blank line at its end each time
+    const rest = body.slice(end);
+    next = body.slice(0, start) + placed + (tail || (rest === "" || rest.startsWith("\n") ? "" : "\n")) + rest;
     newId = id.startsWith("stage:") ? `stage:${key}` : `${file}#${key}`;
   } else {
     if (!isMd(file)) checkYaml(clean, null);
@@ -193,7 +196,47 @@ export async function saveItem(id, edited, version, dir = KNOWLEDGE_DIR) {
   return { id: newId, changed: true };
 }
 
-export const REFINE_INSTRUCTIONS = `You help analysts at LoanMart keep up the knowledge base that a SQL-writing assistant
+/**
+ * An item's text with its `confirmed:` and `confirmed_by:` replaced: `{ by }` sets `confirmed: true` (and
+ * `confirmed_by: <by>` when `by` isn't blank); null removes both. A block entry or file has its old lines dropped and
+ * the new ones added at its end so nothing else moves; a one-line `{ ... }` entry is changed inside its braces.
+ */
+function withConfirmed(itemText, confirm) {
+  const who = confirm ? text(confirm.by).replace(/\s+/g, " ") : "";
+  if (/^\s*\{/.test(itemText)) {
+    const doc = parseDocument(itemText);
+    if (confirm) doc.set("confirmed", true); else doc.delete("confirmed");
+    if (who) doc.set("confirmed_by", who); else doc.delete("confirmed_by");
+    return doc.toString({ lineWidth: 0 }).trim();
+  }
+  const kept = itemText.split("\n").filter((l) => !/^confirmed(_by)?\s*:/.test(l)).join("\n").replace(/\s+$/, "");
+  return confirm ? `${kept}\nconfirmed: true${who ? `\nconfirmed_by: ${JSON.stringify(who)}` : ""}` : kept;
+}
+
+/** Reads a YAML item for confirming or unconfirming it; Markdown has nowhere to say it. */
+async function readYamlItem(id, dir) {
+  const detail = await readItem(id, dir);
+  if (detail.format !== "yaml") throw new HttpError(422, "Only YAML items can be marked confirmed.");
+  return detail;
+}
+
+/**
+ * Marks an item confirmed (`confirmed: true`, and `confirmed_by: <by>` unless blank), replacing any old ones, and
+ * saves it like an edit (version check, backup). An item with open questions has to have them answered first.
+ */
+export async function confirmItem(id, by, version, dir = KNOWLEDGE_DIR) {
+  const detail = await readYamlItem(id, dir);
+  if (detail.questions.length) throw new HttpError(422, "Answer this item's open questions before confirming it.");
+  return saveItem(id, withConfirmed(detail.text, { by }), version, dir);
+}
+
+/** Takes an item's confirmation back: removes `confirmed:` and `confirmed_by:`, saved like an edit (with a backup). */
+export async function unconfirmItem(id, version, dir = KNOWLEDGE_DIR) {
+  const detail = await readYamlItem(id, dir);
+  return saveItem(id, withConfirmed(detail.text, null), version, dir);
+}
+
+export const REFINE_INSTRUCTIONS =`You help analysts at LoanMart keep up the knowledge base that a SQL-writing assistant
 reads: business terms, loan stages and table notes, written in YAML (Markdown for gotchas.md). You edit ONE item at a
 time and return the whole item, edited, in the same format.
 
@@ -204,6 +247,8 @@ time and return the whole item, edited, in the same format.
   right field. Write the actual rule (the SQL condition, the codes and what they mean), not just a name.
 - Plain business English, short sentences. No hedging words (probably, looks like) in descriptions: put the doubt in
   a todo question instead.
+- In a table file, keep every column under columns: and not_used:, even one that is only a TODO. A column may move
+  between the two, but never drop one.
 - Never add or change confirmed: or confirmed_by: unless the request says plainly that it is confirmed, and by whom.
 - Return a list entry without its leading "- ", starting at column 0, exactly as the editor shows it.
 - If the request is a question rather than a change, return the item unchanged and answer in the summary.
@@ -269,6 +314,14 @@ async function refineContext(detail, dir, max = 80_000) {
   return out;
 }
 
+/** The column names a table file lists under columns: and not_used: (empty when it doesn't parse). */
+function columnNames(yamlText) {
+  let doc;
+  try { doc = parse(yamlText); } catch { return []; }
+  const keys = (m) => (m && typeof m === "object" && !Array.isArray(m) ? Object.keys(m) : []);
+  return [...keys(doc?.columns), ...keys(doc?.not_used)];
+}
+
 /** The analyst's answers as a list for the prompt; blank answers are left out (those questions stay open). */
 const answerList = (answers) => (answers || [])
   .filter((a) => text(a?.answer))
@@ -302,6 +355,13 @@ export async function refineItem(id, draft, input, options, dir = KNOWLEDGE_DIR)
   if (!textOut) throw new HttpError(502, "The AI assistant didn't return the item. Try again.");
   if (detail.format === "yaml" && parseDocument(textOut).errors.length) {
     throw new HttpError(502, "The AI assistant's version isn't valid YAML. Try again, or make the change by hand.");
+  }
+  if (detail.section === "Tables" && detail.format === "yaml") {
+    const kept = new Set(columnNames(textOut));
+    const lost = columnNames(draft).filter((c) => !kept.has(c));
+    if (lost.length) {
+      throw new HttpError(502, `The AI assistant's version left out ${lost.length === 1 ? "a column" : `${lost.length} columns`} (${lost.join(", ")}). Try again, or make the change by hand.`);
+    }
   }
   const stillOpen = Array.isArray(out?.still_open) ? out.still_open.map(text).filter(Boolean) : [];
   return { text: textOut, summary: text(out?.summary), stillOpen };

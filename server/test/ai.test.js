@@ -51,7 +51,7 @@ test("the prompt describes every database, then the knowledge base once", () => 
 
 test("the databases a query reads, as named in the environment or by their own name, the first one named first", () => {
   const both = "SELECT a.loan_number FROM NLS.dbo.loanacct a JOIN Repl_APM.dbo.loan l ON CAST(l.loan_no AS varchar(25)) = a.loan_number";
-  assert.deepEqual(databasesIn(both, ["APM", "LoanMart", "NLS"], "production"), ["NLS", "APM"]);
+  assert.deepEqual(databasesIn(both, ["APM", "GenesysCloud", "NLS"], "production"), ["NLS", "APM"]);
   assert.deepEqual(databasesIn("SELECT * FROM [APM].dbo.loan", ["APM", "NLS"], "qa"), ["APM"]);
   assert.deepEqual(databasesIn("SELECT * FROM apm.dbo.loan", ["APM", "NLS"], "production"), ["APM"]);
   assert.deepEqual(databasesIn("SELECT * FROM MyNLS.dbo.x", ["NLS"], "production"), []);

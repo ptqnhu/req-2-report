@@ -35,10 +35,16 @@ export const api = {
   aiColumns: (environment, sql) => request("/ai/columns", { method: "POST", body: { environment, sql } }),
   /** Every knowledge item, how sure we are of it, and its open questions: { items, stages }. */
   knowledge: () => request("/knowledge"),
+  /** Every column of every table file, with its data type and definition: { rows }. */
+  knowledgeColumns: () => request("/knowledge/columns"),
   /** One knowledge item with everything about it: { ...item, format, text, version, value, related }. */
   knowledgeItem: (id) => request(`/knowledge/item?id=${encodeURIComponent(id)}`),
   /** Saves an edited item into its file: { id, changed }. `version` is the one knowledgeItem returned. */
   saveKnowledgeItem: (id, text, version) => request("/knowledge/item", { method: "PUT", body: { id, text, version } }),
+  /** Marks an item confirmed, by whoever checked it (optional): { id, changed }. */
+  confirmKnowledgeItem: (id, by, version) => request("/knowledge/confirm", { method: "POST", body: { id, by, version } }),
+  /** Takes an item's confirmation back (removes confirmed and confirmed_by): { id, changed }. */
+  unconfirmKnowledgeItem: (id, version) => request("/knowledge/unconfirm", { method: "POST", body: { id, version } }),
   /**
    * The AI's version of the draft: { text, summary, stillOpen }. `input` is { request } (a change to make) or
    * { answers: [{ question, where, answer }], notes, concise } (what the analyst knows, for a refined definition).
