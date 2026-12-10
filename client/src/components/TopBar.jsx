@@ -1,21 +1,21 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./Icon.jsx";
-import UserBadge from "./UserBadge.jsx";
 import { MENU } from "./SideNav.jsx";
+import NewReportButton from "./NewReportButton.jsx";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
- * Every page's sticky top bar: a search on the left that jumps to a page (Ctrl K or ⌘K focuses it), then the
- * page's own buttons (`children`) and the signed-in person on the right.
+ * Every page's sticky top bar, all on the right: the page's own buttons (`children`), a search that jumps to a page
+ * (Ctrl K or ⌘K focuses it), then "New report" in the corner. The signed-in person is at the bottom of the side menu.
  */
 export default function TopBar({ children }) {
   return (
     <header className="rb-rail">
-      <PageSearch />
       <div className="rail-end">
         {children}
-        <UserBadge />
+        <PageSearch />
+        <NewReportButton />
       </div>
     </header>
   );

@@ -25,6 +25,8 @@ const ICONS = {
   target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z",
   collapse:"M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3",
   expand: "M4 4h16v16H4zM9 4v16M13 9l3 3-3 3",
+  maximize: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
+  minimize: "M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7",
 };
 export const Icon = ({ name, size = 16 }) => (
   <svg className="lp-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

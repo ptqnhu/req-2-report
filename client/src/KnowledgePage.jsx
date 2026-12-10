@@ -81,21 +81,13 @@ export default function KnowledgePage() {
   return (
     <div className="rb">
       <div className="rb-shell">
-        <TopBar>
-          <a className="btn btn-sm rail-cta" href="#/build"><Icon name="file" size={15} />Create SSRS report</a>
-        </TopBar>
+        <TopBar />
         <Greeting />
 
         <main className="rb-main">
           <div className="page-head">
             <p className="stepno">Knowledge</p>
-            <h1>What we know, and what we still need to find out</h1>
-            <p className="help">
-              Everything in <code>knowledge/</code>. Click an item to see its definition and everything related to
-              it, answer its questions, and edit or refine it with AI. Mark it <code>confirmed: true</code> (with{" "}
-              <code>confirmed_by:</code>) once someone who knows has checked it, and add <code>ask: &lt;team&gt;</code>{" "}
-              to say who can answer its questions.
-            </p>
+            <h1>Facts every report is built on</h1>
           </div>
 
           {!data && !error && <div className="panel muted">Loading the knowledge base…</div>}

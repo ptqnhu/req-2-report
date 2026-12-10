@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
+import UserBadge from "./UserBadge.jsx";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
@@ -18,7 +19,8 @@ export const MENU = GROUPS.flatMap(([, links]) => links);
 
 /**
  * The menu on the left of every page: a white panel with the app's logo and a button to minimize it at the top,
- * then the report tools in groups. Minimized, only the icons show; click the logo to expand it again.
+ * then the report tools in groups, and the signed-in person at the bottom. Minimized, only the icons show; click the
+ * logo to expand it again.
  * `current` is the page on show ("build", "templates" or "knowledge").
  */
 export default function SideNav({ current }) {
@@ -77,6 +79,9 @@ export default function SideNav({ current }) {
           </div>
         ))}
       </nav>
+      <div className="side-foot">
+        <UserBadge mini={mini} />
+      </div>
     </aside>
   );
 }

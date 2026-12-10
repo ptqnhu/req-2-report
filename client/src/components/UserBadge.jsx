@@ -9,24 +9,48 @@ export const USER = { name: "Jillian Phan", role: "BI Developer" };
  */
 const signOut = () => { location.href = location.pathname; };
 
+const CARD_WIDTH = 240;
+
 /**
- * The signed-in person, at the right of each page's top bar: a pill with the picture (or initials when there's no
- * picture or it can't load) and first name. Clicking it opens a card with the name, role and Sign out; a click elsewhere or Escape closes it.
+ * The signed-in person, at the bottom of the side menu: a row with the picture (or initials when there's no picture
+ * or it can't load), name and role. Clicking it opens a card with the name, role and Sign out; a click elsewhere or
+ * Escape closes it. The card is placed on the screen beside the button (above it when the button is low on the
+ * screen), so the menu's edges don't cut it off, even when the menu is minimized.
  */
-export default function UserBadge({ user = USER }) {
+export default function UserBadge({ user = USER, mini = false }) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState(null);
   const [broken, setBroken] = useState(false);
   const ref = useRef(null);
   const button = useRef(null);
-  const cardId = useId(); // each page has its own badge
+  const cardId = useId();
   useEffect(() => {
     if (!open) return;
     const away = (e) => { if (!ref.current.contains(e.target)) setOpen(false); };
     const esc = (e) => { if (e.key === "Escape") { setOpen(false); button.current.focus(); } };
+    const close = () => setOpen(false);
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+      window.removeEventListener("resize", close);
+    };
   }, [open]);
+
+  const toggle = () => {
+    if (!open) {
+      const r = button.current.getBoundingClientRect();
+      const up = r.top > window.innerHeight / 2;
+      setPlace({
+        left: Math.max(8, Math.min(r.left, window.innerWidth - CARD_WIDTH - 8)),
+        ...(up ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),
+        up,
+      });
+    }
+    setOpen((o) => !o);
+  };
 
   const initials = user.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const avatar = (size) => (broken || !user.photo
@@ -35,14 +59,18 @@ export default function UserBadge({ user = USER }) {
 
   return (
     <div className="user-badge" ref={ref}>
-      <button type="button" className="user-btn" ref={button} onClick={() => setOpen((o) => !o)}
-        aria-expanded={open} aria-controls={cardId} aria-label={`${user.name}: account`} title={user.name}>
+      <button type="button" className="user-btn" ref={button} onClick={toggle}
+        aria-expanded={open} aria-controls={cardId} aria-label={`${user.name}: account`} title={mini ? user.name : undefined}>
         {avatar(30)}
-        <span className="user-first">{user.name.split(/\s+/)[0]}</span>
+        <span className="user-text side-label">
+          <span className="user-name">{user.name}</span>
+          <span className="user-role">{user.role}</span>
+        </span>
         <Icon name="down" size={15} />
       </button>
-      {open && (
-        <div className="user-card" id={cardId}>
+      {open && place && (
+        <div className={`user-card${place.up ? " up" : ""}`} id={cardId}
+          style={{ left: place.left, top: place.top, bottom: place.bottom }}>
           <div className="user-card-head">
             {avatar(40)}
             <div className="user-text">

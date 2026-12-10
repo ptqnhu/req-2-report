@@ -15,8 +15,8 @@ export default function Logo({ size = 28 }) {
       </defs>
       <circle cx="9" cy="10" r="5" fill={`url(#${g})`} />
       <circle cx="9" cy="22" r="5" fill={`url(#${g})`} opacity=".7" />
-      <rect x="16" y="7" width="13" height="6" rx="3" style={{ fill: "var(--logo-bar-a, #4A2E22)" }} />
-      <rect x="16" y="19" width="9" height="6" rx="3" style={{ fill: "var(--logo-bar-b, #7A5140)" }} />
+      <rect x="16" y="7" width="13" height="6" rx="3" style={{ fill: "var(--logo-bar-a, #341F16)" }} />
+      <rect x="16" y="19" width="9" height="6" rx="3" style={{ fill: "var(--logo-bar-b, #6B4232)" }} />
     </svg>
   );
 }

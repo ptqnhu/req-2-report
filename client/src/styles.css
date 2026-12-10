@@ -1,17 +1,16 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
 
-/* Design tokens, "modern luxury" (see the design brief): cool off-white page, white cards that float on it with
-   hardly any border, ink green type and emphasis, emerald for links and active states, pale mint only for AI.
-   Emerald is the logo's own green (BRAND.green in shared/brand.js); ink green is the same hue, nearly black.
-   Shared by every page. The exported reports and the report preview keep their own colours
+/* Design tokens: a neutral grey page, cards a step lighter with no edge, near-black type and emphasis,
+   mint as the main accent and choco for the dark blocks. Shared by every page. The exported reports and the report preview keep their own colours
    (.doc below). */
 .rb {
   /* Core palette: neutral greys with near-black for emphasis, and two accents: mint (the main one, used most)
      and choco (the dark blocks and the logo's lines). The page and the menu share --bg; cards sit on it a step
      lighter, with no edge or shadow. */
   --ink: #1C1C1C;
-  --ink2: #555555;
-  --ink3: #666666;
+  --ink2: #4A4A4A;
+  --ink3: #626262;
+  /* Active states, links and focus rings (the name is from the old green palette) */
   --emerald: #3A3A3A;
   --bg: #EAEAEA;
   --surface: #F7F7F7;
@@ -24,8 +23,13 @@
   --mint-deep: #3FA97D;
   --ai: var(--mint);
   /* Choco: the second accent. The dark hero blocks and the lead tile, with white or mint on them */
-  --choco: #4A2E22;
-  --choco-soft: #7A5140;
+  --choco: #341F16;
+  --choco-soft: #6B4232;
+  /* Text on choco blocks: white, then two warm tints (all at least 5:1 on choco), mint for good, coral for bad */
+  --on-dark: #FFFFFF;
+  --on-dark-2: #DCCBC1;
+  --on-dark-3: #B9A193;
+  --on-dark-neg: #FFB4A0;
   /* The logo (components/Logo.jsx): mint data dots, choco report lines */
   --logo-dot-a: var(--mint);
   --logo-dot-b: var(--mint-deep);
@@ -38,8 +42,9 @@
   --field: #FFFFFF;
   --field-line: #D6D6D6;
   --btn-line: #CFCFCF;
-  --accent: #1C1C1C;
-  --accent-hover: #3A3A3A;
+  /* The main button: dark choco, a step lighter on hover */
+  --accent: var(--choco);
+  --accent-hover: #4A2E22;
   --accent-ink: #FFFFFF;
   --accent-soft: color-mix(in srgb, var(--mint) 35%, transparent);
   /* Pop-overs (menus, cards, tooltips that float over the page): one shadow for all of them */
@@ -55,8 +60,8 @@
   --hero-bg: var(--choco);
   --wire: #CCCCCC;
   --badge-num-bg: #E4E4E4;
-  --badge-date-bg: #E8ECEF;
-  --badge-date: #4D5B66;
+  --badge-date-bg: color-mix(in srgb, var(--choco) 9%, #FFFFFF);
+  --badge-date: var(--choco);
   /* SQL colours, as in SSMS (blue keywords, magenta functions, red strings, green comments, grey operators),
      each a shade deeper than SSMS's own so it reads at WCAG AA on the code background */
   --sql-keyword: #0000FF;
@@ -310,7 +315,7 @@ html,
   margin-bottom: 32px
 }
 
-/* "New report" (components/NewReportButton.jsx): a black pill with a plus */
+/* "New report" (components/NewReportButton.jsx), in the top bar's right corner: a black pill with a plus */
 .page-cta {
   display: inline-flex;
   align-items: center;
@@ -1902,30 +1907,12 @@ details.opt[open] summary {
 /* Right end of a top bar: a page link, then the signed-in person */
 .rail-end {
   display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
   min-width: 0;
   margin-left: auto
-}
-
-/* The page's main action in the top bar: a black pill */
-.rb-rail .rail-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 14px;
-  text-decoration: none
-}
-
-.rb-rail .rail-cta:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-  color: var(--accent-ink)
 }
 
 /* Search pill: jumps to a page; Ctrl K / ⌘K focuses it */
@@ -1934,7 +1921,7 @@ details.opt[open] summary {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 0 1 420px;
+  flex: 0 1 360px;
   min-width: 0;
   height: 42px;
   padding: 0 8px 0 16px;
@@ -2019,8 +2006,7 @@ details.opt[open] summary {
 }
 
 @media (max-width: 640px) {
-  .top-search kbd,
-  .user-first {
+  .top-search kbd {
     display: none
   }
 }
@@ -2526,12 +2512,12 @@ body {
   white-space: pre
 }
 
-/* The hero card: the screen's single dark ink green block, and its focal point. Use it once per screen.
-   Inside it the palette flips: light text, frosted fields, a white pill for the main action, mint for AI. */
+/* The hero card: the screen's single dark choco block, and its focal point. Use it once per screen.
+   Inside it the palette flips: light warm text, frosted fields, a mint pill for the main action, mint for AI. */
 .rb .hero {
-  --ink: #FFFFFF;
-  --ink2: #B7C6BF;
-  --ink3: #93A59D;
+  --ink: var(--on-dark);
+  --ink2: var(--on-dark-2);
+  --ink3: var(--on-dark-3);
   --field: rgba(255, 255, 255, .06);
   --field-line: rgba(255, 255, 255, .16);
   --btn-line: rgba(255, 255, 255, .3);
@@ -2541,12 +2527,12 @@ body {
   --accent-ink: var(--mint-ink);
   --accent-soft: rgba(255, 255, 255, .1);
   --emerald: var(--mint);
-  --danger: #F0B4A6;
+  --danger: var(--on-dark-neg);
   --sql-keyword: #6CB4F5;
   --sql-function: #E38CE8;
   --sql-string: #F2918A;
   --sql-comment: #74C178;
-  --sql-operator: #9AA5A0;
+  --sql-operator: #B3A49B;
   background: var(--hero-bg);
   border-color: var(--hero-bg);
   color: var(--ink);
@@ -2565,7 +2551,7 @@ body {
 
 .rb .hero .ai-sql {
   background: rgba(0, 0, 0, .22);
-  color: #DDE8E3
+  color: #F2E6DE
 }
 
 .rb .hero .ai-tag {
@@ -2835,15 +2821,15 @@ html {
 /* The first tile, the number the view leads with: white on near-black; the change in mint or a light coral */
 .ch-card.ch-tile-lead {
   background: var(--choco);
-  color: #FFFFFF
+  color: var(--on-dark)
 }
 
 .ch-tile-lead .ch-tile-label {
-  color: #FFFFFF
+  color: var(--on-dark)
 }
 
 .ch-tile-lead .ch-tile-note {
-  color: rgba(255, 255, 255, .72)
+  color: var(--on-dark-2)
 }
 
 .ch-tile-lead .ch-change.up {
@@ -2851,7 +2837,7 @@ html {
 }
 
 .ch-tile-lead .ch-change.down {
-  color: #FFB4A0
+  color: var(--on-dark-neg)
 }
 
 .ch-card.wide {
@@ -3418,43 +3404,66 @@ html {
   }
 }
 
-/* The signed-in person (UserBadge), at the right of each page's top bar: the picture, which opens a card with the
-   name, role and Sign out */
+/* The signed-in person (UserBadge), at the bottom of the side menu: a row with the picture, name and role, which
+   opens a card with Sign out. The picture lines up with the menu's icons (36px from the panel's edge to its middle) */
+.side-foot {
+  margin-top: auto;
+  padding-top: 12px
+}
+
 .user-badge {
-  position: relative;
   flex: none
 }
 
-/* A white pill: picture, first name and a chevron */
 .user-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px 0 6px;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 10px 0 7px;
   border: 0;
-  border-radius: 999px;
-  background: var(--surface);
+  border-radius: 14px;
+  background: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
   color: var(--ink);
+  text-align: left;
   cursor: pointer;
-  transition: box-shadow .15s ease
-}
-
-.user-btn .lp-icon {
-  color: var(--ink3);
-  transition: transform .2s ease
+  transition: gap var(--side-ease), background .15s ease
 }
 
 .user-btn:hover,
 .user-btn[aria-expanded=true] {
-  box-shadow: 0 0 0 3px var(--accent-soft)
+  background: var(--accent-soft)
+}
+
+.user-btn .user-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1
+}
+
+/* The chevron points up, to where the card opens, and turns down while it's open */
+.user-btn .lp-icon {
+  flex: none;
+  color: var(--ink3);
+  transform: rotate(180deg);
+  transition: transform .2s ease, opacity .16s ease
 }
 
 .user-btn[aria-expanded=true] .lp-icon {
-  transform: rotate(180deg)
+  transform: none
+}
+
+@media (min-width: 861px) {
+  .side-nav.mini .user-btn {
+    gap: 0
+  }
+
+  .side-nav.mini .user-btn .lp-icon {
+    opacity: 0
+  }
 }
 
 .user-avatar {
@@ -3471,19 +3480,23 @@ html {
   font-weight: 600
 }
 
+/* Placed on the screen in UserBadge.jsx (fixed, so the menu's edges don't cut it off) */
 .user-card {
-  position: absolute;
+  position: fixed;
   z-index: 30;
-  top: calc(100% + 8px);
-  right: 0;
   width: 240px;
+  box-sizing: border-box;
   padding: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--pop-shadow);
-  transform-origin: calc(100% - 24px) top; /* the name pill's chevron */
+  transform-origin: 22px top; /* the picture */
   animation: menu-grow .32s both
+}
+
+.user-card.up {
+  transform-origin: 22px bottom
 }
 
 .user-card-head {
@@ -3575,6 +3588,23 @@ html {
     height: 40px;
     margin: 0;
     white-space: nowrap
+  }
+
+  /* In the strip the signed-in person is only the picture, at the far right */
+  .side-foot {
+    margin-left: auto;
+    padding-top: 0
+  }
+
+  .user-btn {
+    width: auto;
+    height: 40px;
+    padding: 0 5px
+  }
+
+  .user-btn .user-text,
+  .user-btn .lp-icon {
+    display: none
   }
 
   /* In the strip the pill moves sideways */
@@ -4368,6 +4398,59 @@ html {
   color: var(--ink)
 }
 
+.kn-wide-btn {
+  display: inline-grid;
+  place-items: center
+}
+
+.kn-drawer {
+  transition: width .2s ease
+}
+
+.kn-drawer-wide {
+  width: min(1400px, calc(100% - 48px))
+}
+
+.kn-drawer-dragging {
+  transition: none
+}
+
+/* Drag handle on the panel's left edge */
+.kn-resize {
+  flex: none;
+  width: 10px;
+  margin-right: -5px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  position: relative
+}
+
+.kn-resize::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background .15s
+}
+
+.kn-resize:hover::after,
+.kn-resize:focus-visible::after {
+  background: var(--ink2)
+}
+
+.kn-resize:focus-visible {
+  outline: none
+}
+
+@media (max-width: 820px) {
+  .kn-wide-btn,
+  .kn-resize { display: none }
+}
+
 .kn-close:disabled {
   opacity: .35;
   cursor: default
@@ -4918,7 +5001,7 @@ html {
   padding: 22px 26px;
   border-radius: 20px;
   background: var(--hero-bg);
-  color: #FFFFFF
+  color: var(--on-dark)
 }
 
 .qb-level {
@@ -4966,7 +5049,7 @@ html {
 
 .qb-xp {
   font-size: var(--fs-small);
-  color: rgba(255, 255, 255, .7)
+  color: var(--on-dark-2)
 }
 
 .qb-stats {
@@ -4984,7 +5067,7 @@ html {
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, .6)
+  color: var(--on-dark-3)
 }
 
 .qb-stats dd {
@@ -5389,7 +5472,7 @@ html {
   padding: 8px 20px 8px 8px;
   border-radius: 999px;
   background: var(--hero-bg);
-  color: #FFFFFF;
+  color: var(--on-dark);
   box-shadow: var(--pop-shadow);
   transform: translateX(-50%);
   animation: toast-in .55s both

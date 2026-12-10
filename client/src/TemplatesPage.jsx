@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { DEFAULT_TPL, templateStyle } from "@req-2-report/shared";
 import TopBar from "./components/TopBar.jsx";
-import { Icon } from "./components/Icon.jsx";
 import TemplateDesigner from "./components/TemplateDesigner.jsx";
 import { useTemplates } from "./hooks/useTemplates.js";
 import { useFlip } from "./utils/smoothRemove.js";
@@ -41,9 +40,7 @@ export default function TemplatesPage() {
   return (
     <div className="rb">
       <div className="rb-shell">
-        <TopBar>
-          <a className="btn btn-sm rail-cta" href="#/build"><Icon name="file" size={15} />Create SSRS report</a>
-        </TopBar>
+        <TopBar />
         <Greeting />
 
         <main className="rb-main">

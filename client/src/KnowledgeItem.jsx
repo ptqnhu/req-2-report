@@ -20,16 +20,22 @@ const canConfirm = (d) => d.state === "seen" && d.format === "yaml";
 /** A confirmed YAML item can have its confirmation taken back. */
 const canUnconfirm = (d) => d.confirmed && d.format === "yaml";
 
+/** Who confirms by default: filled in for you, and used when the field is left blank. */
+const DEFAULT_CONFIRMER = "Jillian P.";
+
+/** The narrowest the panel can be dragged to. */
+const MIN_WIDTH = 420;
+
 /** Who checked the item, then Confirm: writes `confirmed: true` and `confirmed_by:` into its file. */
 function ConfirmForm({ detail, onCancel, onSaved }) {
-  const [by, setBy] = useState("");
+  const [by, setBy] = useState(DEFAULT_CONFIRMER);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError("");
     try {
-      const r = await api.confirmKnowledgeItem(detail.id, by.trim(), detail.version);
+      const r = await api.confirmKnowledgeItem(detail.id, by.trim() || DEFAULT_CONFIRMER, detail.version);
       onSaved(r.id);
     } catch (err) { setError(err.message); setBusy(false); }
   };
@@ -42,7 +48,7 @@ function ConfirmForm({ detail, onCancel, onSaved }) {
         <button type="submit" className="btn btn-sm btn-primary" disabled={busy}>{busy ? "Saving…" : "Confirm"}</button>
         <button type="button" className="btn btn-sm" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
-      <p className="muted kn-confirm-note">Adds <code>confirmed: true</code>{by.trim() && <> and <code>confirmed_by</code></>} to the file. The old file is kept in <code>knowledge/.history/</code>.</p>
+      <p className="muted kn-confirm-note">Adds <code>confirmed: true</code> and <code>confirmed_by</code> to the file. The old file is kept in <code>knowledge/.history/</code>.</p>
       {error && <p className="error">{error}</p>}
     </form>
   );
@@ -68,6 +74,30 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   const [start, setStart] = useState({ mode: "answers", focus: null, prompt: "" }); // how the editor opens
   const [confirming, setConfirming] = useState(false);
   const [unconfirming, setUnconfirming] = useState(false);
+  // Wide panel: remembered between items and visits
+  const [wide, setWide] = useState(() => localStorage.getItem("kn-drawer-wide") === "1");
+  const toggleWide = () => setWide((w) => { localStorage.setItem("kn-drawer-wide", w ? "0" : "1"); return !w; });
+
+  // Width set by dragging the panel's left edge (null: the default width); also remembered
+  const [width, setWidth] = useState(() => Number(localStorage.getItem("kn-drawer-width")) || null);
+  const [dragging, setDragging] = useState(false);
+  const resizeTo = (w) => {
+    const next = w == null ? null : Math.round(Math.min(window.innerWidth - 48, Math.max(MIN_WIDTH, w)));
+    setWidth(next);
+    if (next == null) localStorage.removeItem("kn-drawer-width"); else localStorage.setItem("kn-drawer-width", next);
+    if (wide) { setWide(false); localStorage.setItem("kn-drawer-wide", "0"); }
+  };
+  const startResize = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+  };
+  const onResizeKey = (e) => {
+    const now = panel.current?.offsetWidth ?? 760;
+    if (e.key === "ArrowLeft") { e.preventDefault(); resizeTo(now + 40); }
+    if (e.key === "ArrowRight") { e.preventDefault(); resizeTo(now - 40); }
+  };
 
   // Takes the confirmation back after asking, since the confirmed_by name is lost (a backup of the file is kept)
   const unconfirm = async () => {
@@ -112,7 +142,14 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
 
   return (
     <div className="kn-drawer-wrap" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !editing) onClose(); }}>
-      <aside className="kn-drawer" ref={panel} role="dialog" aria-modal="true" aria-label={detail?.name || "Knowledge item"}>
+      <div className="kn-resize" role="separator" aria-orientation="vertical" aria-label="Resize panel" tabIndex={0}
+        title="Drag to resize · double-click to reset"
+        onPointerDown={startResize}
+        onPointerMove={(e) => dragging && resizeTo(window.innerWidth - e.clientX)}
+        onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}
+        onDoubleClick={() => resizeTo(null)} onKeyDown={onResizeKey} />
+      <aside className={`kn-drawer${wide ? " kn-drawer-wide" : ""}${dragging ? " kn-drawer-dragging" : ""}`} ref={panel}
+        style={!wide && width ? { width: `min(${width}px, 100%)` } : undefined} role="dialog" aria-modal="true" aria-label={detail?.name || "Knowledge item"}>
         <div className="kn-drawer-head">
           <div>
             <p className="stepno">{detail ? `${detail.group} · ${detail.file}` : "Loading…"}</p>
@@ -146,6 +183,10 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
                 <Icon name="spark" /> {detail.questions.length ? "Answer with AI" : "Refine with AI"}
               </button>
             )}
+            <button type="button" className="kn-close kn-wide-btn" onClick={toggleWide}
+              aria-label={wide ? "Shrink panel" : "Expand panel"} title={wide ? "Shrink" : "Expand"} aria-pressed={wide}>
+              <Icon name={wide ? "minimize" : "maximize"} />
+            </button>
             <button type="button" className="kn-close" aria-label="Close" onClick={onClose} disabled={editing}>×</button>
           </div>
         </div>
