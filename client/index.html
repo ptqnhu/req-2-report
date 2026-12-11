@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>LoanMart Insights</title>
+    <!-- The look (theme.js): set before the first paint so neither the loading screen nor the page flashes -->
+    <script>
+      try { document.documentElement.dataset.theme = /^(chocomint|classic)$/.test(localStorage.getItem("app.theme")) ? "chocomint" : "space"; }
+      catch (e) { document.documentElement.dataset.theme = "space"; }
+    </script>
     <!-- Loading screen: shown from the first paint, before the app's scripts and styles load (colours from .rb in styles.css). -->
     <style>
       #boot {
@@ -26,6 +31,19 @@
         background: #341F16;
       }
       body { margin: 0; background: #EAEAEA }
+      /* Space look: the night sky, Aqua Splash on the bar, a nebula-indigo wipe */
+      html[data-theme="space"] body { background: #070B1A }
+      html[data-theme="space"] #boot { background: radial-gradient(900px 560px at 85% -10%, rgba(133, 206, 209, .18), transparent 62%), #070B1A; color: #B4C3D3 }
+      html[data-theme="space"] #boot.open { background: transparent }
+      html[data-theme="space"] #boot-brand { color: #E8F1F7 }
+      html[data-theme="space"] #boot-track { background: #233056 }
+      html[data-theme="space"] #boot-bar { background: #85CED1 }
+      html[data-theme="space"] #boot-pct { color: #8E9FB5 }
+      html[data-theme="space"] #boot-wipe { background: #1C1F4E }
+      html[data-theme="space"] #boot-g stop:first-child { stop-color: #A6DEE0 }
+      html[data-theme="space"] #boot-g stop:last-child { stop-color: #4FA9AE }
+      html[data-theme="space"] #boot-brand rect:first-of-type { fill: #D7E3F4 }
+      html[data-theme="space"] #boot-brand rect:last-of-type { fill: #8E9FB5 }
     </style>
   </head>
   <body>

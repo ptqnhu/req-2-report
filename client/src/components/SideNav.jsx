@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
+import { applyTheme, loadTheme, THEME_NAME } from "../theme.js";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
@@ -10,7 +11,8 @@ const GROUPS = [
     ["templates", "#/templates", "Templates", "layers"],
   ]],
   ["Reference", [
-    ["knowledge", "#/knowledge", "Knowledge", "book"],
+    ["knowledge", "#/knowledge", "Knowledge quest", "book"],
+    ["coverage", "#/coverage", "Coverage", "target"],
   ]],
 ];
 
@@ -21,12 +23,16 @@ export const MENU = GROUPS.flatMap(([, links]) => links);
  * The menu on the left of every page: a white panel with the app's logo and a button to minimize it at the top,
  * then the report tools in groups, and the signed-in person at the bottom. Minimized, only the icons show; click the
  * logo to expand it again.
- * `current` is the page on show ("build", "templates" or "knowledge").
+ * `current` is the page on show ("build", "templates", "knowledge" or "coverage").
  */
 export default function SideNav({ current }) {
   const here = (on) => (on ? { className: "side-link current", "aria-current": "page" } : { className: "side-link" });
   const [mini, setMini] = useState(() => loadFlag(MINI_KEY));
   const toggle = () => setMini((m) => { saveFlag(MINI_KEY, !m); return !m; });
+  // Space (the default) or the light Choco mint look
+  const [theme, setTheme] = useState(loadTheme);
+  const nextTheme = theme === "space" ? "chocomint" : "space";
+  const switchTheme = () => { applyTheme(nextTheme); setTheme(nextTheme); };
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
   // One mint pill sits behind the page you're on and stretches then settles onto the next one when you move
@@ -80,6 +86,11 @@ export default function SideNav({ current }) {
         ))}
       </nav>
       <div className="side-foot">
+        <button type="button" className="theme-switch" onClick={switchTheme}
+          title={`Switch to the ${THEME_NAME[nextTheme]} look`} aria-label={`Switch to the ${THEME_NAME[nextTheme]} look`}>
+          <Icon name={nextTheme === "space" ? "planet" : "sun"} size={18} />
+          <span className="side-label">{THEME_NAME[nextTheme]} look</span>
+        </button>
         <UserBadge mini={mini} />
       </div>
     </aside>

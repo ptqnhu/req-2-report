@@ -27,6 +27,10 @@ const ICONS = {
   expand: "M4 4h16v16H4zM9 4v16M13 9l3 3-3 3",
   maximize: "M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7",
   minimize: "M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7",
+  planet: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM7.6 14c-3.1 1.7-4.9 3.4-4.4 4.3.7 1.2 5.3-.2 10.2-3.1 4.9-2.8 8.4-6.1 7.7-7.3-.5-.9-2.8-.6-5.7.6",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
 };
 export const Icon = ({ name, size = 16 }) => (
   <svg className="lp-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -4,7 +4,6 @@ import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
 import KnowledgeItem from "./KnowledgeItem.jsx";
-import KnowledgeColumns from "./KnowledgeColumns.jsx";
 import KnowledgeQuests from "./KnowledgeQuests.jsx";
 import { award, progressBetween } from "./utils/quests.js";
 import Greeting from "./components/Greeting.jsx";
@@ -34,7 +33,6 @@ export default function KnowledgePage() {
   const [show, setShow] = useState("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(() => new Set());
-  const [saves, setSaves] = useState(0); // counts saves, so the Columns view reads the files again
   const fromHash = () => decodeURIComponent(location.hash.split("/").slice(2).join("/")) || null;
   const [selected, setSelected] = useState(fromHash);
   // A link to another item ("#/knowledge/<id>") while the page is open
@@ -86,8 +84,8 @@ export default function KnowledgePage() {
 
         <main className="rb-main">
           <div className="page-head">
-            <p className="stepno">Knowledge</p>
-            <h1>Facts every report is built on</h1>
+            <p className="stepno">Knowledge quest</p>
+            <h1>Teach the app how LoanMart's data and workflow work</h1>
           </div>
 
           {!data && !error && <div className="panel muted">Loading the knowledge base…</div>}
@@ -99,6 +97,23 @@ export default function KnowledgePage() {
 
           {items.length > 0 && (
             <>
+              <div className="kn-controls view-controls">
+                <Segmented label="Group by" value={view} onChange={setView}
+                  options={[["tasks", "Tasks"], ["file", "By file"], ["team", "By team to ask"]]} />
+                {view === "file" && (
+                  <Segmented label="Show" value={show} onChange={setShow}
+                    options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
+                )}
+                <label className="kn-search">
+                  <Icon name="search" />
+                  <input type="search" value={query}
+                    placeholder={view === "tasks" ? "Search tasks, items, teams…" : "Search terms, tables, questions…"}
+                    onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
+                </label>
+              </div>
+
+              {/* The views share one area that keeps its height, so switching between them doesn't shift the page */}
+              <div className="view-area">
               {view !== "tasks" && <div className="panel kn-summary">
                 <div className="kn-tiles">
                   <div className="kn-tile">
@@ -119,35 +134,20 @@ export default function KnowledgePage() {
                 </p>
               </div>}
 
-              <div className="kn-controls">
-                <Segmented label="Group by" value={view} onChange={setView}
-                  options={[["tasks", "Tasks"], ["file", "By file"], ["team", "By team to ask"], ["columns", "Columns"]]} />
-                {view === "file" && (
-                  <Segmented label="Show" value={show} onChange={setShow}
-                    options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
-                )}
-                <label className="kn-search">
-                  <Icon name="search" />
-                  <input type="search" value={query}
-                    placeholder={view === "columns" ? "Search columns, types, definitions…" : view === "tasks" ? "Search tasks, items, teams…" : "Search terms, tables, questions…"}
-                    onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
-                </label>
-              </div>
-
               {view === "tasks" && (
                 <KnowledgeQuests items={items} query={query} byId={byId} stageName={stageName} onOpen={select}
                   onStart={(t) => select(t.item.id, t.kind === "confirm" ? { action: "confirm" } : { action: "answer", n: t.n })} />
               )}
               {view === "file" && <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
               {view === "team" && <ByTeam items={items.filter(matches)} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
-              {view === "columns" && <KnowledgeColumns query={query} reload={saves} />}
+              </div>
             </>
           )}
 
           {selected && data && (
             <KnowledgeItem key={selected} id={selected} byId={byId} stageName={stageName} onOpen={select} startAt={startAt}
               onClose={() => select(null)}
-              onSaved={(id) => { pending.current = items; load(); setSaves((n) => n + 1); setSelected(null); setTimeout(() => select(id), 0); }} />
+              onSaved={(id) => { pending.current = items; load(); setSelected(null); setTimeout(() => select(id), 0); }} />
           )}
           {reward && <RewardToast key={reward.at} reward={reward} onDone={() => setReward(null)} />}
         </main>

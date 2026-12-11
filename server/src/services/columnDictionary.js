@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { KNOWLEDGE_DIR } from "./ai/knowledge.js";
 import { readSchemaFile, SCHEMA_DIR } from "./ai/schema.js";
+import { versionOf } from "./knowledgeEditor.js";
 
 // Every column of every table in knowledge/tables/<db>/, with its data type from server/schemas/<db>.txt and its
 // definition from the table's file. Columns in the schema that the file doesn't mention are listed too, undefined.
@@ -50,7 +51,10 @@ function valuesOf(v) {
 const mapOf = (m) => (m && typeof m === "object" && !Array.isArray(m) ? Object.entries(m) : []);
 
 /**
- * -> { rows: [{ database, table, file, column, type, typeFromText, definition, values, status }] }. values are the
+ * -> { rows: [{ database, table, file, version, confirmed, column, type, typeFromText, definition, values, status }] }.
+ * version is the table file's, for a change to one column (setColumnStatus), and confirmed says whether that file is
+ * confirmed; meaning is the text a new definition replaces (the
+ * whole definition, or its meaning: when it has other fields). values are the
  * codes the column can hold ([{ value, meaning }], from its values: map), kept out of the definition. status is "defined",
  * "todo" (defined, with a TODO), "not_used" or "undefined" (in the schema, not in the file). typeFromText is true when
  * the table isn't in the schema file and the type was read from the definition.
@@ -63,7 +67,10 @@ export async function loadColumnDictionary(dir = KNOWLEDGE_DIR, schemaDir = SCHE
     const files = (await readdir(join(dir, "tables", db)).catch(() => [])).filter((f) => f.endsWith(".yaml")).sort();
     for (const f of files) {
       let doc;
-      try { doc = parse(await readFile(join(dir, "tables", db, f), "utf8")) || {}; } catch { continue; }
+      let raw;
+      try { raw = await readFile(join(dir, "tables", db, f), "utf8"); doc = parse(raw) || {}; } catch { continue; }
+      const version = versionOf(raw);
+      const confirmed = doc.confirmed === true;
       const table = f.replace(/\.yaml$/, "");
       const file = `tables/${db}/${f}`;
       const types = schema.get(table.toLowerCase()) || new Map();
@@ -73,13 +80,14 @@ export async function loadColumnDictionary(dir = KNOWLEDGE_DIR, schemaDir = SCHE
         const definition = definitionOf(def);
         const known = types.get(column.toLowerCase())?.type;
         const guess = !known && definition.match(TYPE_IN_TEXT)?.[0];
-        rows.push({ database: db, table, file, column, type: known || guess || "", typeFromText: !!guess, definition, values: valuesOf(def), status });
+        const meaning = def && typeof def === "object" ? String(def.meaning ?? "").trim() : definition;
+        rows.push({ database: db, table, file, version, confirmed, column, type: known || guess || "", typeFromText: !!guess, definition, meaning, values: valuesOf(def), status });
       };
       for (const [c, d] of mapOf(doc.columns)) add(c, d, /\bTODO\b/.test(definitionOf(d)) ? "todo" : "defined");
       for (const [c, d] of mapOf(doc.not_used)) add(c, d, "not_used");
       for (const { name, type } of types.values()) {
         if (!seen.has(name.toLowerCase())) {
-          rows.push({ database: db, table, file, column: name, type, typeFromText: false, definition: "", values: [], status: "undefined" });
+          rows.push({ database: db, table, file, version, confirmed, column: name, type, typeFromText: false, definition: "", meaning: "", values: [], status: "undefined" });
         }
       }
     }

@@ -74,7 +74,7 @@ export default function KnowledgeQuests({ items, query, onStart, onOpen, byId, s
           <div><dt><Icon name="spark" size={15} />Today</dt><dd>+{stats.today} XP</dd></div>
           <div><dt><Icon name="flame" size={15} />Streak</dt><dd>{plural(stats.streak, "day")}</dd></div>
           <div><dt><Icon name="check" size={15} />Done</dt><dd>{plural(stats.done, "task")}</dd></div>
-          <div><dt><Icon name="target" size={15} />Known</dt><dd>{known}% confirmed</dd></div>
+          <div><dt><Icon name="target" size={15} />Known</dt><dd><a className="qb-stat-link" href="#/coverage" title="See how complete the knowledge base is">{known}% confirmed</a></dd></div>
         </dl>
       </section>
 

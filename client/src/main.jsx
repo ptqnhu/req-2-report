@@ -4,18 +4,24 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import TemplatesPage from "./TemplatesPage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
+import CoveragePage from "./CoveragePage.jsx";
 import SideNav from "./components/SideNav.jsx";
 import "./styles.css";
+import { applyTheme, loadTheme } from "./theme.js";
+
+applyTheme(loadTheme());
 
 /**
- * Pages outside the builder: "#/templates" the template designer and "#/knowledge" the knowledge tracker
- * ("#/knowledge/<id>" opens one item). Anything else is the SSRS report builder.
+ * Pages outside the builder: "#/templates" the template designer, "#/knowledge" the knowledge tracker
+ * ("#/knowledge/<id>" opens one item) and "#/coverage" how complete the knowledge base is. Anything else is the SSRS
+ * report builder.
  */
-const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge" };
+const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge", "#/coverage": "coverage" };
 const pageOf = (hash) => PAGES[hash] || PAGES[hash.split("/").slice(0, 2).join("/")] || null;
 const TITLES = {
   templates: "Templates · LoanMart Insights",
-  knowledge: "Knowledge · LoanMart Insights",
+  knowledge: "Knowledge Quest · LoanMart Insights",
+  coverage: "Coverage · LoanMart Insights",
 };
 
 /** The builder stays mounted while another page shows, so a visit to the template designer doesn't lose work. */
@@ -53,6 +59,7 @@ function Root() {
       <div className="app-page">
         {page === "templates" && <TemplatesPage />}
         {page === "knowledge" && <KnowledgePage />}
+        {page === "coverage" && <CoveragePage />}
         <div hidden={!!page}><App key={run} onNew={newReport} /></div>
       </div>
     </div>

@@ -7,6 +7,7 @@ import templateRoutes from "./routes/templates.js";
 import rdlRoutes from "./routes/rdl.js";
 import aiRoutes from "./routes/ai.js";
 import knowledgeRoutes from "./routes/knowledge.js";
+import coverageRoutes from "./routes/coverage.js";
 import { errorHandler, notFound } from "./lib/errors.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -26,6 +27,7 @@ export function createApp() {
   app.use("/api", rdlRoutes);
   app.use("/api", aiRoutes());
   app.use("/api", knowledgeRoutes);
+  app.use("/api", coverageRoutes);
   app.use("/api", notFound);
 
   // In production, serve the built client from the same origin.

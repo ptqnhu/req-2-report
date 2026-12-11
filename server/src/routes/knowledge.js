@@ -3,7 +3,7 @@ import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString } from "../lib/validate.js";
 import { settings } from "../lib/config.js";
 import { loadKnowledgeTracker } from "../services/knowledgeTracker.js";
-import { readItem, saveItem, refineItem, confirmItem, unconfirmItem } from "../services/knowledgeEditor.js";
+import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, undoColumnChange } from "../services/knowledgeEditor.js";
 import { loadColumnDictionary } from "../services/columnDictionary.js";
 
 const router = Router();
@@ -17,6 +17,31 @@ router.get("/knowledge", asyncHandler(async (req, res) => {
 /** GET /api/knowledge/columns -> { rows }: every column of every table file, with its data type and definition. */
 router.get("/knowledge/columns", asyncHandler(async (req, res) => {
   res.json(await loadColumnDictionary());
+}));
+
+/**
+ * PUT /api/knowledge/column { file, column, status, definition?, version } -> { file, column, status, changed, undo }: sets
+ * one column of a table file to "undefined" (not defined yet), "not_used" or "defined" (with `definition`). Only that
+ * column's lines change; the old file is kept in knowledge/.history/. 409 when the file changed since `version`.
+ */
+router.put("/knowledge/column", asyncHandler(async (req, res) => {
+  const file = requireString(req.body?.file, "file", { max: 500, allowEmpty: false });
+  const column = requireString(req.body?.column, "column", { max: 200, allowEmpty: false });
+  const status = requireString(req.body?.status, "status", { max: 20, allowEmpty: false });
+  const definition = requireString(req.body?.definition ?? "", "definition", { max: 20_000 });
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await setColumnStatus(file, column, status, definition, version));
+}));
+
+/**
+ * POST /api/knowledge/column/undo { file, backup, version } -> { file, changed }: takes back a column change, putting
+ * the table file back as it was (`backup` and `version` are the change's `undo`). 409 when the file changed since.
+ */
+router.post("/knowledge/column/undo", asyncHandler(async (req, res) => {
+  const file = requireString(req.body?.file, "file", { max: 500, allowEmpty: false });
+  const backup = requireString(req.body?.backup, "backup", { max: 600, allowEmpty: false });
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await undoColumnChange(file, backup, version));
 }));
 
 /**

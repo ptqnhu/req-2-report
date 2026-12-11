@@ -142,16 +142,24 @@ test("knowledge editor: confirm adds confirmed and confirmed_by, replaces old on
   const open = await readItem("glossary/funding.yaml#Funded", dir);
   await assert.rejects(confirmItem(open.id, "Jane", open.version, dir), (e) => e.status === 422);
 
-  // A block file: two lines at the end, nothing else moves
+  // A table with a column in the schema that its file doesn't define yet can't be confirmed
+  const schemaDir = join(dir, "schemas");
+  await mkdir(schemaDir);
+  await writeFile(join(schemaDir, "APM.txt"), "loan (table): a int, b varchar\n", "utf8");
   const t = await readItem("tables/APM/loan.yaml", dir);
-  assert.deepEqual(await confirmItem(t.id, "  Jane Doe,  Collections ", t.version, dir), { id: t.id, changed: true });
+  await assert.rejects(confirmItem(t.id, "Jane", t.version, dir, schemaDir), (e) => e.status === 422 && /Still to do: b\./.test(e.message));
+  // Once every column is defined or not used, it can
+  await writeFile(join(schemaDir, "APM.txt"), "loan (table): a int\n", "utf8");
+
+  // A block file: two lines at the end, nothing else moves
+  assert.deepEqual(await confirmItem(t.id, "  Jane Doe,  Collections ", t.version, dir, schemaDir), { id: t.id, changed: true });
   assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"),
     'columns:\n  a: the Funded flag, see APM.dbo.loan_history\nconfirmed: true\nconfirmed_by: "Jane Doe, Collections"\n');
   // Confirming again replaces the old lines instead of adding more
   const t2 = await readItem(t.id, dir);
   assert.equal(t2.state, "confirmed");
   assert.equal(t2.confirmedBy, "Jane Doe, Collections");
-  await confirmItem(t.id, "", t2.version, dir);
+  await confirmItem(t.id, "", t2.version, dir, schemaDir);
   assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"),
     "columns:\n  a: the Funded flag, see APM.dbo.loan_history\nconfirmed: true\n");
 
@@ -168,8 +176,11 @@ test("knowledge editor: confirm adds confirmed and confirmed_by, replaces old on
 test("knowledge editor: unconfirm removes confirmed and confirmed_by and leaves the rest as it was", async () => {
   const dir = await setup();
   const before = await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8");
+  // An empty schema folder, so the table file's one column is all there is
+  const schemaDir = join(dir, "schemas");
+  await mkdir(schemaDir);
   const t = await readItem("tables/APM/loan.yaml", dir);
-  await confirmItem(t.id, "Jane Doe", t.version, dir);
+  await confirmItem(t.id, "Jane Doe", t.version, dir, schemaDir);
   const t2 = await readItem(t.id, dir);
   assert.deepEqual(await unconfirmItem(t.id, t2.version, dir), { id: t.id, changed: true });
   assert.equal(await readFile(join(dir, "tables", "APM", "loan.yaml"), "utf8"), before);
@@ -182,4 +193,75 @@ test("knowledge editor: unconfirm removes confirmed and confirmed_by and leaves 
   assert.equal(await readFile(join(dir, "glossary", "funding.yaml"), "utf8"), GLOSSARY);
   const d3 = await readItem(d.id, dir);
   assert.deepEqual(await unconfirmItem(d.id, d3.version, dir), { id: d.id, changed: false });
+});
+
+test("knowledge editor: sets a column to not defined yet, not used or defined, changing only its lines", async () => {
+  const { setColumnStatus, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const dir = await mt(j(td(), "kn-col-"));
+  await md(j(dir, "tables", "APM"), { recursive: true });
+  const path = j(dir, "tables", "APM", "loan.yaml");
+  const start = [
+    "# the loan table",
+    "name: APM.dbo.loan",
+    "row_means: >-",
+    "  one row per loan,",
+    "  folded",
+    "columns:",
+    "  loan_no: primary key",
+    "  flag_cd:",
+    "    meaning: a flag",
+    "    values: { Y: yes }",
+    "not_used:",
+    "  old_cd: don't use it",
+    "confirmed: true",
+    "",
+  ].join("\n");
+  await wf(path, start, "utf8");
+  const file = "tables/APM/loan.yaml";
+  const step = async (column, status, def) => setColumnStatus(file, column, status, def, versionOf(await read(path, "utf8")), dir);
+
+  await step("dealer_no", "defined", "the dealer: who sold it");
+  await step("old_cd", "undefined");
+  await step("flag_cd", "defined", "a better flag");
+  await step("loan_no", "not_used");
+  assert.equal(await read(path, "utf8"), [
+    "# the loan table",
+    "name: APM.dbo.loan",
+    "row_means: >-",
+    "  one row per loan,",
+    "  folded",
+    "columns:",
+    "  dealer_no: \"the dealer: who sold it\"",
+    "  flag_cd:",
+    "    meaning: a better flag",
+    "    values: { Y: yes }",
+    "not_used:",
+    "  loan_no: primary key",
+    "confirmed: true",
+    "",
+  ].join("\n"));
+  await assert.rejects(setColumnStatus(file, "x", "defined", "y", "old", dir), /changed this table file/);
+  await assert.rejects(step("x", "defined", ""), /definition first/);
+});
+
+test("knowledge editor: a column change can be undone, but not after the file changed again", async () => {
+  const { setColumnStatus, undoColumnChange, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const dir = await mt(j(td(), "kn-undo-"));
+  await md(j(dir, "tables", "APM"), { recursive: true });
+  const path = j(dir, "tables", "APM", "loan.yaml");
+  const start = "name: APM.dbo.loan\ncolumns:\n  flag_cd:\n    meaning: a flag\n    values: { Y: yes }\n";
+  await wf(path, start, "utf8");
+  const file = "tables/APM/loan.yaml";
+  const change = await setColumnStatus(file, "flag_cd", "undefined", "", versionOf(start), dir);
+  assert.ok(!(await read(path, "utf8")).includes("flag_cd"));
+  await undoColumnChange(file, change.undo.backup, change.undo.version, dir);
+  assert.equal(await read(path, "utf8"), start);
+  await assert.rejects(undoColumnChange(file, change.undo.backup, change.undo.version, dir), /changed again/);
+  await assert.rejects(undoColumnChange(file, "..__secret.bak", versionOf(start), dir), /isn't a copy/);
 });
