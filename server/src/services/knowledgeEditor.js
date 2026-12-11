@@ -209,13 +209,27 @@ export const versionOf = (raw) => hash(String(raw).replace(/^﻿/, "").replace(/
 
 export const COLUMN_STATUSES = ["undefined", "not_used", "defined"];
 
+/** Whether the schema file lists this column for the table file's table (tables/<db>/<table>.yaml). */
+async function inSchema(file, column, schemaDir) {
+  const [, db, f] = file.split("/");
+  const table = f.replace(/\.ya?ml$/i, "").toLowerCase();
+  for (const line of String((await readSchemaFile(db, schemaDir)) || "").split(/\r?\n/)) {
+    const m = line.match(/^(?:\w+\.)?(\w+) \((?:table|view)\):\s*(.*)$/);
+    if (m && m[1].toLowerCase() === table) {
+      return m[2].split(",").some((p) => p.trim().split(/\s+/)[0].toLowerCase() === column.toLowerCase());
+    }
+  }
+  return false;
+}
+
 /**
- * Sets one column of a table file to a status: "undefined" (not defined yet: taken out of columns: and not_used:),
- * "not_used" (moved under not_used:, keeping what it said) or "defined" (under columns:, with `definition` as its
- * text, or as its meaning: when it has values:). Only that column's lines change, so the rest of the file keeps its
- * layout and comments; saved like an edit (version check, backup). Returns { file, column, status, changed }.
+ * Sets one column of a table file to a status: "undefined" (not defined yet: taken out of columns: and not_used:,
+ * and named under incomplete: when the schema file doesn't list it, so it isn't lost), "not_used" (moved under
+ * not_used:, keeping what it said) or "defined" (under columns:, with `definition` as its text, or as its meaning:
+ * when it has values:). Only that column's lines change, so the rest of the file keeps its layout and comments; saved
+ * like an edit (version check, backup). Returns { file, column, status, changed }.
  */
-export async function setColumnStatus(file, column, status, definition, version, dir = KNOWLEDGE_DIR) {
+export async function setColumnStatus(file, column, status, definition, version, dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) {
   const { items } = await loadKnowledgeTracker(dir);
   const { item } = locate(file, items);
   if (item.section !== "Tables" || !/\.ya?ml$/i.test(file)) throw new HttpError(422, "Only a table file's columns can be changed.");
@@ -236,7 +250,7 @@ export async function setColumnStatus(file, column, status, definition, version,
   const top = (name) => doc.contents?.items?.find((p) => text(p.key?.value) === name);
   // The column's lines, wherever it is now
   let found = null;
-  for (const section of ["columns", "not_used"]) {
+  for (const section of ["columns", "not_used", "incomplete"]) {
     const map = top(section)?.value;
     const pair = map?.items?.find((p) => text(p.key?.value).toLowerCase() === column.toLowerCase());
     if (!pair) continue;
@@ -248,12 +262,17 @@ export async function setColumnStatus(file, column, status, definition, version,
       block: lines.slice(first, last + 1).map((l) => l.slice(Math.min(indent, l.length - l.trimStart().length))) };
     break;
   }
-  if (!found && status === "undefined") return { file, column, status, changed: false };
   const name = found?.name || column;
+  // Incomplete: listed under incomplete: when the schema file doesn't list it, or it would vanish
+  const keep = status === "undefined" && !(await inSchema(file, name, schemaDir));
+  if (status === "undefined" && (!found || found.section === "incomplete") && (!keep || found)) {
+    return { file, column, status, changed: false };
+  }
 
   // What goes under the new section, at column 0
   let block = null;
-  if (status === "not_used") block = found ? found.block : [`${name}: ""`];
+  if (status === "not_used") block = found && found.section !== "incomplete" ? found.block : [`${name}: ""`];
+  if (keep) block = [`${name}: ""`];
   if (status === "defined") {
     if (found?.value && typeof found.value.get === "function" && !found.value.flow) {
       const one = parseDocument(found.block.join("\n"));
@@ -268,7 +287,7 @@ export async function setColumnStatus(file, column, status, definition, version,
   const out = [...lines];
   if (found) out.splice(found.first, found.last - found.first + 1);
   if (block) {
-    const target = status === "defined" ? "columns" : "not_used";
+    const target = { defined: "columns", not_used: "not_used", undefined: "incomplete" }[status];
     const again = parseDocument(out.join("\n"));
     const pair = again.contents?.items?.find((p) => text(p.key?.value) === target);
     const outBody = out.join("\n");
@@ -286,7 +305,7 @@ export async function setColumnStatus(file, column, status, definition, version,
       out[at - 1] = out[at - 1].replace(/:\s*(?:\{\s*\}|null|~)?\s*$/, ":");
     } else {
       // No such section yet: add it before not_used: (for columns:) or confirmed:, or at the end
-      const before = ["not_used", "confirmed", "confirmed_by"].filter((k) => k !== target).map((k) => again.contents?.items?.find((p) => text(p.key?.value) === k))
+      const before = ["incomplete", "not_used", "confirmed", "confirmed_by"].filter((k) => k !== target).map((k) => again.contents?.items?.find((p) => text(p.key?.value) === k))
         .filter(Boolean).map((p) => lineIn(p.key.range[0]));
       at = before.length ? Math.min(...before) : out.length - (out[out.length - 1] === "" ? 1 : 0);
       out.splice(at, 0, `${target}:`);
@@ -295,12 +314,14 @@ export async function setColumnStatus(file, column, status, definition, version,
     const pad = " ".repeat(indent);
     out.splice(at, 0, ...block.map((l) => (l ? pad + l : l)));
   }
-  // A not_used: with nothing left under it goes too
-  const after = parseDocument(out.join("\n"));
-  const emptied = after.contents?.items?.find((p) => text(p.key?.value) === "not_used");
-  if (emptied && !emptied.value?.items?.length && status !== "not_used") {
-    const outBody = out.join("\n");
-    out.splice(outBody.slice(0, emptied.key.range[0]).split("\n").length - 1, 1);
+  // A not_used: or incomplete: with nothing left under it goes too
+  for (const section of ["not_used", "incomplete"]) {
+    const after = parseDocument(out.join("\n"));
+    const emptied = after.contents?.items?.find((p) => text(p.key?.value) === section);
+    if (emptied && !emptied.value?.items?.length) {
+      const outBody = out.join("\n");
+      out.splice(outBody.slice(0, emptied.key.range[0]).split("\n").length - 1, 1);
+    }
   }
 
   const next = out.join("\n");
@@ -310,6 +331,97 @@ export async function setColumnStatus(file, column, status, definition, version,
   const written = restore(next);
   const backup = await writeWithBackup(dir, file, raw, written);
   return { file, column: name, status, changed: true, undo: { backup, version: versionOf(written) } };
+}
+
+// A SQL type, with an optional size: int, varchar(50), nvarchar(max), decimal(18,2)
+const SQL_TYPE = /^[a-z][a-z0-9_]*(?: ?\(\s*(?:\d+|max)\s*(?:,\s*\d+\s*)?\))?$/i;
+
+/**
+ * Sets the data type of one column of a table file whose table isn't in the schema file, under the file's types:
+ * map (a blank `type` takes it out; an emptied types: goes too). Only that line changes; saved like an edit (version
+ * check, backup). Returns { file, column, type, changed, undo }.
+ */
+export async function setColumnType(file, column, type, version, dir = KNOWLEDGE_DIR) {
+  const { items } = await loadKnowledgeTracker(dir);
+  const { item } = locate(file, items);
+  if (item.section !== "Tables" || !/\.ya?ml$/i.test(file)) throw new HttpError(422, "Only a table file's columns can be changed.");
+  if (!/^\w+$/.test(column)) throw new HttpError(422, "That isn't a column name.");
+  const t = text(type).replace(/\s+/g, " ").toLowerCase();
+  if (t && !SQL_TYPE.test(t)) throw new HttpError(422, "That isn't a data type. Write it like int, varchar(50) or decimal(18,2).");
+
+  const { raw, body, restore } = await readRaw(join(dir, file));
+  if (versionOf(raw) !== version) {
+    throw new HttpError(409, "Someone changed this table file since the page read it. Reload, and try again.");
+  }
+  const doc = parseDocument(body);
+  if (doc.errors.length) throw new HttpError(422, "The table file isn't valid YAML, so it can't be changed here.");
+  const out = body.split("\n");
+  const lineOf = (offset) => body.slice(0, offset).split("\n").length - 1;
+  const section = doc.contents?.items?.find((p) => text(p.key?.value) === "types");
+  if (section?.value?.flow) throw new HttpError(422, "types: is written on one line in this file. Change it in the Knowledge quest instead.");
+  const pairs = section?.value?.items || [];
+  const pair = pairs.find((p) => text(p.key?.value).toLowerCase() === column.toLowerCase());
+  const name = pair ? text(pair.key.value) : column;
+  const entry = `${name}: ${stringify(t).trim()}`;
+
+  if (pair) {
+    const at = lineOf(pair.key.range[0]);
+    if (t) out[at] = out[at].slice(0, out[at].length - out[at].trimStart().length) + entry;
+    else if (pairs.length === 1) out.splice(lineOf(section.key.range[0]), at - lineOf(section.key.range[0]) + 1);
+    else out.splice(at, 1);
+  } else if (t) {
+    if (pairs.length) {
+      const last = pairs[pairs.length - 1];
+      const at = lineOf(Math.max(last.key.range[1], last.value?.range?.[1] ?? 0) - 1) + 1;
+      const first = out[lineOf(pairs[0].key.range[0])];
+      out.splice(at, 0, " ".repeat(first.length - first.trimStart().length) + entry);
+    } else {
+      if (section) out.splice(lineOf(section.key.range[0]), 1); // an empty types:
+      const end = out.length - (out[out.length - 1] === "" ? 1 : 0);
+      out.splice(end, 0, "types:", `  ${entry}`);
+    }
+  }
+
+  const next = out.join("\n");
+  const check = parseDocument(next);
+  if (check.errors.length) throw new HttpError(422, `The file wouldn't be valid YAML after this change: ${check.errors[0].message.split("\n")[0]}`);
+  if (next === body) return { file, column: name, type: t, changed: false };
+  const written = restore(next);
+  const backup = await writeWithBackup(dir, file, raw, written);
+  return { file, column: name, type: t, changed: true, undo: { backup, version: versionOf(written) } };
+}
+
+/**
+ * Adds a column the table doesn't have yet, neither in its file nor in the schema file: defined (under columns:) when
+ * `definition` isn't blank, else incomplete (named under incomplete:), with its data type under types: when `type`
+ * isn't blank. One change, so one Undo puts the file back as it was. Returns { file, column, status, type, added,
+ * changed, undo }.
+ */
+export async function addColumn(file, column, definition, type, version, dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) {
+  const name = text(column);
+  if (!/^[A-Za-z_]\w*$/.test(name)) throw new HttpError(422, "A column name has only letters, digits and _, and doesn't start with a digit.");
+  const t = text(type).replace(/\s+/g, " ").toLowerCase();
+  if (t && !SQL_TYPE.test(t)) throw new HttpError(422, "That isn't a data type. Write it like int, varchar(50) or decimal(18,2).");
+  const { items } = await loadKnowledgeTracker(dir);
+  const { item } = locate(file, items);
+  if (item.section !== "Tables" || !/\.ya?ml$/i.test(file)) throw new HttpError(422, "Columns can only be added to a table file.");
+  const { raw } = await readRaw(join(dir, file));
+  if (versionOf(raw) !== version) {
+    throw new HttpError(409, "Someone changed this table file since the page read it. Reload, and try again.");
+  }
+  let doc;
+  try { doc = parse(raw) || {}; } catch { throw new HttpError(422, "The table file isn't valid YAML, so it can't be changed here."); }
+  const listed = ["columns", "not_used", "incomplete"].flatMap((s) => (doc[s] && typeof doc[s] === "object" ? Object.keys(doc[s]) : []));
+  if (listed.some((c) => c.toLowerCase() === name.toLowerCase()) || (await inSchema(file, name, schemaDir))) {
+    throw new HttpError(422, `This table already has a column called ${name}.`);
+  }
+  const def = text(definition);
+  const status = def ? "defined" : "undefined";
+  const first = await setColumnStatus(file, name, status, def, version, dir, schemaDir);
+  let last = first;
+  if (t) last = await setColumnType(file, name, t, first.undo.version, dir);
+  return { file, column: name, status, type: t, added: true, changed: true,
+    undo: { backup: first.undo.backup, version: last.undo.version } };
 }
 
 /**
@@ -359,22 +471,12 @@ async function readYamlItem(id, dir) {
 
 /**
  * Marks an item confirmed (`confirmed: true`, and `confirmed_by: <by>` unless blank), replacing any old ones, and
- * saves it like an edit (version check, backup). An item with open questions has to have them answered first, and a
- * table file every column defined or not used, with no TODO: only then is the table complete.
+ * saves it like an edit (version check, backup). An item with open questions has to have them answered first. A
+ * confirmed table file is a complete table, whatever its columns say.
  */
-export async function confirmItem(id, by, version, dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) {
+export async function confirmItem(id, by, version, dir = KNOWLEDGE_DIR) {
   const detail = await readYamlItem(id, dir);
   if (detail.questions.length) throw new HttpError(422, "Answer this item's open questions before confirming it.");
-  if (/^tables\/[^/]+\/[^/]+\.ya?ml$/i.test(detail.file)) {
-    // Imported here: the column dictionary imports this file
-    const { loadColumnDictionary } = await import("./columnDictionary.js");
-    const left = (await loadColumnDictionary(dir, schemaDir)).rows
-      .filter((r) => r.file === detail.file && (r.status === "undefined" || r.status === "todo")).map((r) => r.column);
-    if (left.length) {
-      const named = left.length > 5 ? `${left.slice(0, 5).join(", ")} and ${left.length - 5} more` : left.join(", ");
-      throw new HttpError(422, `Define each column or mark it not used, with no TODO, before confirming this table. Still to do: ${named}.`);
-    }
-  }
   return saveItem(id, withConfirmed(detail.text, { by }), version, dir);
 }
 

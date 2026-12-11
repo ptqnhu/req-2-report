@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "./api.js";
 import Segmented from "./components/Segmented.jsx";
 
@@ -24,6 +25,9 @@ const countBy = (rows) => rows.reduce((a, r) => ({ ...a, [r.status]: (a[r.status
 const FIRST_VALUES = 3; // a coded column shows this many values, then "…", until clicked
 const DEFAULT_DB = "APM";
 const DEFAULT_TABLE = "APM.loan";
+const NO_TYPE = "-"; // the data-type filter's choice for columns without one
+/** A data type without its size, for the filter: "varchar(50)" -> "varchar". */
+const baseType = (t) => (t ? t.split("(")[0].trim().toLowerCase() : NO_TYPE);
 
 /**
  * Every column of every table file: its data type (from the schema files), its definition and, for a column with a set
@@ -37,10 +41,12 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
   // Opens on APM.loan; falls back to everything if that table has no file
   const [database, setDatabase] = useState(DEFAULT_DB);
   const [table, setTable] = useState(DEFAULT_TABLE);
+  const [type, setType] = useState(""); // a base data type, NO_TYPE, or "" for all
   const [status, setStatus] = useState("used"); // not-used columns are hidden until asked for; incomplete ones show
   const [sort, setSort] = useState({ key: null, dir: 1 });
   const [saved, setSaved] = useState(0); // counts column changes, to read the files again
   const [change, setChange] = useState(null); // the last column change, for its Undo
+  const [adding, setAdding] = useState(""); // the table ("db.table") with the add-a-column row open
 
   useEffect(() => {
     // A not-used column keeps its type and the reason it isn't used, but not its values
@@ -59,6 +65,9 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
   // The table list only has the chosen database's tables
   const tables = useMemo(() => [...new Set(inDb.map((r) => `${r.database}.${r.table}`))]
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })), [inDb]);
+  // The data types in the chosen database and table, without their sizes; columns without one come last
+  const types = useMemo(() => [...new Set(inDb.filter((r) => !table || `${r.database}.${r.table}` === table).map((r) => baseType(r.type)))]
+    .sort((a, b) => (a === NO_TYPE) - (b === NO_TYPE) || a.localeCompare(b)), [inDb, table]);
   const totals = useMemo(() => {
     const out = {};
     for (const r of rows || []) {
@@ -66,6 +75,12 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
       t[r.status] = (t[r.status] || 0) + 1;
     }
     return out;
+  }, [rows]);
+  // Each database's data types in use, most used first, to offer when setting a column's type
+  const typesByDb = useMemo(() => {
+    const n = {};
+    for (const r of rows || []) if (r.type && !r.typeFromText) ((n[r.database] ||= {})[r.type.toLowerCase()] = (n[r.database][r.type.toLowerCase()] || 0) + 1);
+    return Object.fromEntries(Object.entries(n).map(([db, c]) => [db, Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 12)]));
   }, [rows]);
   const pickDatabase = (db) => {
     setDatabase(db);
@@ -78,6 +93,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
 
   const q = query.trim().toLowerCase();
   const scoped = inDb.filter((r) => (!table || `${r.database}.${r.table}` === table)
+    && (!type || baseType(r.type) === type)
     && (!q || [r.table, r.column, r.type, r.definition, ...r.values.flatMap((v) => [v.value, v.meaning])].some((s) => s.toLowerCase().includes(q))));
   const counts = countBy(scoped);
   const shown = scoped.filter((r) => !status || (status === "used" ? r.status !== "not_used" : r.status === status));
@@ -112,6 +128,11 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
           <option value="">All tables ({tables.length})</option>
           {tables.map((t) => <option key={t} value={t}>{t.slice(t.indexOf(".") + 1)}</option>)}
         </select>
+        <select className="sel kn-cols-pick" value={type} onChange={(e) => setType(e.target.value)} aria-label="Data type">
+          <option value="">All data types</option>
+          {type && !types.includes(type) && <option value={type}>{type === NO_TYPE ? "No data type" : type}</option>}
+          {types.map((t) => <option key={t} value={t}>{t === NO_TYPE ? "No data type" : t}</option>)}
+        </select>
         <div className="kn-cols-status" role="group" aria-label="Status">
           {[["used", "Used", scoped.length - (counts.not_used || 0)], ...STATUS.map(([id, name]) => [id, name, counts[id] || 0]), ["", "All", scoped.length]].map(([id, name, n]) => (
             <button key={id || "all"} type="button" aria-pressed={status === id} onClick={() => setStatus(id)}>
@@ -142,9 +163,17 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
             {groups.map((g) => (
               <tbody key={g.key}>
                 <tr className="kn-cols-group">
-                  <th colSpan={cols} scope="colgroup"><TableHead g={g} total={totals[g.key] || {}} /></th>
+                  <th colSpan={cols} scope="colgroup">
+                    <TableHead g={g} total={totals[g.key] || {}} adding={adding === g.key}
+                      onAdd={() => setAdding((a) => (a === g.key ? "" : g.key))} />
+                  </th>
                 </tr>
-                {g.rows.map((r) => <Row key={`${r.file}#${r.column}`} r={r} cols={cols} onSaved={afterSave} />)}
+                {adding === g.key && (
+                  <AddColumn table={g.rows[0]} cols={cols} choices={typesByDb[g.database]}
+                    taken={(rows || []).filter((r) => `${r.database}.${r.table}` === g.key).map((r) => r.column)}
+                    onCancel={() => setAdding("")} onSaved={(c) => { setAdding(""); afterSave(c); }} />
+                )}
+                {g.rows.map((r) => <Row key={`${r.file}#${r.column}`} r={r} cols={cols} choices={typesByDb[r.database]} onSaved={afterSave} />)}
               </tbody>
             ))}
           </table>
@@ -161,7 +190,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
 }
 
 /** A table's band: its name, database and how much of it is defined. */
-function TableHead({ g, total }) {
+function TableHead({ g, total, adding, onAdd }) {
   const all = STATUS.reduce((n, [id]) => n + (total[id] || 0), 0) || 1;
   return (
     <div className="kn-cols-ghead">
@@ -178,12 +207,162 @@ function TableHead({ g, total }) {
           ))}
         </span>
       </span>
+      <button type="button" className="kn-cols-add" aria-expanded={adding} onClick={onAdd}
+        title={`Add a column to ${g.table}`}>+ Add column</button>
     </div>
   );
 }
 
-/** A column's data type, from the schema file, or read from its definition (marked *) when the table isn't in one. */
-export function DataType({ r }) {
+/**
+ * The row for adding a column to a table: its name, data type (optional) and definition (optional; without one the
+ * column is incomplete). `taken` are the table's column names already, `choices` the database's usual types.
+ */
+export function AddColumn({ table, cols, choices = [], taken, onCancel, onSaved }) {
+  const [name, setName] = useState("");
+  const [type, setType] = useState("");
+  const [definition, setDefinition] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const n = name.trim();
+  const bad = n && !/^[A-Za-z_]\w*$/.test(n) ? "Only letters, digits and _, not starting with a digit."
+    : taken.some((c) => c.toLowerCase() === n.toLowerCase()) ? `${table.table} already has ${n}.` : "";
+  const save = async (e) => {
+    e.preventDefault();
+    if (!n || bad || busy) return;
+    setBusy(true); setError("");
+    try { onSaved(await api.addColumn(table, n, definition.trim(), type.trim())); }
+    catch (err) { setError(err.message); setBusy(false); }
+  };
+  const esc = (e) => { if (e.key === "Escape") onCancel(); };
+  const listId = `kn-add-types-${table.database}-${table.table}`;
+  return (
+    <tr className="kn-cols-row kn-cols-addrow">
+      <td colSpan={cols}>
+        <form className="kn-add-form" onSubmit={save} onKeyDown={esc}>
+          <input className="inp" autoFocus value={name} disabled={busy} placeholder="column_name" aria-label="Column name"
+            onChange={(e) => setName(e.target.value)} />
+          <input className="inp" value={type} disabled={busy} placeholder="Data type, e.g. int" aria-label="Data type"
+            list={listId} onChange={(e) => setType(e.target.value)} />
+          <datalist id={listId}>
+            {[...new Set([...choices, ...COMMON_TYPES])].map((t) => <option key={t} value={t} />)}
+          </datalist>
+          <textarea className="ta" rows={2} value={definition} disabled={busy} aria-label="Definition"
+            placeholder="What this column holds, in business terms (leave blank to mark it incomplete)"
+            onChange={(e) => setDefinition(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save(e); }} />
+          <span className="kn-def-actions">
+            <button type="submit" className="btn btn-sm btn-primary" disabled={busy || !n || !!bad}>{busy ? "Adding…" : "Add column"}</button>
+            <button type="button" className="btn btn-sm" disabled={busy} onClick={onCancel}>Cancel</button>
+            {(bad || error) && <span className="error">{bad || error}</span>}
+          </span>
+        </form>
+      </td>
+    </tr>
+  );
+}
+
+/** The usual SQL Server types, offered for a column whose table isn't in the schema file. */
+const COMMON_TYPES = ["int", "bigint", "smallint", "tinyint", "bit", "decimal(18,2)", "money", "float", "date", "datetime",
+  "datetime2", "char(1)", "varchar(50)", "varchar(255)", "varchar(max)", "nvarchar(50)", "nvarchar(255)", "nvarchar(max)",
+  "uniqueidentifier"];
+
+/**
+ * A column's data type, from the schema file, or read from its definition (marked *) when the table isn't in one.
+ * When the schema file doesn't give it and `onSaved` is passed, clicking it opens a menu that sets it in the table
+ * file's types: (`choices` are offered first, then the usual types; the box at the top filters them or takes any type).
+ */
+export function DataType({ r, choices = [], onSaved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [menu, setMenu] = useState(null); // where the open menu goes, or null
+  const [find, setFind] = useState(""); // what's typed in the menu: filters the list, or a type of its own
+  const [own, setOwn] = useState(false); // typing a type of one's own: the list goes, Enter saves what's typed
+  const findRef = useRef(null);
+  const cellRef = useRef(null);
+  const popRef = useRef(null);
+  // The menu closes on a click anywhere else, Escape, scroll or resize, like a definition's
+  useEffect(() => {
+    if (!menu) return undefined;
+    const away = (e) => { if (!cellRef.current?.contains(e.target) && !popRef.current?.contains(e.target)) setMenu(null); };
+    const esc = (e) => { if (e.key === "Escape") setMenu(null); };
+    const close = (e) => { if (!popRef.current?.contains(e.target)) setMenu(null); }; // its own list scrolls
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc);
+      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+    };
+  }, [menu]);
+
+  if (r.typeEditable && onSaved) {
+    const set = r.typeFromText ? "" : r.type.toLowerCase(); // a type read from the definition isn't saved yet
+    const guess = r.typeFromText ? r.type.toLowerCase() : "";
+    const list = [...new Set([guess, ...choices.map((c) => c.toLowerCase()), ...COMMON_TYPES].filter(Boolean))];
+    const q = find.trim().toLowerCase().replace(/\s+/g, " ");
+    const shown = own ? [] : q ? list.filter((t) => t.includes(q)) : list;
+    // Like int, varchar(50), nvarchar(max) or decimal(18,2); the server checks it too
+    const valid = /^[a-z][a-z0-9_]*(?: ?\(\s*(?:\d+|max)\s*(?:,\s*\d+\s*)?\))?$/.test(q);
+    const save = async (t) => {
+      setMenu(null);
+      if (t === set) return;
+      setBusy(true); setError("");
+      try { onSaved(await api.setColumnType(r, t)); }
+      catch (e) { setError(e.message); }
+      finally { setBusy(false); }
+    };
+    const open = (e) => {
+      if (menu) { setMenu(null); return; }
+      // Placed on the window with a corner at the click, growing out of it; upwards near the bottom of the window
+      const x = e.clientX, y = e.clientY;
+      const left = Math.max(4, Math.min(x, window.innerWidth - 200));
+      const up = y + 320 > window.innerHeight;
+      setFind(""); setOwn(false); setError("");
+      setMenu({ left, ...(up ? { bottom: window.innerHeight - y } : { top: y }), transformOrigin: `${x - left}px ${up ? "100%" : "0"}` });
+    };
+    return (
+      <span className="kn-type-edit" ref={cellRef}>
+        <button type="button" className="kn-type-quiet" aria-haspopup="menu" aria-expanded={!!menu} disabled={busy}
+          title={error || (guess ? "Read from the definition; click to save it or pick another" : set ? "Change the data type" : "Set the data type")}
+          onClick={open}>
+          {busy ? <span className="kn-cols-none">…</span>
+            : set ? <span className="kn-type">{set}</span>
+            : guess ? <span className="kn-type is-guess">{guess}*</span>
+            : <span className="kn-type-add">Add type</span>}
+        </button>
+        {error && <span className="error kn-type-err">{error}</span>}
+        {menu && createPortal(
+          <div className="kn-def-menu kn-type-menu" role="menu" style={menu} ref={popRef}>
+            <input ref={findRef} className="kn-type-find" autoFocus value={find}
+              placeholder={own ? "Type it, e.g. varchar(20)" : "Find a type"}
+              aria-label={`Data type of ${r.column}`} onChange={(e) => setFind(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || !q) return;
+                e.preventDefault();
+                if (shown.includes(q) || (!shown.length && valid)) save(q); else if (shown.length) save(shown[0]);
+              }} />
+            {q && !list.includes(q) && (valid
+              ? <button type="button" role="menuitem" className="kn-type-use" onClick={() => save(q)}>Use <code>{q}</code></button>
+              : own && <span className="kn-type-hint">Write it like int, varchar(50) or decimal(18,2)</span>)}
+            <div className="kn-type-list">
+              {shown.map((t) => (
+                <button key={t} type="button" role="menuitem" className={t === set ? "on" : ""} onClick={() => save(t)}>
+                  <code>{t}</code>{t === guess && <span className="kn-type-note">from the definition</span>}
+                </button>
+              ))}
+            </div>
+            {!own && (
+              <button type="button" role="menuitem" className="kn-type-own"
+                onClick={() => { setOwn(true); findRef.current?.focus(); }}>Type your own…</button>
+            )}
+            {set && <button type="button" role="menuitem" className="kn-type-clear" onClick={() => save("")}>Remove type</button>}
+          </div>,
+          cellRef.current?.closest(".rb") || document.body
+        )}
+      </span>
+    );
+  }
   if (!r.type) return <span className="kn-cols-none" title="This table isn't in a schema file">—</span>;
   return (
     <span className={`kn-type${r.typeFromText ? " is-guess" : ""}`}
@@ -195,16 +374,16 @@ export function DataType({ r }) {
 
 const ROW_CLASS = { todo: " is-todo", undefined: " is-undefined", not_used: " is-unused" };
 
-/** A column's row; with no values its definition takes the Values cell too, so it doesn't wrap early. An incomplete
+/** A column's row; the definition stays in its own column, and a column with no values leaves the Values cell empty. An incomplete
  *  column keeps its data type and says so where the definition goes; a not-used one is faded, with a Not used tag and
  *  its reason. Each definition has a dropdown to change the column's status. */
-function Row({ r, cols, onSaved }) {
+function Row({ r, cols, choices, onSaved }) {
   return (
-    <tr className={`kn-cols-row${ROW_CLASS[r.status] || ""}`}>
+    <tr className={`kn-cols-row${ROW_CLASS[r.defStatus || r.status] || ""}${r.noType ? " is-notype" : ""}`}>
       <td><code className="kn-cols-name">{r.column}</code></td>
-      <td><DataType r={r} /></td>
-      <td className="kn-cols-def" colSpan={r.values.length ? 1 : cols - 2}><Definition row={r} onSaved={onSaved} /></td>
-      {r.values.length > 0 && <td><Values list={r.values} /></td>}
+      <td><DataType r={r} choices={choices} onSaved={onSaved} /></td>
+      <td className="kn-cols-def"><Definition row={r} onSaved={onSaved} /></td>
+      {cols > 3 && <td>{r.values.length > 0 && <Values list={r.values} />}</td>}
     </tr>
   );
 }
@@ -216,13 +395,15 @@ function Row({ r, cols, onSaved }) {
  * showing: clicking "Incomplete" or the definition opens the choices. `onSaved` runs after a change is written to the table file.
  */
 export function Definition({ row, onSaved, menuOnly = false }) {
-  const current = row.status === "todo" ? "defined" : row.status;
+  const def = row.defStatus || row.status; // what the definition says, even when a missing type makes the column incomplete
+  const current = def === "todo" ? "defined" : def;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [menu, setMenu] = useState(null); // where the open menu goes, { left, top }, or null
-  const menuRef = useRef(null);
+  const menuRef = useRef(null); // the cell
+  const popRef = useRef(null); // the menu, which sits on the app's root
   // No dropdown showing for an incomplete column, a defined one in a confirmed table, or anywhere with menuOnly:
   // a click opens the choices
   const quiet = menuOnly || current === "undefined" || (current === "defined" && row.confirmed);
@@ -234,7 +415,9 @@ export function Definition({ row, onSaved, menuOnly = false }) {
   // The menu closes on a click anywhere else, or Escape
   useEffect(() => {
     if (!menu) return undefined;
-    const away = (e) => { if (!menuRef.current?.contains(e.target)) setMenu(null); };
+    const away = (e) => {
+      if (!menuRef.current?.contains(e.target) && !popRef.current?.contains(e.target)) setMenu(null);
+    };
     const esc = (e) => { if (e.key === "Escape") setMenu(null); };
     const close = () => setMenu(null); // it's placed on the window, so it would drift on scroll
     document.addEventListener("mousedown", away);
@@ -286,21 +469,27 @@ export function Definition({ row, onSaved, menuOnly = false }) {
       <div className="kn-def" ref={menuRef}>
         <button type="button" className="kn-def-text kn-def-quiet" aria-haspopup="menu" aria-expanded={!!menu}
           title={current === "undefined" ? "Define this column, or mark it not used" : "Change this column"} disabled={busy} onClick={(e) => {
-            // Placed on the window, under the click, so the table's scroll area doesn't cut it off; above it near the bottom
-            const r = e.currentTarget.getBoundingClientRect();
-            const top = e.clientY + 6;
-            setMenu(menu ? null : { left: Math.min(e.clientX, window.innerWidth - 190), ...(top + 130 > window.innerHeight ? { bottom: window.innerHeight - r.top + 4 } : { top }) });
+            // Placed on the window, with a corner at the click, so the table's scroll area doesn't cut it off; it grows
+            // out of that point, and opens upwards near the bottom of the window
+            if (menu) { setMenu(null); return; }
+            const x = e.clientX, y = e.clientY;
+            const left = Math.max(4, Math.min(x, window.innerWidth - 190));
+            const up = y + 130 > window.innerHeight;
+            setMenu({ left, ...(up ? { bottom: window.innerHeight - y } : { top: y }), transformOrigin: `${x - left}px ${up ? "100%" : "0"}` });
           }}>
           {current === "undefined" ? <span className="kn-cols-pending">Incomplete</span>
             : current === "not_used" ? <NotUsed reason={row.definition} /> : row.definition}
           {error && <span className="error"> {error}</span>}
         </button>
-        {menu && (
-          <div className="kn-def-menu" role="menu" style={menu}>
+        {/* On the app's root (which holds the theme colours), not in the cell: inside a dialog or an animated panel, a
+            transform there would move a fixed menu */}
+        {menu && createPortal(
+          <div className="kn-def-menu" role="menu" style={menu} ref={popRef}>
             {choices.map(([id, name]) => (
               <button key={id} type="button" role="menuitem" onClick={() => pick(id)}>{name}</button>
             ))}
-          </div>
+          </div>,
+          menuRef.current?.closest(".rb") || document.body
         )}
       </div>
     );
@@ -346,7 +535,8 @@ export function UndoNotice({ change, onUndone, onClose }) {
   };
   return (
     <div className="kn-undo" role="status">
-      <span><code>{change.column}</code> is now {STATUS_COUNT[change.status]}.</span>
+      <span><code>{change.column}</code> {change.added ? <>was added to the table{change.status === "undefined" ? ", incomplete" : ""}</> : "type" in change
+        ? (change.type ? <>is now <code>{change.type}</code></> : "has no data type now") : <>is now {STATUS_COUNT[change.status]}</>}.</span>
       {error && <span className="kn-undo-err">{error}</span>}
       <button type="button" className="kn-undo-btn" onClick={undo} disabled={busy}>{busy ? "Undoing…" : "Undo"}</button>
       <button type="button" className="kn-undo-x" onClick={onClose} aria-label="Close">×</button>

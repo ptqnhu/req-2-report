@@ -57,7 +57,10 @@ const mapOf = (m) => (m && typeof m === "object" && !Array.isArray(m) ? Object.e
  * whole definition, or its meaning: when it has other fields). values are the
  * codes the column can hold ([{ value, meaning }], from its values: map), kept out of the definition. status is "defined",
  * "todo" (defined, with a TODO), "not_used" or "undefined" (in the schema, not in the file). typeFromText is true when
- * the table isn't in the schema file and the type was read from the definition.
+ * the table isn't in the schema file and the type was read from the definition. A type in the file's types: map comes
+ * before one read from the definition; typeEditable is true when the schema file doesn't give the column's type.
+ * A defined column (or one with a TODO) that has no data type at all is "undefined" too, with noType: true; defStatus
+ * is what its definition alone says ("defined", "todo", "not_used" or "undefined").
  */
 export async function loadColumnDictionary(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) {
   const rows = [];
@@ -74,20 +77,30 @@ export async function loadColumnDictionary(dir = KNOWLEDGE_DIR, schemaDir = SCHE
       const table = f.replace(/\.yaml$/, "");
       const file = `tables/${db}/${f}`;
       const types = schema.get(table.toLowerCase()) || new Map();
+      // Types written in the file's types:, for a table the schema file doesn't list
+      const fileTypes = new Map(mapOf(doc.types).map(([c, t]) => [c.toLowerCase(), String(t ?? "").trim()]));
       const seen = new Set();
       const add = (column, def, status) => {
         seen.add(column.toLowerCase());
         const definition = definitionOf(def);
         const known = types.get(column.toLowerCase())?.type;
-        const guess = !known && definition.match(TYPE_IN_TEXT)?.[0];
+        const set = !known && fileTypes.get(column.toLowerCase());
+        const guess = !known && !set && definition.match(TYPE_IN_TEXT)?.[0];
         const meaning = def && typeof def === "object" ? String(def.meaning ?? "").trim() : definition;
-        rows.push({ database: db, table, file, version, confirmed, column, type: known || guess || "", typeFromText: !!guess, definition, meaning, values: valuesOf(def), status });
+        const type = known || set || guess || "";
+        // A used column with no data type is incomplete too; defStatus keeps what its definition says
+        const noType = !type && status !== "not_used";
+        rows.push({ database: db, table, file, version, confirmed, column, type, typeFromText: !!guess,
+          typeEditable: !known, definition, meaning, values: valuesOf(def), status: noType ? "undefined" : status,
+          defStatus: status, noType });
       };
       for (const [c, d] of mapOf(doc.columns)) add(c, d, /\bTODO\b/.test(definitionOf(d)) ? "todo" : "defined");
       for (const [c, d] of mapOf(doc.not_used)) add(c, d, "not_used");
+      // incomplete: names columns the schema file doesn't list, so they still show until they're defined
+      for (const [c] of mapOf(doc.incomplete)) if (!seen.has(c.toLowerCase())) add(c, "", "undefined");
       for (const { name, type } of types.values()) {
         if (!seen.has(name.toLowerCase())) {
-          rows.push({ database: db, table, file, version, confirmed, column: name, type, typeFromText: false, definition: "", meaning: "", values: [], status: "undefined" });
+          rows.push({ database: db, table, file, version, confirmed, column: name, type, typeFromText: false, definition: "", meaning: "", values: [], status: "undefined", defStatus: "undefined", noType: !type });
         }
       }
     }

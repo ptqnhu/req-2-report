@@ -4296,7 +4296,18 @@ html {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / .14)
+  box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+  animation: kn-def-menu-grow .16s cubic-bezier(.2, .9, .3, 1.15)
+}
+
+/* Grows out of the point that was clicked (its transform-origin is set where it opens) */
+@keyframes kn-def-menu-grow {
+  from { opacity: 0; transform: scale(.6) }
+  to { opacity: 1; transform: scale(1) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-def-menu { animation: none }
 }
 
 .kn-def-menu button {
@@ -4643,7 +4654,9 @@ html {
 }
 
 .kn-answer:hover {
-  color: var(--ink)
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere
 }
 
 .kn-fields {
@@ -4879,6 +4892,7 @@ html {
   font-weight: 500
 }
 
+/* A long word (a code or a column name) breaks rather than running into the Values column */
 .kn-answer-input {
   padding: 7px 10px;
   font-size: 13px
@@ -4928,6 +4942,10 @@ html {
   border-radius: 8px;
   background: var(--field);
   color: var(--ink);
+  flex: 1;
+  min-width: 0;
+  max-width: calc(100% + 8px);
+  overflow-wrap: anywhere;
   font: inherit;
   font-size: 13.5px;
   resize: vertical
@@ -5010,6 +5028,31 @@ html {
   padding: 0 10px;
   white-space: pre-wrap;
   overflow-wrap: anywhere
+/* Adding a column: a quiet button on the table's band, and a row for its name, type and definition */
+.kn-cols-add {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink3);
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer
+}
+.kn-cols-add:hover,
+.kn-cols-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent) }
+.kn-cols-addrow td { background: var(--accent-soft) }
+.kn-add-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(120px, 160px) 3fr;
+  gap: 8px;
+  align-items: start
+}
+.kn-add-form .inp { font-size: 13px; font-family: var(--mono, monospace) }
+.kn-add-form .ta { font-size: 13px; padding: 6px 10px; border-radius: 8px; resize: vertical }
+.kn-add-form .kn-def-actions { grid-column: 1 / -1 }
+@media (max-width: 760px) { .kn-add-form { grid-template-columns: 1fr } }
+
 }
 
 .kn-diff-line > span {
@@ -5730,9 +5773,8 @@ html {
   background: var(--k, var(--ink3))
 }
 
-.cv-needs { --k: var(--warn) }
-.cv-confirmed { --k: var(--mint) }
-.cv-out { --k: var(--line) }
+.cv-incomplete { --k: var(--warn) }
+.cv-complete { --k: var(--mint) }
 
 .cv-bar,
 .cv-colbar {
@@ -5794,7 +5836,6 @@ html {
 
 .cv-tile:hover { border-color: var(--hover-line); border-left-color: var(--k) }
 .cv-tile.on { border-color: var(--ink); border-left-color: var(--k); box-shadow: 0 0 0 1px var(--ink) }
-.cv-tile.cv-out { background: none; color: var(--ink3) }
 .cv-why { color: var(--ink3) }
 
 .cv-tile-name {
@@ -5867,7 +5908,7 @@ html {
 
 button.cv-chip { cursor: pointer }
 button.cv-chip:hover { border-color: var(--hover-line) }
-.cv-chip-needs { border-color: color-mix(in srgb, var(--warn) 45%, transparent) }
+.cv-chip-incomplete { border-color: color-mix(in srgb, var(--warn) 45%, transparent) }
 
 .cv-reports ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none }
 .cv-reports-note { margin: 0 0 8px; font-size: var(--fs-small) }
@@ -5910,7 +5951,6 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 .cv-list-row { cursor: pointer; box-shadow: inset 4px 0 0 var(--k) }
 .cv-list-row:hover { background: var(--field) }
 .cv-list-row.on { background: var(--field) }
-.cv-list-row.cv-out { color: var(--ink3) }
 .cv-list-name {
   padding: 0;
   border: 0;
@@ -6100,3 +6140,42 @@ html[data-theme="space"] .slicer-rename { background: var(--raised) }
 
 .theme-switch:hover { color: var(--ink); border-color: var(--hover-line) }
 .side-nav.mini .theme-switch { justify-content: center; padding: 8px 0 }
+
+/* A data type set in the table file, for a table the schema file doesn't list: plain until clicked */
+.kn-type-edit { display: inline-flex; flex-direction: column; gap: 2px; max-width: 100% }
+.kn-type-quiet {
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer
+}
+.kn-type-quiet:hover .kn-type { border-color: var(--accent) }
+.kn-type-add { color: var(--ink3); font-size: 12px }
+.kn-type-quiet:hover .kn-type-add { color: var(--accent) }
+.kn-type-err { font-size: 11px }
+
+.kn-type-menu { min-width: 200px; gap: 4px }
+.kn-type-find {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink)
+}
+.kn-type-list { display: grid; max-height: 240px; overflow-y: auto }
+.kn-type-menu .kn-type-list button { display: flex; align-items: baseline; gap: 8px; padding: 4px 10px }
+.kn-type-menu code { font-size: 12px; background: none }
+.kn-type-menu button.on { background: var(--accent-soft); font-weight: 600 }
+.kn-type-note { color: var(--ink3); font-size: 11px }
+.kn-type-menu .kn-type-clear { color: var(--ink2); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px }
+.kn-type-menu .kn-type-own { color: var(--accent); border-top: 1px solid var(--line); border-radius: 0 }
+.kn-type-menu .kn-type-use { display: flex; align-items: baseline; gap: 6px; padding: 4px 10px; background: var(--accent-soft) }
+.kn-type-hint { color: var(--ink3); font-size: 11px; padding: 0 4px }
+
+/* A defined column with no data type: incomplete until it has one, so its Add type stands out */
+.kn-cols-row.is-notype .kn-type-add,
+.kn-cols-row.is-notype .kn-cols-none { color: var(--warn); font-weight: 500 }

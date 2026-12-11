@@ -32,45 +32,49 @@ test("coverage: every table's decision, and whether each report's tables are rea
   const c = await loadCoverage(dir, schemas);
   const apm = c.databases.find((d) => d.name === "APM");
   const state = Object.fromEntries(apm.tables.map((t) => [t.name, [t.state, t.detail]]));
-  assert.deepEqual(state, { lot: ["needs", "missing"], loan: ["confirmed", "confirmed"], audit: ["out", "out"] });
+  assert.deepEqual(state, { lot: ["incomplete", "missing"], loan: ["complete", "complete"] }); // audit is out of scope
   const loan = apm.tables.find((t) => t.name === "loan");
   assert.deepEqual(loan.columns, { defined: 1, todo: 0, not_used: 1, undefined: 0 });
   assert.deepEqual(loan.usedBy, ["golden/a.yaml", "golden/b.yaml"]);
-  assert.equal(apm.tables.find((t) => t.name === "audit").why, "system table");
   assert.deepEqual(c.reports.map((r) => [r.name, r.readiness, r.verified]), [["a", "ready", true], ["b", "gaps", false]]);
-  assert.equal(c.totals.needsUsed, 1);
+  assert.equal(c.totals.incompleteUsed, 1);
+  assert.equal(c.totals.tables, 2);
   assert.equal(c.totals.ready, 1);
 });
 
-test("coverage: a confirmed table with a column not defined yet, or a TODO, isn't complete", async () => {
+test("coverage: complete when its table file is confirmed, whatever its columns say", async () => {
   const dir = await mkdtemp(join(tmpdir(), "coverage-"));
   const schemas = join(dir, "schemas");
   await mkdir(join(dir, "tables", "APM"), { recursive: true });
   await mkdir(schemas);
-  await writeFile(join(schemas, "APM.txt"), "dbo.loan (table): loan_no int, rate money\ndbo.lot (table): lot_no int\n", "utf8");
+  await writeFile(join(schemas, "APM.txt"), "dbo.loan (table): loan_no int, rate money\ndbo.lot (table): lot_no int\ndbo.lid (table): lid_no int\ndbo.lap (table): lap_no int\n", "utf8");
+  await writeFile(join(dir, "tables", "APM", "lid.yaml"), "columns:\n  lid_no: the lid. TODO which one\n", "utf8");
+  await writeFile(join(dir, "tables", "APM", "lap.yaml"), "row_means: TODO what a row is\ncolumns:\n  lap_no: the lap\n", "utf8");
   await writeFile(join(dir, "tables", "APM", "loan.yaml"), "columns:\n  loan_no: the loan\nconfirmed: true\n", "utf8");
-  await writeFile(join(dir, "tables", "APM", "lot.yaml"), "columns:\n  lot_no: the lot. TODO which one\nconfirmed: true\n", "utf8");
+  await writeFile(join(dir, "tables", "APM", "lot.yaml"), "# TODO a comment, ignored\ncolumns:\n  lot_no: the lot\n", "utf8");
 
   const c = await loadCoverage(dir, schemas);
   const state = Object.fromEntries(c.databases[0].tables.map((t) => [t.name, [t.state, t.detail]]));
-  assert.deepEqual(state.loan, ["needs", "columns"]);
-  assert.equal(state.lot[0], "needs");
-  assert.equal(c.totals.confirmed, 0);
+  assert.deepEqual(state.loan, ["complete", "complete"]); // confirmed, though rate isn't defined
+  assert.deepEqual(state.lot, ["incomplete", "unconfirmed"]); // everything defined, but not confirmed
+  assert.deepEqual(state.lid, ["incomplete", "todo"]); // a TODO in a column
+  assert.deepEqual(state.lap, ["incomplete", "todo"]); // a TODO outside the columns
+  assert.equal(c.totals.complete, 1);
 });
 
-test("coverage: counts the complete columns of the tables in use", async () => {
+test("coverage: counts the complete columns, leaving out-of-scope tables out", async () => {
   const dir = await mkdtemp(join(tmpdir(), "coverage-"));
   const schemas = join(dir, "schemas");
   await mkdir(join(dir, "tables", "APM"), { recursive: true });
   await mkdir(schemas);
   await writeFile(join(schemas, "APM.txt"),
     "dbo.loan (table): loan_no int, old_cd char, rate money\ndbo.lot (table): lot_no int\ndbo.audit (table): id int\n", "utf8");
-  // Confirmed with one column left: loan_no and old_cd are complete, rate isn't
+  // One column left: loan_no and old_cd are complete, rate isn't
   await writeFile(join(dir, "tables", "APM", "loan.yaml"), "columns:\n  loan_no: the loan\nnot_used:\n  old_cd: x\nconfirmed: true\n", "utf8");
-  // Defined but not confirmed: not complete
+  // Defined but not confirmed: its column still counts
   await writeFile(join(dir, "tables", "APM", "lot.yaml"), "columns:\n  lot_no: the lot\n", "utf8");
   await writeFile(join(dir, "tables", "out-of-scope.yaml"), "APM:\n  audit: system table\n", "utf8");
 
   const { totals } = await loadCoverage(dir, schemas);
-  assert.deepEqual([totals.columnsComplete, totals.columns], [2, 4]);
+  assert.deepEqual([totals.columnsComplete, totals.columns], [3, 4]);
 });

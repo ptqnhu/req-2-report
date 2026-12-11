@@ -30,10 +30,10 @@ test("column dictionary: types from the schema file, definitions from the table 
   assert.deepEqual(rows.map(pick), [
     ["APM", "loan", "loan_no", "int", false, "primary key", "defined"],
     ["APM", "loan", "dealer_no", "int", false, "TODO which dealer", "todo"],
-    ["APM", "loan", "flag_cd", "", false, "a flag", "defined"],
+    ["APM", "loan", "flag_cd", "", false, "a flag", "undefined"], // no data type
     ["APM", "loan", "old_cd", "char", false, "don't use it", "not_used"],
     ["NLS", "pay", "amt", "numeric(16,2)", true, "the amount, numeric(16,2)", "defined"],
-    ["NLS", "pay", "due", "", false, "the date it's due", "defined"],
+    ["NLS", "pay", "due", "", false, "the date it's due", "undefined"],
   ]);
   assert.equal(rows[0].file, "tables/APM/loan.yaml");
   assert.deepEqual(rows[2].values, [{ value: "Y", meaning: "yes" }]);

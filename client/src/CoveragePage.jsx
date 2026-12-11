@@ -3,22 +3,21 @@ import { api } from "./api.js";
 import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
-import KnowledgeColumns, { COLUMN_STATUS, DataType, Definition, UndoNotice, Values } from "./KnowledgeColumns.jsx";
+import KnowledgeColumns, { AddColumn, COLUMN_STATUS, DataType, Definition, UndoNotice, Values } from "./KnowledgeColumns.jsx";
 
 /** A table's state, worst first: [id, name, help]. */
 const STATES = [
-  ["needs", "Incomplete", "No table file yet, open questions, columns still to define, or not confirmed yet"],
-  ["confirmed", "Confirmed", "Checked by someone who knows, and every column is defined or not used, with no TODO"],
-  ["out", "Not used", "Reports don't need it (tables/out-of-scope.yaml)"],
+  ["incomplete", "Incomplete", "No table file yet, columns still to define, or a TODO"],
+  ["complete", "Complete", "Every column is defined or not used, with no TODO"],
 ];
 const STATE_NAME = Object.fromEntries(STATES.map(([id, name]) => [id, name]));
 /** Why a table is incomplete, from its detail. */
-const NEEDS_WHY = { missing: "no table file yet", open: "has open questions", seen: "not confirmed yet", columns: "columns still to define" };
+const NEEDS_WHY = { missing: "no table file yet", columns: "columns still to define", todo: "has a TODO", unconfirmed: "not confirmed yet" };
 const stateText = (t) => `${STATE_NAME[t.state]}${NEEDS_WHY[t.detail] ? `: ${NEEDS_WHY[t.detail]}` : ""}`;
 const COLUMN_STATES = COLUMN_STATUS.map(([id, , count]) => [id, count]);
 const READINESS = {
-  ready: ["Ready", "Every table it reads is confirmed"],
-  gaps: ["Incomplete", "It reads a table that's incomplete or isn't used"],
+  ready: ["Ready", "Every table it reads is complete"],
+  gaps: ["Incomplete", "It reads a table that's incomplete"],
 };
 
 const LAYOUT_KEY = "coverage.layout";
@@ -27,10 +26,9 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const tableKey = (db, name) => `${db}.${name}`;
 
 /**
- * How complete the knowledge base is (#/coverage). Each table is confirmed, incomplete, or not used (a line in
- * tables/out-of-scope.yaml); complete means none is incomplete and every report we test against reads only confirmed
- * tables. Tables shows every
- * table we know of, from the schema files, the table files and the reports' SQL, as cards or as a list; Columns shows
+ * How complete the knowledge base is (#/coverage). Each table is complete or incomplete (tables in
+ * tables/out-of-scope.yaml are left out); the knowledge base is complete when no table is incomplete and every report
+ * we test against reads only complete tables. Tables shows every table we know of, from the schema files, the table files and the reports' SQL, as cards or as a list; Columns shows
  * every described column, filtered by database, table and status; Reports shows each golden query and SSRS sample with
  * the state of the tables it reads.
  */
@@ -61,7 +59,6 @@ export default function CoveragePage() {
 
   const reportName = useMemo(() => Object.fromEntries((data?.reports || []).map((r) => [r.id, r.name])), [data]);
   const t = data?.totals;
-  const inScope = t ? t.tables - t.out : 0;
   // Every described column (knowledge/tables), read when a table is first opened
   const open = (db, name, toggle) => {
     const key = tableKey(db, name);
@@ -97,29 +94,29 @@ export default function CoveragePage() {
             <>
               <div className="panel cv-summary">
                 <div className="kn-tiles">
-                  <div className="kn-tile cv-lead" title="Golden queries and SSRS samples whose tables are all confirmed">
+                  <div className="kn-tile cv-lead" title="Golden queries and SSRS samples whose tables are all complete">
                     <span className="kn-tile-num">{t.ready}<span className="cv-of">/ {t.reports}</span></span>
                     <span className="kn-tile-label">reports ready</span>
                   </div>
-                  <button type="button" className={`kn-tile kn-tile-btn${show === "needs" ? " on" : ""}`}
-                    onClick={() => { setView("tables"); setShow(show === "needs" ? "all" : "needs"); }}
-                    title={STATES[0][2]} aria-pressed={show === "needs"}>
-                    <span className="kn-tile-num"><i className="cv-swatch cv-needs" />{t.needs}</span>
+                  <button type="button" className={`kn-tile kn-tile-btn${show === "incomplete" ? " on" : ""}`}
+                    onClick={() => { setView("tables"); setShow(show === "incomplete" ? "all" : "incomplete"); }}
+                    title={STATES[0][2]} aria-pressed={show === "incomplete"}>
+                    <span className="kn-tile-num"><i className="cv-swatch cv-incomplete" />{t.incomplete}</span>
                     <span className="kn-tile-label">
-                      tables incomplete{t.needsUsed ? `, ${t.needsUsed} read by reports` : ""}
+                      tables incomplete{t.incompleteUsed ? `, ${t.incompleteUsed} read by reports` : ""}
                     </span>
                   </button>
-                  <div className="kn-tile" title="Columns of the tables in use that are not used, or defined with no TODO in a confirmed table">
+                  <div className="kn-tile" title="Columns that are defined with no TODO, or not used">
                     <span className="kn-tile-num">
                       {t.columnsComplete.toLocaleString()}<span className="cv-of">/ {t.columns.toLocaleString()}</span>
                     </span>
                     <span className="kn-tile-label">columns complete</span>
                   </div>
-                  <div className="kn-tile" title="Confirmed tables, out of every table that's used">
+                  <div className="kn-tile" title="Complete tables, out of every table">
                     <span className="kn-tile-num">
-                      <i className="cv-swatch cv-confirmed" />{inScope ? Math.round((t.confirmed / inScope) * 100) : 0}%
+                      <i className="cv-swatch cv-complete" />{t.tables ? Math.round((t.complete / t.tables) * 100) : 0}%
                     </span>
-                    <span className="kn-tile-label">{t.confirmed} of {plural(inScope, "table")} confirmed</span>
+                    <span className="kn-tile-label">{t.complete} of {plural(t.tables, "table")} complete</span>
                   </div>
                 </div>
                 <StateBar counts={t} total={t.tables} />
@@ -170,7 +167,7 @@ export default function CoveragePage() {
 function StateBar({ counts, total }) {
   return (
     <span className="cv-bar" aria-hidden="true">
-      {["confirmed", "needs", "out"].map((id) => (
+      {["complete", "incomplete"].map((id) => (
         counts[id] > 0 && <span key={id} className={`cv-${id}`} style={{ width: `${(counts[id] / total) * 100}%` }} />
       ))}
     </span>
@@ -199,7 +196,7 @@ function TableMap({ db, show, layout, selected, columns, onSelect, onSaved }) {
       <header className="cv-db-head">
         <h2><Icon name="database" size={18} />{db.name}</h2>
         <StateBar counts={counts} total={db.tables.length} />
-        <span className="cv-db-count">{counts.confirmed}/{db.tables.length} confirmed</span>
+        <span className="cv-db-count">{counts.complete}/{db.tables.length} complete</span>
       </header>
       {layout === "list" ? <TableList db={db.name} tables={tables} open={open} columns={columns} onSelect={onSelect} onSaved={onSaved} /> : <>
       <ul className="cv-grid">
@@ -290,14 +287,22 @@ function ColumnBar({ columns, total }) {
 function TableMeta({ db, table: t, columns, onSaved }) {
   const [showUndefined, setShowUndefined] = useState(false);
   const [showUnused, setShowUnused] = useState(false);
+  const [adding, setAdding] = useState(false);
   const byName = (a, b) => a.column.localeCompare(b.column, undefined, { sensitivity: "base" });
   const mine = Array.isArray(columns) ? columns.filter((r) => r.database === db && r.table === t.name) : [];
-  const isUsed = (r) => r.status === "defined" || r.status === "todo";
+  const isUsed = (r) => (r.defStatus || r.status) === "defined" || (r.defStatus || r.status) === "todo"; // defined, even without a type
   const used = mine.filter(isUsed).sort(byName);
-  const undefinedCols = mine.filter((r) => r.status === "undefined").sort(byName);
+  const undefinedCols = mine.filter((r) => !isUsed(r) && r.status === "undefined").sort(byName);
   const unused = mine.filter((r) => r.status === "not_used").sort(byName);
   const rows = [...used, ...(showUndefined ? undefinedCols : []), ...(showUnused ? unused : [])].sort(byName);
   const hasValues = used.some((r) => r.values.length > 0);
+  // A column can be added once the table has a file the page has read (any of its rows carries the file and version)
+  const canAdd = !!t.itemId && mine.length > 0;
+  const added = (c) => {
+    setAdding(false);
+    if (c?.status === "undefined") setShowUndefined(true); // a column added without a definition is incomplete
+    onSaved?.(c);
+  };
   return (
     <div className="cv-detail">
       <div className="cv-detail-head">
@@ -305,7 +310,7 @@ function TableMeta({ db, table: t, columns, onSaved }) {
         <span className="cv-detail-actions">
           {undefinedCols.length > 0 && (
             <button type="button" className="btn btn-sm" aria-pressed={showUndefined} onClick={() => setShowUndefined(!showUndefined)}
-              title="In the schema, but the table file doesn't define them yet">
+              title="Not defined in the table file yet">
               {showUndefined ? "Hide" : "Show"} {plural(undefinedCols.length, "incomplete column")}
             </button>
           )}
@@ -314,6 +319,10 @@ function TableMeta({ db, table: t, columns, onSaved }) {
               title="Listed under not_used: in the table file">
               {showUnused ? "Hide" : "Show"} {plural(unused.length, "not-used column")}
             </button>
+          )}
+          {canAdd && (
+            <button type="button" className="btn btn-sm" aria-expanded={adding} onClick={() => setAdding(!adding)}
+              title={`Add a column to ${t.name}`}>+ Add column</button>
           )}
           {t.itemId && (
             <a className="btn btn-sm" href={`#/knowledge/${encodeURIComponent(t.itemId)}`}>
@@ -324,23 +333,28 @@ function TableMeta({ db, table: t, columns, onSaved }) {
       </div>
       {!columns && <p className="muted">Loading the columns…</p>}
       {columns?.error && <p className="error">{columns.error}</p>}
-      {Array.isArray(columns) && !rows.length && <p className="muted">No columns are defined for this table yet.</p>}
-      {rows.length > 0 && (
+      {Array.isArray(columns) && !rows.length && !adding && <p className="muted">No columns are defined for this table yet.</p>}
+      {(rows.length > 0 || adding) && (
         <div className="kn-cols-scroll">
           <table className="kn-cols-table cv-meta">
             <colgroup><col className="kn-cw-col" /><col className="kn-cw-type" /><col />{hasValues && <col className="kn-cw-vals" />}</colgroup>
             <thead><tr><th>Column</th><th>Data type</th><th>Definition</th>{hasValues && <th>Values</th>}</tr></thead>
             <tbody>
+              {adding && (
+                <AddColumn table={mine[0]} cols={hasValues ? 4 : 3} taken={mine.map((r) => r.column)}
+                  choices={[...new Set(columns.filter((r) => r.database === db && r.type && !r.typeFromText).map((r) => r.type.toLowerCase()))].slice(0, 12)}
+                  onCancel={() => setAdding(false)} onSaved={added} />
+              )}
               {rows.map((r) => (!isUsed(r) ? (
                 <tr key={r.column} className={`kn-cols-row ${r.status === "undefined" ? "is-undefined" : "is-unused"}`}>
                   <td><code className="kn-cols-name">{r.column}</code></td>
-                  <td><DataType r={r} /></td>
+                  <td><DataType r={r} onSaved={onSaved} /></td>
                   <td colSpan={hasValues ? 2 : 1}><Definition row={r} onSaved={onSaved} menuOnly /></td>
                 </tr>
               ) : (
-                <tr key={r.column} className={`kn-cols-row${r.status === "todo" ? " is-todo" : ""}`}>
+                <tr key={r.column} className={`kn-cols-row${r.defStatus === "todo" ? " is-todo" : ""}${r.noType ? " is-notype" : ""}`}>
                   <td><code className="kn-cols-name">{r.column}</code></td>
-                  <td><DataType r={r} /></td>
+                  <td><DataType r={r} onSaved={onSaved} /></td>
                   <td className="kn-cols-def" colSpan={hasValues && !r.values.length ? 2 : 1}><Definition row={r} onSaved={onSaved} menuOnly /></td>
                   {r.values.length > 0 && <td><Values list={r.values} /></td>}
                 </tr>
@@ -363,7 +377,7 @@ function Reports({ reports, onTable }) {
   return (
     <div className="panel cv-reports">
       <p className="muted cv-reports-note">
-        A report is ready when every table its SQL reads is confirmed. This checks the knowledge, not the AI's answer.
+        A report is ready when every table its SQL reads is complete. This checks the knowledge, not the AI's answer.
       </p>
       <ul>
         {list.map((r) => (

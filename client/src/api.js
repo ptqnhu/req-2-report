@@ -59,7 +59,16 @@ export const api = {
    */
   setColumnStatus: (row, status, definition = "") => request("/knowledge/column",
     { method: "PUT", body: { file: row.file, column: row.column, status, definition, version: row.version } }),
-  /** Takes back a column change: `change` is what setColumnStatus returned. { file, changed }. */
+  /** Sets the data type of a column whose table isn't in the schema file (blank takes it out): { file, column, type, changed, undo }. */
+  setColumnType: (row, type) => request("/knowledge/column/type",
+    { method: "PUT", body: { file: row.file, column: row.column, type, version: row.version } }),
+  /**
+   * Adds a column the table doesn't have yet to its table file (`table` is any row of that table): defined when
+   * `definition` is given, else incomplete, with `type` when given. { file, column, status, type, added, undo }.
+   */
+  addColumn: (table, column, definition = "", type = "") => request("/knowledge/column",
+    { method: "POST", body: { file: table.file, column, definition, type, version: table.version } }),
+  /** Takes back a column change: `change` is what setColumnStatus, setColumnType or addColumn returned. { file, changed }. */
   undoColumnChange: (change) => request("/knowledge/column/undo",
     { method: "POST", body: { file: change.file, backup: change.undo.backup, version: change.undo.version } }),
   /** One knowledge item with everything about it: { ...item, format, text, version, value, related }. */

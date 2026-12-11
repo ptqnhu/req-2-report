@@ -3,7 +3,7 @@ import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString } from "../lib/validate.js";
 import { settings } from "../lib/config.js";
 import { loadKnowledgeTracker } from "../services/knowledgeTracker.js";
-import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, undoColumnChange } from "../services/knowledgeEditor.js";
+import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, setColumnType, addColumn, undoColumnChange } from "../services/knowledgeEditor.js";
 import { loadColumnDictionary } from "../services/columnDictionary.js";
 
 const router = Router();
@@ -31,6 +31,32 @@ router.put("/knowledge/column", asyncHandler(async (req, res) => {
   const definition = requireString(req.body?.definition ?? "", "definition", { max: 20_000 });
   const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
   res.json(await setColumnStatus(file, column, status, definition, version));
+}));
+
+/**
+ * PUT /api/knowledge/column/type { file, column, type, version } -> { file, column, type, changed, undo }: sets the data
+ * type of a column whose table isn't in the schema file, under the table file's types: (blank takes it out).
+ */
+router.put("/knowledge/column/type", asyncHandler(async (req, res) => {
+  const file = requireString(req.body?.file, "file", { max: 500, allowEmpty: false });
+  const column = requireString(req.body?.column, "column", { max: 200, allowEmpty: false });
+  const type = requireString(req.body?.type ?? "", "type", { max: 60 });
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await setColumnType(file, column, type, version));
+}));
+
+/**
+ * POST /api/knowledge/column { file, column, definition?, type?, version } -> { file, column, status, type, added, undo }:
+ * adds a column the table doesn't have yet: defined when `definition` is given, else incomplete. 422 when the table
+ * already has it; 409 when the file changed since `version`.
+ */
+router.post("/knowledge/column", asyncHandler(async (req, res) => {
+  const file = requireString(req.body?.file, "file", { max: 500, allowEmpty: false });
+  const column = requireString(req.body?.column, "column", { max: 128, allowEmpty: false });
+  const definition = requireString(req.body?.definition ?? "", "definition", { max: 20_000 });
+  const type = requireString(req.body?.type ?? "", "type", { max: 60 });
+  const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
+  res.json(await addColumn(file, column, definition, type, version));
 }));
 
 /**
