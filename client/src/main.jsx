@@ -12,7 +12,7 @@ import { applyTheme, loadTheme } from "./theme.js";
 applyTheme(loadTheme());
 
 /**
- * Pages outside the builder: "#/templates" the template designer, "#/knowledge" the knowledge tracker
+ * Pages outside the builder: "#/templates" the template designer, "#/knowledge" the business terms
  * ("#/knowledge/<id>" opens one item) and "#/coverage" how complete the knowledge base is. Anything else is the SSRS
  * report builder.
  */
@@ -20,7 +20,7 @@ const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge", "#/cover
 const pageOf = (hash) => PAGES[hash] || PAGES[hash.split("/").slice(0, 2).join("/")] || null;
 const TITLES = {
   templates: "Templates · LoanMart Insights",
-  knowledge: "Knowledge Quest · LoanMart Insights",
+  knowledge: "Business Terms · LoanMart Insights",
   coverage: "Coverage · LoanMart Insights",
 };
 

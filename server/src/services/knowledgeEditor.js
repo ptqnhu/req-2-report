@@ -246,7 +246,7 @@ function findColumn(body, doc, column) {
     const i = map?.items?.findIndex((p) => text(p.key?.value).toLowerCase() === column.toLowerCase()) ?? -1;
     if (i < 0) continue;
     const pair = map.items[i];
-    if (map.flow) throw new HttpError(422, `${section}: is written on one line in this file. Change it in the Knowledge quest instead.`);
+    if (map.flow) throw new HttpError(422, `${section}: is written on one line in this file. Change it in the app instead.`);
     const first = lineOf(pair.key.range[0]);
     // Up to its value's end, but never into the next column or section: a comment after its last value can stretch
     // the value's range onto the next key's line. Blank lines after it stay where they are.
@@ -274,7 +274,7 @@ export function withType(block, name, t) {
   const pair = one.contents?.items?.[0];
   const node = pair?.value;
   if (isMap(node)) {
-    if (node.flow) throw new HttpError(422, `${name} is written on one line in this file. Change it in the Knowledge quest instead.`);
+    if (node.flow) throw new HttpError(422, `${name} is written on one line in this file. Change it in the app instead.`);
     const at = node.items.findIndex((p) => text(p.key?.value) === "type");
     if (t && at >= 0) node.items[at].value = new Scalar(t);
     else if (t) node.items.splice(node.items.findIndex((p) => text(p.key?.value) === "meaning") + 1, 0, new Pair(new Scalar("type"), new Scalar(t)));
@@ -306,7 +306,7 @@ function placeUnder(out, target, block) {
   let at;
   let indent = 2;
   if (pair?.value?.items?.length) {
-    if (pair.value.flow) throw new HttpError(422, `${target}: is written on one line in this file. Change it in the Knowledge quest instead.`);
+    if (pair.value.flow) throw new HttpError(422, `${target}: is written on one line in this file. Change it in the app instead.`);
     const lastPair = pair.value.items[pair.value.items.length - 1];
     at = lineIn(Math.max(lastPair.key.range[1], lastPair.value?.range?.[1] ?? 0) - 1) + 1;
     const firstLine = out[lineIn(pair.value.items[0].key.range[0])];

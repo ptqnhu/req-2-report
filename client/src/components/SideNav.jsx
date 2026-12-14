@@ -11,7 +11,7 @@ const GROUPS = [
     ["templates", "#/templates", "Templates", "layers"],
   ]],
   ["Reference", [
-    ["knowledge", "#/knowledge", "Knowledge Quest", "book"],
+    ["knowledge", "#/knowledge", "Business Terms", "book"],
     ["coverage", "#/coverage", "Coverage", "target"],
   ]],
 ];

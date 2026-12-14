@@ -107,7 +107,7 @@ export default function CoveragePage() {
             <p className="stepno">Coverage</p>
             <h1>How complete the knowledge base is</h1>
             <p className="help">
-              To close the gaps, answer the open questions and confirm tables in the <a href="#/knowledge">Knowledge quest</a>.
+              To close the gaps, open a table below to answer its questions and confirm it, and define the <a href="#/knowledge">business terms</a>.
             </p>
           </div>
 
