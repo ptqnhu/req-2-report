@@ -47,24 +47,27 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
   const [saved, setSaved] = useState(0); // counts column changes, to read the files again
   const [change, setChange] = useState(null); // the last column change, for its Undo
   const [adding, setAdding] = useState(""); // the table ("db.table") with the add-a-column row open
+  const [files, setFiles] = useState([]); // every table file, so one with no columns still shows
 
   useEffect(() => {
     // A not-used column keeps its type and the reason it isn't used, but not its values
     const hide = (r) => (r.status === "not_used" ? { ...r, values: [] } : r);
     api.knowledgeColumns().then((d) => {
+      const all = d.tables || d.rows;
       setRows(d.rows.map(hide));
-      setTable((t) => (t === DEFAULT_TABLE && !d.rows.some((r) => `${r.database}.${r.table}` === t) ? "" : t));
-      setDatabase((db) => (db === DEFAULT_DB && !d.rows.some((r) => r.database === db) ? "" : db));
+      setFiles(d.tables || []);
+      setTable((t) => (t === DEFAULT_TABLE && !all.some((r) => `${r.database}.${r.table}` === t) ? "" : t));
+      setDatabase((db) => (db === DEFAULT_DB && !all.some((r) => r.database === db) ? "" : db));
     }).catch((e) => setError(e.message));
   }, [reload, saved]);
   const afterSave = (c) => { setSaved((n) => n + 1); if (c?.undo) setChange(c); onSaved?.(); };
   const afterUndo = () => { setSaved((n) => n + 1); onSaved?.(); };
 
-  const databases = useMemo(() => [...new Set((rows || []).map((r) => r.database))], [rows]);
+  const databases = useMemo(() => [...new Set([...files, ...(rows || [])].map((r) => r.database))].sort(), [rows, files]);
   const inDb = useMemo(() => (rows || []).filter((r) => !database || r.database === database), [rows, database]);
   // The table list only has the chosen database's tables
-  const tables = useMemo(() => [...new Set(inDb.map((r) => `${r.database}.${r.table}`))]
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })), [inDb]);
+  const tables = useMemo(() => [...new Set([...files.filter((f) => !database || f.database === database), ...inDb].map((r) => `${r.database}.${r.table}`))]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })), [inDb, files, database]);
   // The data types in the chosen database and table, without their sizes; columns without one come last
   const types = useMemo(() => [...new Set(inDb.filter((r) => !table || `${r.database}.${r.table}` === table).map((r) => baseType(r.type)))]
     .sort((a, b) => (a === NO_TYPE) - (b === NO_TYPE) || a.localeCompare(b)), [inDb, table]);
@@ -89,7 +92,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
 
   if (error) return <div className="panel"><p className="error">{error}</p></div>;
   if (!rows) return <div className="panel muted">Loading the columns…</div>;
-  if (!rows.length) return <div className="panel muted">No table files in <code>knowledge/tables/</code> yet.</div>;
+  if (!rows.length && !files.length) return <div className="panel muted">No table files in <code>knowledge/tables/</code> yet.</div>;
 
   const q = query.trim().toLowerCase();
   const scoped = inDb.filter((r) => (!table || `${r.database}.${r.table}` === table)
@@ -104,8 +107,17 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
   const byKey = new Map();
   for (const r of shown) {
     const key = `${r.database}.${r.table}`;
-    if (!byKey.has(key)) { byKey.set(key, { key, database: r.database, table: r.table, rows: [] }); groups.push(byKey.get(key)); }
+    if (!byKey.has(key)) { byKey.set(key, { key, database: r.database, table: r.table, info: r, rows: [] }); groups.push(byKey.get(key)); }
     byKey.get(key).rows.push(r);
+  }
+  // A table file with no columns yet shows as an empty table, so its first column can be added; not when filtering
+  // by data type, or by a status other than Used or All
+  if (!type && (status === "used" || !status)) {
+    for (const f of files) {
+      const key = `${f.database}.${f.table}`;
+      if (totals[key] || (database && f.database !== database) || (table && key !== table) || (q && !f.table.toLowerCase().includes(q))) continue;
+      groups.push({ key, database: f.database, table: f.table, info: f, rows: [] });
+    }
   }
   groups.sort((a, b) => a.key.localeCompare(b.key, undefined, { sensitivity: "base" }));
   const byName = (a, b) => a.column.localeCompare(b.column, undefined, { sensitivity: "base" });
@@ -142,7 +154,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
         </div>
       </div>
 
-      {shown.length === 0 ? <p className="muted kn-cols-empty">Nothing matches.</p> : (
+      {groups.length === 0 ? <p className="muted kn-cols-empty">Nothing matches.</p> : (
         <div className="kn-cols-scroll">
           <table className="kn-cols-table">
             <colgroup>
@@ -169,9 +181,12 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
                   </th>
                 </tr>
                 {adding === g.key && (
-                  <AddColumn table={g.rows[0]} cols={cols} choices={typesByDb[g.database]}
+                  <AddColumn table={g.info} cols={cols} choices={typesByDb[g.database]}
                     taken={(rows || []).filter((r) => `${r.database}.${r.table}` === g.key).map((r) => r.column)}
                     onCancel={() => setAdding("")} onSaved={(c) => { setAdding(""); afterSave(c); }} />
+                )}
+                {!g.rows.length && adding !== g.key && (
+                  <tr className="kn-cols-row"><td colSpan={cols} className="muted">No columns yet. Use + Add column to add the first one.</td></tr>
                 )}
                 {g.rows.map((r) => <Row key={`${r.file}#${r.column}`} r={r} cols={cols} choices={typesByDb[r.database]} onSaved={afterSave} />)}
               </tbody>
@@ -215,7 +230,8 @@ function TableHead({ g, total, adding, onAdd }) {
 
 /**
  * The row for adding a column to a table: its name, data type (optional) and definition (optional; without one the
- * column is incomplete). `taken` are the table's column names already, `choices` the database's usual types.
+ * column is incomplete). `taken` are the table's column names already, `choices` the database's usual types. A table
+ * with no file yet ({ database, table } only) has its file started when the column is saved.
  */
 export function AddColumn({ table, cols, choices = [], taken, onCancel, onSaved }) {
   const [name, setName] = useState("");
@@ -230,7 +246,11 @@ export function AddColumn({ table, cols, choices = [], taken, onCancel, onSaved 
     e.preventDefault();
     if (!n || bad || busy) return;
     setBusy(true); setError("");
-    try { onSaved(await api.addColumn(table, n, definition.trim(), type.trim())); }
+    try {
+      // A table with no file yet (shown on Coverage as missing) gets one first
+      const target = table.file ? table : { ...table, ...(await api.createTable(table.database, table.table)) };
+      onSaved(await api.addColumn(target, n, definition.trim(), type.trim()));
+    }
     catch (err) { setError(err.message); setBusy(false); }
   };
   const esc = (e) => { if (e.key === "Escape") onCancel(); };
@@ -269,7 +289,7 @@ const COMMON_TYPES = ["int", "bigint", "smallint", "tinyint", "bit", "decimal(18
 /**
  * A column's data type, from the schema file, or read from its definition (marked *) when the table isn't in one.
  * When the schema file doesn't give it and `onSaved` is passed, clicking it opens a menu that sets it in the table
- * file's types: (`choices` are offered first, then the usual types; the box at the top filters them or takes any type).
+ * file, as the column's type: (`choices` are offered first, then the usual types; the box at the top filters them or takes any type).
  */
 export function DataType({ r, choices = [], onSaved }) {
   const [busy, setBusy] = useState(false);

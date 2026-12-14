@@ -193,7 +193,7 @@ test("knowledge editor: unconfirm removes confirmed and confirmed_by and leaves 
   assert.deepEqual(await unconfirmItem(d.id, d3.version, dir), { id: d.id, changed: false });
 });
 
-test("knowledge editor: sets a column to not defined yet, not used or defined, changing only its lines", async () => {
+test("knowledge editor: sets a column to not defined yet, not used or defined, changing only its lines, with its type", async () => {
   const { setColumnStatus, versionOf } = await import("../src/services/knowledgeEditor.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
   const { tmpdir: td } = await import("node:os");
@@ -235,12 +235,17 @@ test("knowledge editor: sets a column to not defined yet, not used or defined, c
     "  one row per loan,",
     "  folded",
     "columns:",
-    "  dealer_no: \"the dealer: who sold it\"",
+    "  dealer_no:",
+    "    meaning: \"the dealer: who sold it\"",
+    "    type: int",
     "  flag_cd:",
     "    meaning: a better flag",
+    "    type: char",
     "    values: { Y: yes }",
     "not_used:",
-    "  loan_no: primary key",
+    "  loan_no:",
+    "    meaning: primary key",
+    "    type: int",
     "confirmed: true",
     "",
   ].join("\n"));
@@ -259,7 +264,7 @@ test("knowledge editor: sets a column to not defined yet, not used or defined, c
   assert.equal((await step("extra_cd", "undefined")).changed, false);
   await step("extra_cd", "not_used");
   assert.ok(!(await read(path, "utf8")).includes("incomplete:"));
-  assert.match(await read(path, "utf8"), /not_used:\n  loan_no: primary key\n  extra_cd: ""\n/);
+  assert.match(await read(path, "utf8"), /not_used:\n  loan_no:\n    meaning: primary key\n    type: int\n  extra_cd: ""\n/);
 });
 
 test("knowledge editor: a column change can be undone, but not after the file changed again", async () => {
@@ -283,7 +288,7 @@ test("knowledge editor: a column change can be undone, but not after the file ch
   await assert.rejects(undoColumnChange(file, "..__secret.bak", versionOf(start), dir), /isn't a copy/);
 });
 
-test("knowledge editor: sets, changes and takes out a column's data type under types:", async () => {
+test("knowledge editor: sets, changes and takes out a column's data type, as type: under the column", async () => {
   const { setColumnType, versionOf } = await import("../src/services/knowledgeEditor.js");
   const { loadColumnDictionary } = await import("../src/services/columnDictionary.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
@@ -292,22 +297,56 @@ test("knowledge editor: sets, changes and takes out a column's data type under t
   const dir = await mt(j(td(), "kn-type-"));
   await md(j(dir, "tables", "APM"), { recursive: true });
   const path = j(dir, "tables", "APM", "role_code.yaml");
-  const start = "# a comment\nname: APM.dbo.role_code\ncolumns:\n  role_no: primary key\n  name_txt: the role's name\n";
+  const start = [
+    "# a comment",
+    "name: APM.dbo.role_code",
+    "columns:",
+    "  role_no: primary key # the key",
+    "  flag_cd:",
+    "    meaning: a flag",
+    "    values:",
+    "      Y: \"yes\"",
+    "not_used:",
+    "  old_flg: \"\"",
+    "",
+  ].join("\n");
   await wf(path, start, "utf8");
   const file = "tables/APM/role_code.yaml";
   const step = async (column, type) => setColumnType(file, column, type, versionOf(await read(path, "utf8")), dir);
 
   const first = await step("role_no", "INT");
-  assert.equal(await read(path, "utf8"), `${start}types:\n  role_no: int\n`);
   assert.ok(first.undo.backup);
-  await step("name_txt", "varchar(50)");
+  await step("flag_cd", "char(1)");
+  await step("old_flg", "bit");
   await step("role_no", "smallint");
-  assert.equal(await read(path, "utf8"), `${start}types:\n  role_no: smallint\n  name_txt: varchar(50)\n`);
+  assert.equal(await read(path, "utf8"), [
+    "# a comment",
+    "name: APM.dbo.role_code",
+    "columns:",
+    "  role_no:",
+    "    meaning: primary key # the key",
+    "    type: smallint",
+    "  flag_cd:",
+    "    meaning: a flag",
+    "    type: char(1)",
+    "    values:",
+    "      Y: \"yes\"",
+    "not_used:",
+    "  old_flg:",
+    "    type: bit",
+    "",
+  ].join("\n"));
   const { rows } = await loadColumnDictionary(dir, j(dir, "no-schemas"));
-  assert.deepEqual(rows.map((r) => [r.column, r.type, r.typeEditable]), [["role_no", "smallint", true], ["name_txt", "varchar(50)", true]]);
+  assert.deepEqual(rows.map((r) => [r.column, r.type, r.typeEditable, r.definition]),
+    [["role_no", "smallint", true, "primary key"], ["flag_cd", "char(1)", true, "a flag"], ["old_flg", "bit", true, ""]]);
+  // Taking the types out puts the file back as it was
   await step("role_no", "");
-  await step("name_txt", "");
+  await step("flag_cd", "");
+  await step("old_flg", "");
   assert.equal(await read(path, "utf8"), start);
+  // A column the file doesn't list yet goes under incomplete:, with its type
+  await step("new_no", "int");
+  assert.match(await read(path, "utf8"), /\nincomplete:\n  new_no:\n    type: int\nnot_used:\n/);
   await assert.rejects(step("role_no", "int; drop"), /isn't a data type/);
   await assert.rejects(setColumnType(file, "role_no", "int", "old", dir), /changed this table file/);
 });
@@ -320,7 +359,7 @@ test("column dictionary: a defined column with no data type counts as incomplete
   const dir = await mt(j(td(), "kn-notype-"));
   await md(j(dir, "tables", "APM"), { recursive: true });
   await wf(j(dir, "tables", "APM", "role_code.yaml"),
-    "name: APM.dbo.role_code\ncolumns:\n  role_no: primary key\n  name_txt: the role's name\nnot_used:\n  old_flg: \"\"\ntypes:\n  role_no: int\n", "utf8");
+    "name: APM.dbo.role_code\ncolumns:\n  role_no:\n    meaning: primary key\n    type: int\n  name_txt: the role's name\nnot_used:\n  old_flg: \"\"\n", "utf8");
   const { rows } = await loadColumnDictionary(dir, j(dir, "no-schemas"));
   assert.deepEqual(rows.map((r) => [r.column, r.status, r.defStatus, r.noType]),
     [["role_no", "defined", "defined", false], ["name_txt", "undefined", "defined", true], ["old_flg", "not_used", "not_used", false]]);
@@ -345,7 +384,7 @@ test("knowledge editor: adds a new column, defined or incomplete, with its type,
 
   const added = await addColumn(file, "promo_cd", "the promotion code", "VARCHAR(10)", versionOf(start), dir, schemas);
   assert.equal(added.status, "defined");
-  assert.equal(await read(path, "utf8"), `${start}  promo_cd: the promotion code\ntypes:\n  promo_cd: varchar(10)\n`);
+  assert.equal(await read(path, "utf8"), `${start}  promo_cd:\n    meaning: the promotion code\n    type: varchar(10)\n`);
   await addColumn(file, "note_txt", "", "", await now(), dir, schemas);
   const { rows } = await loadColumnDictionary(dir, schemas);
   assert.deepEqual(rows.filter((r) => r.column !== "loan_id" && r.column !== "status_cd").map((r) => [r.column, r.status, r.type]),
@@ -365,4 +404,41 @@ test("knowledge editor: adds a new column, defined or incomplete, with its type,
   const c = await addColumn(file, "promo_cd", "the promotion code", "int", versionOf(start), fresh, schemas);
   await undoColumnChange(file, c.undo.backup, c.undo.version, fresh);
   assert.equal(await read(j(fresh, "tables", "APM", "loan.yaml"), "utf8"), start);
+});
+
+test("knowledge editor: adds the first column to a table file that has none, using the version readItem gives", async () => {
+  const { addColumn, readItem } = await import("../src/services/knowledgeEditor.js");
+  const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const dir = await mt(j(td(), "kn-add-empty-"));
+  await md(j(dir, "tables", "APM"), { recursive: true });
+  const path = j(dir, "tables", "APM", "loan_artifact.yaml");
+  await wf(path, "name: APM.dbo.loan_artifact\nrow_means: one file kept for an account\n", "utf8");
+  const file = "tables/APM/loan_artifact.yaml";
+
+  const { version } = await readItem(file, dir);
+  await addColumn(file, "loan_no", "joins with loan.loan_no to define the account", "int", version, dir, j(dir, "no-schemas"));
+  assert.equal(await read(path, "utf8"),
+    "name: APM.dbo.loan_artifact\nrow_means: one file kept for an account\ncolumns:\n  loan_no:\n    meaning: joins with loan.loan_no to define the account\n    type: int\n");
+});
+
+test("knowledge editor: starts the table file for a table with none, then adds its first column", async () => {
+  const { addColumn, createTableFile } = await import("../src/services/knowledgeEditor.js");
+  const { readFile: read, mkdir: md, mkdtemp: mt } = await import("node:fs/promises");
+  const { tmpdir: td } = await import("node:os");
+  const { join: j } = await import("node:path");
+  const dir = await mt(j(td(), "kn-new-table-"));
+  await md(j(dir, "tables", "APM"), { recursive: true });
+  const schemas = j(dir, "no-schemas");
+
+  const { file, version } = await createTableFile("apm", "loan_artifact", dir, schemas);
+  assert.equal(file, "tables/APM/loan_artifact.yaml");
+  await addColumn(file, "loan_no", "", "int", version, dir, schemas);
+  assert.equal(await read(j(dir, file), "utf8"),
+    "# APM.dbo.loan_artifact.\n\nname: APM.dbo.loan_artifact\nincomplete:\n  loan_no:\n    type: int\n");
+
+  await assert.rejects(createTableFile("APM", "loan_artifact", dir, schemas), /already has a table file/);
+  await assert.rejects(createTableFile("NOPE", "x", dir, schemas), /no NOPE database/);
+  await assert.rejects(createTableFile("APM", "../x", dir, schemas), /letters, digits/);
 });

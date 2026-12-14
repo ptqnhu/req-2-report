@@ -2005,6 +2005,57 @@ details.opt[open] summary {
   cursor: default
 }
 
+/* The tables that have the column typed in the search */
+.top-search-list .top-search-head {
+  margin-top: 4px;
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink3);
+  cursor: default
+}
+
+.top-search-list .top-search-head:first-child {
+  margin-top: 0
+}
+
+.top-search-head code,
+.top-search-col {
+  font-size: 12px;
+  color: var(--ink2)
+}
+
+.top-search-table {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis
+}
+
+.top-search-db {
+  font-size: 12px;
+  color: var(--ink3)
+}
+
+.top-search-col {
+  flex: none;
+  margin-left: auto
+}
+
+.top-search-list {
+  max-height: min(70vh, 520px);
+  overflow-y: auto
+}
+
+/* A column picked in the top bar's search, on the Coverage page */
+.kn-cols-row.is-hit td {
+  background: var(--accent-soft)
+}
+
 @media (max-width: 640px) {
   .top-search kbd {
     display: none
@@ -3637,6 +3688,7 @@ html {
   margin-top: 2px
 }
 
+
 /* ── Knowledge page (#/knowledge): every knowledge item, how sure we are of it, and its open questions ── */
 .kn-dot {
   --k: var(--ink2);
@@ -4224,8 +4276,11 @@ html {
   border-style: dashed
 }
 
+/* A long word (a code or a column name) breaks rather than running into the Values column */
 .kn-cols-def {
-  color: var(--ink)
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere
 }
 
 .kn-cols-none {
@@ -4273,6 +4328,10 @@ html {
 
 /* A settled definition (confirmed table): plain text that opens the choices when clicked */
 .kn-def-quiet {
+  flex: 1;
+  min-width: 0;
+  max-width: calc(100% + 8px);
+  overflow-wrap: anywhere;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -4365,6 +4424,31 @@ html {
 .kn-def-edit { display: grid; gap: 6px }
 .kn-def-edit .ta { font-size: 13px; padding: 6px 10px; border-radius: 8px; resize: vertical }
 .kn-def-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+
+/* Adding a column: a quiet button on the table's band, and a row for its name, type and definition */
+.kn-cols-add {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink3);
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 2px 8px;
+  cursor: pointer
+}
+.kn-cols-add:hover,
+.kn-cols-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent) }
+.kn-cols-addrow td { background: var(--accent-soft) }
+.kn-add-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(120px, 160px) 3fr;
+  gap: 8px;
+  align-items: start
+}
+.kn-add-form .inp { font-size: 13px; font-family: var(--mono, monospace) }
+.kn-add-form .ta { font-size: 13px; padding: 6px 10px; border-radius: 8px; resize: vertical }
+.kn-add-form .kn-def-actions { grid-column: 1 / -1 }
+@media (max-width: 760px) { .kn-add-form { grid-template-columns: 1fr } }
 
 /* Incomplete: a gap to fill, unlike a not-used column, which is a decision */
 .kn-cols-pending {
@@ -4654,9 +4738,7 @@ html {
 }
 
 .kn-answer:hover {
-  color: var(--ink);
-  min-width: 0;
-  overflow-wrap: anywhere
+  color: var(--ink)
 }
 
 .kn-fields {
@@ -4892,7 +4974,6 @@ html {
   font-weight: 500
 }
 
-/* A long word (a code or a column name) breaks rather than running into the Values column */
 .kn-answer-input {
   padding: 7px 10px;
   font-size: 13px
@@ -4942,10 +5023,6 @@ html {
   border-radius: 8px;
   background: var(--field);
   color: var(--ink);
-  flex: 1;
-  min-width: 0;
-  max-width: calc(100% + 8px);
-  overflow-wrap: anywhere;
   font: inherit;
   font-size: 13.5px;
   resize: vertical
@@ -5028,31 +5105,6 @@ html {
   padding: 0 10px;
   white-space: pre-wrap;
   overflow-wrap: anywhere
-/* Adding a column: a quiet button on the table's band, and a row for its name, type and definition */
-.kn-cols-add {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink3);
-  background: none;
-  border: 1px dashed var(--line);
-  border-radius: 6px;
-  padding: 2px 8px;
-  cursor: pointer
-}
-.kn-cols-add:hover,
-.kn-cols-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent) }
-.kn-cols-addrow td { background: var(--accent-soft) }
-.kn-add-form {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(120px, 160px) 3fr;
-  gap: 8px;
-  align-items: start
-}
-.kn-add-form .inp { font-size: 13px; font-family: var(--mono, monospace) }
-.kn-add-form .ta { font-size: 13px; padding: 6px 10px; border-radius: 8px; resize: vertical }
-.kn-add-form .kn-def-actions { grid-column: 1 / -1 }
-@media (max-width: 760px) { .kn-add-form { grid-template-columns: 1fr } }
-
 }
 
 .kn-diff-line > span {

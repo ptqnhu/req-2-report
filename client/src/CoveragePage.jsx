@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
+import KnowledgeItem from "./KnowledgeItem.jsx";
 import KnowledgeColumns, { AddColumn, COLUMN_STATUS, DataType, Definition, UndoNotice, Values } from "./KnowledgeColumns.jsx";
 
 /** A table's state, worst first: [id, name, help]. */
@@ -57,14 +58,42 @@ export default function CoveragePage() {
   };
   const changed = (c) => { refresh(); if (c?.undo) setChange(c); };
 
+  // A table's metadata (its knowledge item) in a side panel, so it opens without leaving Coverage
+  const [meta, setMeta] = useState(null);
+  const [kn, setKn] = useState(null); // the knowledge index, for the panel's related items and stages
+  const loadKn = () => api.knowledge().then(setKn).catch(() => setKn({ items: [], stages: [] }));
+  const openMeta = (id) => { if (!kn) loadKn(); setMeta(id); };
+  const byId = useMemo(() => Object.fromEntries((kn?.items || []).map((i) => [i.id, i])), [kn]);
+  const stageName = useMemo(() => Object.fromEntries((kn?.stages || []).map((s) => [s.id, s.name])), [kn]);
+
   const reportName = useMemo(() => Object.fromEntries((data?.reports || []).map((r) => [r.id, r.name])), [data]);
   const t = data?.totals;
   // Every described column (knowledge/tables), read when a table is first opened
   const open = (db, name, toggle) => {
     const key = tableKey(db, name);
     if (!columns) api.knowledgeColumns().then((d) => setColumns(d.rows)).catch((e) => setColumns({ error: e.message }));
-    setView("tables"); setShow("all"); setSelected((s) => (toggle && s === key ? null : key));
+    // Opening a table keeps the Show filter; only a jump from the Reports view clears it, so the table is sure to show
+    if (!toggle) setShow("all");
+    setView("tables"); setSelected((s) => (toggle && s === key ? null : key));
   };
+
+  // "#/coverage/<database>/<table>/<column>" (from the top bar's search) opens that table with the column picked out
+  const [focus, setFocus] = useState(null); // { key, column }
+  const openRef = useRef(open);
+  openRef.current = open;
+  useEffect(() => {
+    const fromHash = () => {
+      const [, page, db, name, column] = location.hash.split("/").map((p) => decodeURIComponent(p));
+      if (page !== "coverage" || !db || !name) return;
+      openRef.current(db, name, false);
+      setFocus({ key: tableKey(db, name), column: column || null, n: Date.now() });
+      history.replaceState(null, "", "#/coverage"); // so picking the same table again works
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+  const focusOf = (db, name) => (focus?.key === tableKey(db, name) ? focus : null);
 
   return (
     <div className="rb">
@@ -148,14 +177,20 @@ export default function CoveragePage() {
               {/* The views share one area that keeps its height, so switching between them doesn't shift the page */}
               <div className="view-area">
               {view === "tables" && data.databases.map((db) => (
-                <TableMap key={db.name} db={db} show={show} layout={layout} selected={selected} columns={columns}
-                  onSelect={(name) => open(db.name, name, true)} onSaved={changed} />
+                <TableMap key={db.name} db={db} show={show} layout={layout} selected={selected} columns={columns} focusOf={focusOf}
+                  onSelect={(name) => open(db.name, name, true)} onSaved={changed} onMeta={openMeta} />
               ))}
               {view === "columns" && <KnowledgeColumns query={query} reload={reload} onSaved={refresh} />}
               {view === "tables" && <UndoNotice change={change} onUndone={refresh} onClose={() => setChange(null)} />}
               {view === "reports" && <Reports reports={data.reports} onTable={(db, name) => open(db, name, false)} />}
               </div>
             </>
+          )}
+
+          {meta && kn && (
+            <KnowledgeItem key={meta} id={meta} byId={byId} stageName={stageName} onOpen={setMeta}
+              onClose={() => setMeta(null)}
+              onSaved={(id) => { refresh(); loadKn(); setMeta(null); setTimeout(() => setMeta(id), 0); }} />
           )}
         </main>
       </div>
@@ -185,7 +220,7 @@ function Legend() {
 }
 
 /** One database's tables, in A–Z order, as tiles or as a list, with the selected one's metadata under it. */
-function TableMap({ db, show, layout, selected, columns, onSelect, onSaved }) {
+function TableMap({ db, show, layout, selected, columns, focusOf, onSelect, onSaved, onMeta }) {
   const tables = db.tables.filter((t) => show === "all" || (show === "used" ? t.usedBy.length > 0 : t.state === show))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   if (!tables.length) return null;
@@ -198,7 +233,7 @@ function TableMap({ db, show, layout, selected, columns, onSelect, onSaved }) {
         <StateBar counts={counts} total={db.tables.length} />
         <span className="cv-db-count">{counts.complete}/{db.tables.length} complete</span>
       </header>
-      {layout === "list" ? <TableList db={db.name} tables={tables} open={open} columns={columns} onSelect={onSelect} onSaved={onSaved} /> : <>
+      {layout === "list" ? <TableList db={db.name} tables={tables} open={open} columns={columns} focusOf={focusOf} onSelect={onSelect} onSaved={onSaved} onMeta={onMeta} /> : <>
       <ul className="cv-grid">
         {tables.map((t) => {
           const on = t === open;
@@ -217,7 +252,7 @@ function TableMap({ db, show, layout, selected, columns, onSelect, onSaved }) {
           );
         })}
       </ul>
-      {open && <TableMeta db={db.name} table={open} columns={columns} onSaved={onSaved} />}
+      {open && <TableMeta db={db.name} table={open} columns={columns} focus={focusOf(db.name, open.name)} onSaved={onSaved} onMeta={onMeta} />}
       </>}
     </section>
   );
@@ -225,7 +260,7 @@ function TableMap({ db, show, layout, selected, columns, onSelect, onSaved }) {
 
 /** The tables as rows: state, how many columns are described, and how many reports read it; the open one's metadata
  *  under its row. */
-function TableList({ db, tables, open, columns, onSelect, onSaved }) {
+function TableList({ db, tables, open, columns, focusOf, onSelect, onSaved, onMeta }) {
   return (
     <div className="kn-cols-scroll">
       <table className="cv-list">
@@ -258,7 +293,7 @@ function TableList({ db, tables, open, columns, onSelect, onSaved }) {
               </tr>,
               on && (
                 <tr key={`${t.name}:meta`} className="cv-list-meta">
-                  <td colSpan={4}><TableMeta db={db} table={t} columns={columns} onSaved={onSaved} /></td>
+                  <td colSpan={4}><TableMeta db={db} table={t} columns={columns} focus={focusOf(db, t.name)} onSaved={onSaved} onMeta={onMeta} /></td>
                 </tr>
               ),
             ];
@@ -281,13 +316,15 @@ function ColumnBar({ columns, total }) {
 }
 
 /** A table's metadata: each defined column, its data type, its definition and what its values mean, and a link to its item in
- *  the Knowledge quest when it has a table file. Incomplete columns (in the schema, not in the table file) and
+ *  the table's metadata in a side panel when it has a table file. Incomplete columns (in the schema, not in the table file) and
  *  not-used ones (under not_used: in the file) are hidden until asked for, each on its own; every column showing is
  *  in one A–Z list, whatever its status. */
-function TableMeta({ db, table: t, columns, onSaved }) {
+function TableMeta({ db, table: t, columns, focus, onSaved, onMeta }) {
   const [showUndefined, setShowUndefined] = useState(false);
   const [showUnused, setShowUnused] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [addTo, setAddTo] = useState(null); // the table file to add a column to: { file, version, database, table }
+  const [addError, setAddError] = useState("");
   const byName = (a, b) => a.column.localeCompare(b.column, undefined, { sensitivity: "base" });
   const mine = Array.isArray(columns) ? columns.filter((r) => r.database === db && r.table === t.name) : [];
   const isUsed = (r) => (r.defStatus || r.status) === "defined" || (r.defStatus || r.status) === "todo"; // defined, even without a type
@@ -296,15 +333,42 @@ function TableMeta({ db, table: t, columns, onSaved }) {
   const unused = mine.filter((r) => r.status === "not_used").sort(byName);
   const rows = [...used, ...(showUndefined ? undefinedCols : []), ...(showUnused ? unused : [])].sort(byName);
   const hasValues = used.some((r) => r.values.length > 0);
-  // A column can be added once the table has a file the page has read (any of its rows carries the file and version)
-  const canAdd = !!t.itemId && mine.length > 0;
+  // A column can be added to any table; one with no file yet gets one when its first column is saved
+  const canAdd = Array.isArray(columns);
+  // Its rows carry the file and its version; a file with no columns is read for its version
+  const toggleAdd = async () => {
+    if (adding) { setAdding(false); return; }
+    setAddError("");
+    if (mine.length) { setAddTo(mine[0]); setAdding(true); return; }
+    if (!t.file) { setAddTo({ database: db, table: t.name }); setAdding(true); return; }
+    try {
+      const item = await api.knowledgeItem(t.itemId);
+      setAddTo({ file: t.file, version: item.version, database: db, table: t.name });
+      setAdding(true);
+    } catch (e) { setAddError(e.message); }
+  };
+  // A column picked in the top bar's search: show it even if it's incomplete or not used, then scroll to it
+  const box = useRef(null);
+  const want = focus?.column?.toLowerCase();
+  const target = want ? mine.find((r) => r.column.toLowerCase() === want) : null;
+  useEffect(() => {
+    if (!target) return;
+    if (target.status === "undefined" && !isUsed(target)) setShowUndefined(true);
+    if (target.status === "not_used") setShowUnused(true);
+    const id = requestAnimationFrame(() => {
+      const row = box.current?.querySelector(`[data-column="${CSS.escape(target.column)}"]`) || box.current;
+      row?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focus?.n, !!target]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hit = (r) => (target && r.column === target.column ? " is-hit" : "");
   const added = (c) => {
     setAdding(false);
     if (c?.status === "undefined") setShowUndefined(true); // a column added without a definition is incomplete
     onSaved?.(c);
   };
   return (
-    <div className="cv-detail">
+    <div className="cv-detail" ref={box}>
       <div className="cv-detail-head">
         <h3><i className={`cv-swatch cv-${t.state}`} />{db}.dbo.{t.name}</h3>
         <span className="cv-detail-actions">
@@ -321,18 +385,20 @@ function TableMeta({ db, table: t, columns, onSaved }) {
             </button>
           )}
           {canAdd && (
-            <button type="button" className="btn btn-sm" aria-expanded={adding} onClick={() => setAdding(!adding)}
+            <button type="button" className="btn btn-sm" aria-expanded={adding} onClick={toggleAdd}
               title={`Add a column to ${t.name}`}>+ Add column</button>
           )}
           {t.itemId && (
-            <a className="btn btn-sm" href={`#/knowledge/${encodeURIComponent(t.itemId)}`}>
-              Open in Knowledge quest <Icon name="arrow" size={14} />
-            </a>
+            <button type="button" className="btn btn-sm" onClick={() => onMeta?.(t.itemId)}
+              title="The table file's description, keys, joins and open questions">
+              Metadata <Icon name="maximize" size={14} />
+            </button>
           )}
         </span>
       </div>
       {!columns && <p className="muted">Loading the columns…</p>}
       {columns?.error && <p className="error">{columns.error}</p>}
+      {addError && <p className="error">{addError}</p>}
       {Array.isArray(columns) && !rows.length && !adding && <p className="muted">No columns are defined for this table yet.</p>}
       {(rows.length > 0 || adding) && (
         <div className="kn-cols-scroll">
@@ -340,19 +406,19 @@ function TableMeta({ db, table: t, columns, onSaved }) {
             <colgroup><col className="kn-cw-col" /><col className="kn-cw-type" /><col />{hasValues && <col className="kn-cw-vals" />}</colgroup>
             <thead><tr><th>Column</th><th>Data type</th><th>Definition</th>{hasValues && <th>Values</th>}</tr></thead>
             <tbody>
-              {adding && (
-                <AddColumn table={mine[0]} cols={hasValues ? 4 : 3} taken={mine.map((r) => r.column)}
+              {adding && addTo && (
+                <AddColumn table={addTo} cols={hasValues ? 4 : 3} taken={mine.map((r) => r.column)}
                   choices={[...new Set(columns.filter((r) => r.database === db && r.type && !r.typeFromText).map((r) => r.type.toLowerCase()))].slice(0, 12)}
                   onCancel={() => setAdding(false)} onSaved={added} />
               )}
               {rows.map((r) => (!isUsed(r) ? (
-                <tr key={r.column} className={`kn-cols-row ${r.status === "undefined" ? "is-undefined" : "is-unused"}`}>
+                <tr key={r.column} data-column={r.column} className={`kn-cols-row ${r.status === "undefined" ? "is-undefined" : "is-unused"}${hit(r)}`}>
                   <td><code className="kn-cols-name">{r.column}</code></td>
                   <td><DataType r={r} onSaved={onSaved} /></td>
                   <td colSpan={hasValues ? 2 : 1}><Definition row={r} onSaved={onSaved} menuOnly /></td>
                 </tr>
               ) : (
-                <tr key={r.column} className={`kn-cols-row${r.defStatus === "todo" ? " is-todo" : ""}${r.noType ? " is-notype" : ""}`}>
+                <tr key={r.column} data-column={r.column} className={`kn-cols-row${r.defStatus === "todo" ? " is-todo" : ""}${r.noType ? " is-notype" : ""}${hit(r)}`}>
                   <td><code className="kn-cols-name">{r.column}</code></td>
                   <td><DataType r={r} onSaved={onSaved} /></td>
                   <td className="kn-cols-def" colSpan={hasValues && !r.values.length ? 2 : 1}><Definition row={r} onSaved={onSaved} menuOnly /></td>

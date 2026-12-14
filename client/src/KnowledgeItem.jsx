@@ -6,7 +6,7 @@ import Segmented from "./components/Segmented.jsx";
 
 const STATE_NAME = { open: "Open questions", seen: "Seen in data", confirmed: "Confirmed" };
 /** Fields whose value is SQL or a column, shown as code. */
-const CODE_FIELDS = /^(sql|enters_when|date_column|column|table|key)$/;
+const CODE_FIELDS = /^(sql|enters_when|date_column|column|table|key|type)$/;
 
 const ACRONYMS = { sql: "SQL", id: "ID", dpd: "DPD", url: "URL" };
 const label = (k) => {
@@ -242,14 +242,18 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   );
 }
 
-/** Parsed YAML in order: maps ({ map: [[key, value]] }) as labelled fields, lists as lists, text as rich text. */
-function Fields({ value, skip = [] }) {
+/** Keys whose own keys are column names: shown as written, underscores kept. */
+const COLUMN_MAPS = /^(columns|not_used)$/;
+
+/** Parsed YAML in order: maps ({ map: [[key, value]] }) as labelled fields, lists as lists, text as rich text.
+ *  `raw` shows the keys as written (column names) instead of as labels. */
+function Fields({ value, skip = [], raw = false }) {
   return (
     <dl className="kn-fields">
       {value.map.filter(([k]) => !skip.includes(k)).map(([k, v]) => (
         <div key={k} className="kn-field">
-          <dt>{label(k)}</dt>
-          <dd><Value k={k} v={v} /></dd>
+          <dt>{raw ? <code className="kn-inline-code">{k}</code> : label(k)}</dt>
+          <dd>{raw && (v == null || v === "") ? null : <Value k={k} v={v} />}</dd>
         </div>
       ))}
     </dl>
@@ -272,6 +276,8 @@ function Value({ k, v }) {
     return <ul className="kn-list">{v.map((x, i) => <li key={i}>{x?.map ? <Fields value={x} /> : <Value k={k} v={x} />}</li>)}</ul>;
   }
   if (v.map) {
+    // Columns read the same in every table: the name as written, then what it means
+    if (COLUMN_MAPS.test(k)) return <Fields value={v} raw />;
     // A map of codes or values (31: Unsubmitted, BR: branch) reads best as a table
     if (v.map.every(([, x]) => x == null || typeof x !== "object")) {
       return (
@@ -280,7 +286,7 @@ function Value({ k, v }) {
         </table>
       );
     }
-    return <Fields value={v} />;
+    return <Fields value={v} raw={COLUMN_MAPS.test(k)} />;
   }
   return <span>{JSON.stringify(v)}</span>;
 }

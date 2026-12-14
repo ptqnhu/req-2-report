@@ -3,7 +3,7 @@ import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString } from "../lib/validate.js";
 import { settings } from "../lib/config.js";
 import { loadKnowledgeTracker } from "../services/knowledgeTracker.js";
-import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, setColumnType, addColumn, undoColumnChange } from "../services/knowledgeEditor.js";
+import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, setColumnType, addColumn, createTableFile, undoColumnChange } from "../services/knowledgeEditor.js";
 import { loadColumnDictionary } from "../services/columnDictionary.js";
 
 const router = Router();
@@ -35,7 +35,7 @@ router.put("/knowledge/column", asyncHandler(async (req, res) => {
 
 /**
  * PUT /api/knowledge/column/type { file, column, type, version } -> { file, column, type, changed, undo }: sets the data
- * type of a column whose table isn't in the schema file, under the table file's types: (blank takes it out).
+ * type of a column whose table isn't in the schema file, as the column's type: in its table file (blank takes it out).
  */
 router.put("/knowledge/column/type", asyncHandler(async (req, res) => {
   const file = requireString(req.body?.file, "file", { max: 500, allowEmpty: false });
@@ -57,6 +57,16 @@ router.post("/knowledge/column", asyncHandler(async (req, res) => {
   const type = requireString(req.body?.type ?? "", "type", { max: 60 });
   const version = requireString(req.body?.version, "version", { max: 100, allowEmpty: false });
   res.json(await addColumn(file, column, definition, type, version));
+}));
+
+/**
+ * POST /api/knowledge/table { database, table } -> { file, version }: starts the table file for a table that has none, so
+ * its first column can be added. 422 when it already has one.
+ */
+router.post("/knowledge/table", asyncHandler(async (req, res) => {
+  const database = requireString(req.body?.database, "database", { max: 128, allowEmpty: false });
+  const table = requireString(req.body?.table, "table", { max: 128, allowEmpty: false });
+  res.json(await createTableFile(database, table));
 }));
 
 /**

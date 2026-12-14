@@ -7,11 +7,11 @@ import { applyTheme, loadTheme, THEME_NAME } from "../theme.js";
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
   ["Reports", [
-    ["build", "#/build", "SSRS report", "file"],
+    ["build", "#/build", "SSRS Report", "file"],
     ["templates", "#/templates", "Templates", "layers"],
   ]],
   ["Reference", [
-    ["knowledge", "#/knowledge", "Knowledge quest", "book"],
+    ["knowledge", "#/knowledge", "Knowledge Quest", "book"],
     ["coverage", "#/coverage", "Coverage", "target"],
   ]],
 ];

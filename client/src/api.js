@@ -68,6 +68,8 @@ export const api = {
    */
   addColumn: (table, column, definition = "", type = "") => request("/knowledge/column",
     { method: "POST", body: { file: table.file, column, definition, type, version: table.version } }),
+  /** Starts the table file for a table that has none, so its first column can be added: { file, version }. */
+  createTable: (database, table) => request("/knowledge/table", { method: "POST", body: { database, table } }),
   /** Takes back a column change: `change` is what setColumnStatus, setColumnType or addColumn returned. { file, changed }. */
   undoColumnChange: (change) => request("/knowledge/column/undo",
     { method: "POST", body: { file: change.file, backup: change.undo.backup, version: change.undo.version } }),

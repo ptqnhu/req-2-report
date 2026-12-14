@@ -86,7 +86,8 @@ export async function loadIndex(databases, dir = KNOWLEDGE_DIR) {
       if (!tables.has(lower(id))) tables.set(lower(id), { id, database: f.database, line: null, notes: null, summary: "" });
       const table = tables.get(lower(id));
       table.notes = f.path;
-      table.summary = oneLine([doc?.row_means, doc?.use_for].filter(Boolean).join("; "), 220);
+      const key = Array.isArray(doc?.primary_key) && doc.primary_key.length ? `key: ${doc.primary_key.join(" + ")}` : "";
+      table.summary = oneLine([key, doc?.row_means, doc?.use_for].filter(Boolean).join("; "), 220);
       pieces.push({ path: f.path, text, kind: "table", id: table.id });
     } else if (ALWAYS.has(lower(f.path))) {
       pieces.push({ path: f.path, text, kind: "always", id: f.path });
