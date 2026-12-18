@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Icon } from "./components/Icon.jsx";
 import RichText from "./components/RichText.jsx";
@@ -7,9 +7,13 @@ import Segmented from "./components/Segmented.jsx";
 const STATE_NAME = { open: "Open questions", seen: "Seen in data", confirmed: "Confirmed" };
 /** Fields whose value is SQL or a column, shown as code. */
 const CODE_FIELDS = /^(sql|enters_when|date_column|column|table|key|type)$/;
+/** In a table's metadata only column names and data types are code; its values, field names and tables are plain text. */
+const TABLE_CODE_FIELDS = /^(type|primary_key)$/;
+const InTable = createContext(false);
 
 const ACRONYMS = { sql: "SQL", id: "ID", dpd: "DPD", url: "URL" };
 const label = (k) => {
+  if (k === "type") return "Data type"; // a column's type: field
   const t = String(k).replace(/_/g, " ").replace(/(sql|id|dpd|url)/gi, (w) => ACRONYMS[w.toLowerCase()]);
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
@@ -200,7 +204,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
                   <Folded limit={8} noun="more questions">
                     {detail.questions.map((q, n) => (
                       <li key={n}>
-                        {q.where && <code className="kn-where">{q.where}</code>}
+                        <Where q={q} detail={detail} />
                         <span>{q.text}</span>
                         {q.ask && q.ask !== detail.ask && <span className="kn-ask">Ask {q.ask}</span>}
                         <button type="button" className="kn-answer" onClick={() => open("answers", n)}>Answer</button>
@@ -222,7 +226,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
               </div>
               {detail.format === "markdown"
                 ? <RichText className="kn-md" text={detail.text} />
-                : detail.value ? <Fields value={detail.value} skip={["term"]} /> : <pre className="kn-code">{detail.text}</pre>}
+                : detail.value ? <InTable.Provider value={detail.section === "Tables"}><Fields value={detail.value} skip={["term"]} /></InTable.Provider> : <pre className="kn-code">{detail.text}</pre>}
             </section>
 
             <Related related={detail.related} byId={byId} stageName={stageName} onOpen={onOpen} self={detail} />
@@ -234,46 +238,101 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
 }
 
 /** Keys whose own keys are column names: shown as written, underscores kept. */
-const COLUMN_MAPS = /^(columns|not_used)$/;
+const COLUMN_MAPS = /^(columns|not_used|incomplete)$/;
+
+/** Where in the item a question is. In a table that's a column, as code, or one of the file's own fields, as a label. */
+function Where({ q, detail }) {
+  if (!q.where) return null;
+  const isField = detail.section === "Tables" && detail.value?.map?.some(([k]) => k === q.where);
+  return isField ? <span className="kn-where">{label(q.where)}</span> : <code className="kn-where">{q.where}</code>;
+}
 
 /** Parsed YAML in order: maps ({ map: [[key, value]] }) as labelled fields, lists as lists, text as rich text.
  *  `raw` shows the keys as written (column names) instead of as labels. */
 function Fields({ value, skip = [], raw = false }) {
+  const inTable = useContext(InTable);
   return (
     <dl className="kn-fields">
       {value.map.filter(([k]) => !skip.includes(k)).map(([k, v]) => (
-        <div key={k} className="kn-field">
+        <div key={k} className={`kn-field${inTable && COLUMN_MAPS.test(k) ? " kn-field-full" : ""}`}>
           <dt>{raw ? <code className="kn-inline-code">{k}</code> : label(k)}</dt>
-          <dd>{raw && (v == null || v === "") ? null : <Value k={k} v={v} />}</dd>
+          <dd>{raw && (v == null || v === "") ? null : <Value k={raw ? "" : k} v={v} />}</dd>
         </div>
       ))}
     </dl>
   );
 }
 
+/** A table file's columns (or its not-used or incomplete ones), a row each: name, meaning, data type and, when any
+ *  column is coded, what its values mean. A column written as plain text has only its meaning. */
+function ColumnTable({ value, optional = false }) {
+  const rows = value.map.map(([name, v]) => {
+    const own = v?.map && !Array.isArray(v) ? v.map : [["meaning", v]];
+    const get = (f) => own.find(([k]) => k === f)?.[1];
+    return { name, meaning: get("meaning"), type: get("type"), values: get("values"), rest: own.filter(([k]) => !/^(meaning|type|values)$/.test(k)) };
+  });
+  const hasValues = rows.some((r) => r.values);
+  const none = <span className="kn-col-none">—</span>;
+  return (
+    <div className="kn-cols-scroll">
+      <table className="kn-cols-table kn-col-groups">
+        <colgroup><col className="kn-cg-name" /><col /><col className="kn-cw-type" />{hasValues && <col className="kn-cg-vals" />}</colgroup>
+        <thead><tr><th>Column</th><th>Meaning</th><th>Data type</th>{hasValues && <th>Values</th>}</tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name} className="kn-cols-row">
+              <td><code className="kn-inline-code">{r.name}</code></td>
+              <td>
+                {!r.meaning && optional ? none : <Value k="meaning" v={r.meaning} />}
+                {r.rest.length > 0 && <Fields value={{ map: r.rest }} />}
+              </td>
+              <td>{r.type ? <Value k="type" v={r.type} /> : none}</td>
+              {hasValues && <td>{r.values?.map && !Array.isArray(r.values) ? <ColumnValues list={r.values.map} /> : r.values ? <Value k="values" v={r.values} /> : none}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** What each value of a coded column means, a line each; a long list starts folded. */
+function ColumnValues({ list }) {
+  return (
+    <div className="kn-col-values">
+      <Folded limit={6} noun="more values">
+        {list.map(([c, x]) => <div key={c}><b>{c}</b> <Value k="" v={x} /></div>)}
+      </Folded>
+    </div>
+  );
+}
+
 function Value({ k, v }) {
+  const inTable = useContext(InTable);
+  const isCode = (inTable ? TABLE_CODE_FIELDS : CODE_FIELDS).test(k);
   if (v == null || v === "") return <span className="kn-missing">Not known yet</span>;
   if (typeof v === "string") {
     if (/^TODO\b/.test(v.trim())) return <span className="kn-missing">{v.trim() === "TODO" ? "Not known yet" : v}</span>;
-    return CODE_FIELDS.test(k) ? <code className="kn-inline-code">{v}</code> : <RichText text={v} />;
+    return isCode ? <code className="kn-inline-code">{v}</code> : <RichText text={v} />;
   }
   if (typeof v !== "object") return <span>{String(v)}</span>;
   if (Array.isArray(v)) {
     if (v.every((x) => x == null || typeof x !== "object")) {
       return k === "todo" || v.some((x) => String(x).length > 60)
         ? <ul className="kn-list">{v.map((x, i) => <li key={i}>{String(x)}</li>)}</ul>
-        : <span>{v.join(", ")}</span>;
+        : isCode ? <span className="kn-code-list">{v.map((x) => <code key={x} className="kn-inline-code">{x}</code>)}</span>
+          : <span>{v.join(", ")}</span>;
     }
     return <ul className="kn-list">{v.map((x, i) => <li key={i}>{x?.map ? <Fields value={x} /> : <Value k={k} v={x} />}</li>)}</ul>;
   }
   if (v.map) {
     // Columns read the same in every table: the name as written, then what it means
-    if (COLUMN_MAPS.test(k)) return <Fields value={v} raw />;
+    if (COLUMN_MAPS.test(k)) return inTable ? <ColumnTable value={v} optional={k === "not_used"} /> : <Fields value={v} raw />;
     // A map of codes or values (31: Unsubmitted, BR: branch) reads best as a table
     if (v.map.every(([, x]) => x == null || typeof x !== "object")) {
       return (
         <table className="kn-codes">
-          <tbody>{v.map.map(([c, x]) => <tr key={c}><td><code>{c}</code></td><td><RichText text={String(x ?? "")} /></td></tr>)}</tbody>
+          <tbody>{v.map.map(([c, x]) => <tr key={c}><td>{inTable ? c : <code>{c === "type" && k !== "values" ? "data type" : c}</code>}</td><td><RichText text={String(x ?? "")} /></td></tr>)}</tbody>
         </table>
       );
     }
@@ -296,7 +355,7 @@ function Related({ related, byId, stageName, onOpen, self }) {
       <a key={s} className="kn-rel" href={`#/stages/${s}`}>{stageName[s] ?? s}<Icon name="arrow" /></a>
     ))],
     ["Tables it names", related.tables.length > 0 && related.tables.map((t) => (t.id ? chip(t.id) : (
-      <span key={t.name} className="kn-rel kn-rel-none" title="No table file yet"><code>{t.name}</code><span className="kn-rel-group">no table file</span></span>
+      <span key={t.name} className="kn-rel kn-rel-none" title="No table file yet">{self.section === "Tables" ? t.name : <code>{t.name}</code>}<span className="kn-rel-group">no table file</span></span>
     )))],
     ["Terms it mentions", related.mentions.length > 0 && related.mentions.map(chip)],
     ["Mentioned by", related.mentionedBy.length > 0 && related.mentionedBy.map(chip)],
@@ -402,7 +461,7 @@ function Editor({ detail, start, onCancel, onSaved }) {
               {detail.questions.map((q, n) => (
                 <li key={n} className={answers[n].trim() ? "done" : ""}>
                   <label htmlFor={`kn-answer-${n}`} className="kn-answer-q">
-                    {q.where && <code className="kn-where">{q.where}</code>}
+                    <Where q={q} detail={detail} />
                     <span>{q.text}</span>
                     {q.ask && <span className="kn-ask">Ask {q.ask}</span>}
                   </label>

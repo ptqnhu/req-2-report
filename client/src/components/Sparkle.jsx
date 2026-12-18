@@ -1,4 +1,4 @@
-/** The AI mark: a four-point sparkle, drawn in the pale mint AI accent (.ai-spark). Used only on AI features. */
+/** The AI mark: a four-point sparkle, drawn in the pale aqua splash AI accent (.ai-spark). Used only on AI features. */
 export default function Sparkle({ size = 14 }) {
   return (
     <svg className="ai-spark" width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">

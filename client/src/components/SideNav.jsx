@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
-import { applyTheme, loadTheme, THEME_NAME } from "../theme.js";
+import { applyTheme, loadTheme, THEMES, THEME_ICON, THEME_MODE, THEME_NAME } from "../theme.js";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
@@ -29,13 +29,13 @@ export default function SideNav({ current }) {
   const here = (on) => (on ? { className: "side-link current", "aria-current": "page" } : { className: "side-link" });
   const [mini, setMini] = useState(() => loadFlag(MINI_KEY));
   const toggle = () => setMini((m) => { saveFlag(MINI_KEY, !m); return !m; });
-  // Space (the default) or the light Choco mint look
+  // Light mode (Coast) or dark mode (Cosmos)
   const [theme, setTheme] = useState(loadTheme);
-  const nextTheme = theme === "space" ? "chocomint" : "space";
-  const switchTheme = () => { applyTheme(nextTheme); setTheme(nextTheme); };
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const switchTheme = () => { applyTheme(nextTheme, { save: true }); setTheme(nextTheme); };
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
-  // One mint pill sits behind the page you're on and stretches then settles onto the next one when you move
+  // One aqua splash pill sits behind the page you're on and stretches then settles onto the next one when you move
   const navRef = useRef(null);
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -58,7 +58,10 @@ export default function SideNav({ current }) {
     place(true);
     const onResize = () => place(false);
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    // The names slide open and closed after a resize, so keep the pill on its link while any link changes size
+    const sizes = new ResizeObserver(onResize);
+    nav.querySelectorAll(".side-link").forEach((link) => sizes.observe(link));
+    return () => { window.removeEventListener("resize", onResize); sizes.disconnect(); };
   }, [current]);
   return (
     <aside className={`side-nav no-print${mini ? " mini" : ""}`}>
@@ -87,9 +90,9 @@ export default function SideNav({ current }) {
       </nav>
       <div className="side-foot">
         <button type="button" className="theme-switch" onClick={switchTheme}
-          title={`Switch to the ${THEME_NAME[nextTheme]} look`} aria-label={`Switch to the ${THEME_NAME[nextTheme]} look`}>
-          <Icon name={nextTheme === "space" ? "planet" : "sun"} size={18} />
-          <span className="side-label">{THEME_NAME[nextTheme]} look</span>
+          title={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`} aria-label={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`}>
+          <Icon name={THEME_ICON[nextTheme]} size={18} />
+          <span className="side-label">{THEME_NAME[nextTheme]}</span>
         </button>
         <UserBadge mini={mini} />
       </div>

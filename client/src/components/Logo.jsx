@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** App mark: two mint data dots feeding two choco report lines. Shared by every page's top bar.
+/** App mark: two aqua splash data dots feeding two choco report lines. Shared by every page's top bar.
  * The colours come from --logo-* in styles.css. */
 export default function Logo({ size = 28 }) {
   // Unique per logo, since several pages (some hidden) can be on the page at once. Colons break url(#...).

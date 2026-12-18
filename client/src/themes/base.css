@@ -1,0 +1,22 @@
+/* The colours both looks share: the AI sparkle, the logo's dots, the danger colour and the chart series. Each look
+   sets the rest of its colours in its own file on html[data-theme="…"] .rb: coast.css (light mode) and cosmos.css
+   (dark mode); theme.js picks the look. Fonts and the type scale stay in styles.css. */
+.rb {
+  --ai: var(--aqua-splash);
+  /* The logo (components/Logo.jsx): the main accent's data dots */
+  --logo-dot-a: var(--aqua-splash);
+  --logo-dot-b: var(--aqua-splash-deep);
+  --danger: var(--neg);
+  /* Charts (the same values as SERIES in components/Charts.jsx): near-black for a single series or the one
+     highlighted mark, grey for the rest; when series must be told apart, this order, checked with the dataviz
+     palette validator against --surface (lightness, chroma, colour-blind separation, contrast all pass). */
+  --data-ink: #1C1C1C;
+  --data-muted: #CFCFCF;
+  --data-1: #5F7F00;
+  --data-2: #2F6FB0;
+  --data-3: #C2701F;
+  --data-4: #008C7A;
+  --data-5: #7A52C7;
+  --data-6: #D0607F;
+  --data-other: #BDBDBD;
+}

@@ -7,6 +7,9 @@ import KnowledgePage from "./KnowledgePage.jsx";
 import CoveragePage from "./CoveragePage.jsx";
 import SideNav from "./components/SideNav.jsx";
 import "./styles.css";
+import "./themes/base.css";
+import "./themes/coast.css";
+import "./themes/cosmos.css";
 import { applyTheme, loadTheme } from "./theme.js";
 
 applyTheme(loadTheme());
@@ -37,6 +40,7 @@ function Root() {
   }, []);
   pageRef.current = page;
   useEffect(() => {
+    let latest = null; // the page change under way
     const show = () => {
       window.scrollTo(0, 0);
       flushSync(() => setPage(pageOf(location.hash)));
@@ -46,7 +50,14 @@ function Root() {
       const next = pageOf(location.hash);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!document.startViewTransition || reduce || next === pageRef.current) show();
-      else document.startViewTransition(show);
+      else {
+        // Marked only while the page changes: the transition's name on .app-page stops the top bar's blur (styles.css)
+        const root = document.documentElement;
+        root.classList.add("page-moving");
+        const move = latest = document.startViewTransition(show);
+        const done = () => { if (latest === move) root.classList.remove("page-moving"); };
+        move.finished.then(done, done);
+      }
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);

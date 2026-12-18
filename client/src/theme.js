@@ -1,19 +1,27 @@
-// The app's look: "space" (deep night blue around Pantone's Aqua Splash, the default) or "chocomint" (Choco mint: the
-// light greys with mint and choco). Kept in this browser, and set on <html data-theme> before the first paint so the
-// page doesn't flash. "classic" is its old name, still read so a saved choice carries over.
+// The app's look: light mode is "coast" (a light beach day with Pantone's Aqua Splash as the accent), dark mode is
+// "cosmos" (deep night blue around Aqua Splash). A choice made with the menu's switch is kept in this browser; until
+// then the look follows the computer's light or dark setting. Set on <html data-theme> before the first paint
+// (index.html) so the page doesn't flash.
 
 const KEY = "app.theme";
-export const THEMES = ["space", "chocomint"];
-export const THEME_NAME = { space: "Space", chocomint: "Choco mint" };
+export const THEMES = ["coast", "cosmos"];
+export const THEME_NAME = { coast: "Coast", cosmos: "Cosmos" };
+export const THEME_MODE = { coast: "light mode", cosmos: "dark mode" };
+export const THEME_ICON = { coast: "coast", cosmos: "planet" };
+// Older names of the looks, so a saved choice carries over: "space" was cosmos; the light looks open in coast
+const OLD_NAME = { space: "cosmos", surfturf: "coast", chocomint: "coast", classic: "coast" };
 
 export function loadTheme() {
   try {
-    const saved = localStorage.getItem(KEY) === "classic" ? "chocomint" : localStorage.getItem(KEY);
-    return THEMES.includes(saved) ? saved : "space";
-  } catch { return "space"; }
+    const saved = localStorage.getItem(KEY);
+    if (THEMES.includes(saved)) return saved;
+    if (OLD_NAME[saved]) return OLD_NAME[saved];
+  } catch { /* private mode: fall back to the computer's setting */ }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "cosmos" : "coast";
 }
 
-export function applyTheme(theme) {
+/** Shows a look. Only the switch passes save, so a look picked from the computer's setting isn't kept. */
+export function applyTheme(theme, { save = false } = {}) {
   document.documentElement.dataset.theme = theme;
-  try { localStorage.setItem(KEY, theme); } catch { /* private mode: the choice lasts this visit only */ }
+  if (save) try { localStorage.setItem(KEY, theme); } catch { /* private mode: the choice lasts this visit only */ }
 }

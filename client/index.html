@@ -7,54 +7,61 @@
     <title>LoanMart Insights</title>
     <!-- The look (theme.js): set before the first paint so neither the loading screen nor the page flashes -->
     <script>
-      try { document.documentElement.dataset.theme = /^(chocomint|classic)$/.test(localStorage.getItem("app.theme")) ? "chocomint" : "space"; }
-      catch (e) { document.documentElement.dataset.theme = "space"; }
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem("app.theme"); } catch (e) { /* private mode */ }
+        // Older names: "space" is now cosmos; "surfturf", "chocomint" and "classic" open in coast
+        if (t === "space") t = "cosmos"; else if (/^(surfturf|chocomint|classic)$/.test(t)) t = "coast";
+        document.documentElement.dataset.theme = t === "cosmos" || t === "coast" ? t
+          : window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "cosmos" : "coast";
+      })();
     </script>
     <!-- Loading screen: shown from the first paint, before the app's scripts and styles load (colours from .rb in styles.css). -->
     <style>
       #boot {
         position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 22px; background: #EAEAEA; color: #4A4A4A; font: 400 13px 'Inter Tight', system-ui, sans-serif;
+        gap: 22px; background: radial-gradient(760px 480px at 90% -8%, rgba(235, 209, 187, .85), transparent 64%), linear-gradient(180deg, #EAF1EC 0, #F3ECDF 380px); color: #45606E; font: 400 13px 'Inter Tight', system-ui, sans-serif;
       }
       #boot.open { background: transparent; pointer-events: none }
-      /* The logo, bar and percentage go as soon as the choco panel starts to rise */
+      /* The logo, bar and percentage go as soon as the deep-sea panel starts to rise */
       #boot.full .boot-in { visibility: hidden }
-      #boot-brand { display: flex; align-items: center; gap: 10px; color: #1C1C1C; font: 600 19px 'Inter Tight', system-ui, sans-serif; letter-spacing: -.02em }
+      #boot-brand { display: flex; align-items: center; gap: 10px; color: #183746; font: 600 19px 'Inter Tight', system-ui, sans-serif; letter-spacing: -.02em }
       #boot-load { display: flex; flex-direction: column; align-items: center; gap: 12px }
-      #boot-track { width: min(320px, 70vw); height: 2px; border-radius: 2px; background: #DCDCDC; overflow: hidden }
-      #boot-bar { height: 100%; width: 0; background: #1C1C1C }
-      #boot-pct { font-variant-numeric: tabular-nums; color: #626262; font-size: 12px }
-      /* At 100% a choco panel rises from the bottom to cover the page, then carries on up and off the top,
+      #boot-track { width: min(320px, 70vw); height: 2px; border-radius: 2px; background: #DED2BE; overflow: hidden }
+      #boot-bar { height: 100%; width: 0; background: #85CED1 }
+      #boot-pct { font-variant-numeric: tabular-nums; color: #576B75; font-size: 12px }
+      /* At 100% a deep-sea panel rises from the bottom to cover the page, then carries on up and off the top,
          showing the page under it. */
       #boot-wipe {
         position: fixed; inset: 0; transform: translateY(100%);
-        background: #341F16;
+        background: #24506A;
       }
-      body { margin: 0; background: #EAEAEA }
-      /* Space look: the night sky, Aqua Splash on the bar, a nebula-indigo wipe */
-      html[data-theme="space"] body { background: #070B1A }
-      html[data-theme="space"] #boot { background: radial-gradient(900px 560px at 85% -10%, rgba(133, 206, 209, .18), transparent 62%), #070B1A; color: #B4C3D3 }
-      html[data-theme="space"] #boot.open { background: transparent }
-      html[data-theme="space"] #boot-brand { color: #E8F1F7 }
-      html[data-theme="space"] #boot-track { background: #233056 }
-      html[data-theme="space"] #boot-bar { background: #85CED1 }
-      html[data-theme="space"] #boot-pct { color: #8E9FB5 }
-      html[data-theme="space"] #boot-wipe { background: #1C1F4E }
-      html[data-theme="space"] #boot-g stop:first-child { stop-color: #A6DEE0 }
-      html[data-theme="space"] #boot-g stop:last-child { stop-color: #4FA9AE }
-      html[data-theme="space"] #boot-brand rect:first-of-type { fill: #D7E3F4 }
-      html[data-theme="space"] #boot-brand rect:last-of-type { fill: #8E9FB5 }
+      body { margin: 0; background: #F3ECDF }
+      /* Above: light mode (Coast). */
+      /* Dark mode (Cosmos): the night sky, Aqua Splash on the bar, a nebula-indigo wipe */
+      html[data-theme="cosmos"] body { background: #070B1A }
+      html[data-theme="cosmos"] #boot { background: radial-gradient(900px 560px at 85% -10%, rgba(133, 206, 209, .18), transparent 62%), #070B1A; color: #B4C3D3 }
+      html[data-theme="cosmos"] #boot.open { background: transparent }
+      html[data-theme="cosmos"] #boot-brand { color: #E8F1F7 }
+      html[data-theme="cosmos"] #boot-track { background: #233056 }
+      html[data-theme="cosmos"] #boot-bar { background: #85CED1 }
+      html[data-theme="cosmos"] #boot-pct { color: #8E9FB5 }
+      html[data-theme="cosmos"] #boot-wipe { background: #1C1F4E }
+      html[data-theme="cosmos"] #boot-g stop:first-child { stop-color: #A6DEE0 }
+      html[data-theme="cosmos"] #boot-g stop:last-child { stop-color: #4FA9AE }
+      html[data-theme="cosmos"] #boot-brand rect:first-of-type { fill: #D7E3F4 }
+      html[data-theme="cosmos"] #boot-brand rect:last-of-type { fill: #8E9FB5 }
     </style>
   </head>
   <body>
     <div id="boot" role="progressbar" aria-label="Loading LoanMart Insights" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <p id="boot-brand" class="boot-in" style="margin: 0">
         <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-          <defs><linearGradient id="boot-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9EE6C4" /><stop offset="1" stop-color="#3FA97D" /></linearGradient></defs>
+          <defs><linearGradient id="boot-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#85CED1" /><stop offset="1" stop-color="#5487A4" /></linearGradient></defs>
           <circle cx="9" cy="10" r="5" fill="url(#boot-g)" />
           <circle cx="9" cy="22" r="5" fill="url(#boot-g)" opacity=".7" />
-          <rect x="16" y="7" width="13" height="6" rx="3" fill="#341F16" />
-          <rect x="16" y="19" width="9" height="6" rx="3" fill="#6B4232" />
+          <rect x="16" y="7" width="13" height="6" rx="3" fill="#24506A" />
+          <rect x="16" y="19" width="9" height="6" rx="3" fill="#C1A68D" />
         </svg>
         LoanMart Insights
       </p>

@@ -1,94 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
 
-/* Design tokens: a neutral grey page, cards a step lighter with no edge, near-black type and emphasis,
-   mint as the main accent and choco for the dark blocks. Shared by every page. The exported reports and the report preview keep their own colours
-   (.doc below). */
+/* The look's colours (the --ink, --bg, --accent … tokens) are in themes/: coast.css (light mode) and cosmos.css
+   (dark mode), with the few they share in base.css. The rules here use those tokens, apart from a few colours still written in. The
+   exported reports and the report preview keep their own colours (.doc below). */
 .rb {
-  /* Core palette: neutral greys with near-black for emphasis, and two accents: mint (the main one, used most)
-     and choco (the dark blocks and the logo's lines). The page and the menu share --bg; cards sit on it a step
-     lighter, with no edge or shadow. */
-  --ink: #1C1C1C;
-  --ink2: #4A4A4A;
-  --ink3: #626262;
-  /* Active states, links and focus rings (the name is from the old green palette) */
-  --emerald: #3A3A3A;
-  --bg: #EAEAEA;
-  --surface: #F7F7F7;
-  --mist: #E2E2E2;
-  /* Mint: the main accent. The page you're on, highlighted values and words, pills, the AI sparkle.
-     Always with near-black text on it, never as text on a light background (too little contrast). */
-  --mint: #9EE6C4;
-  --mint-hover: #B9EED5;
-  --mint-ink: #1C1C1C;
-  --mint-deep: #3FA97D;
-  --ai: var(--mint);
-  /* Choco: the second accent. The dark hero blocks and the lead tile, with white or mint on them */
-  --choco: #341F16;
-  --choco-soft: #6B4232;
-  /* Text on choco blocks: white, then two warm tints (all at least 5:1 on choco), mint for good, coral for bad */
-  --on-dark: #FFFFFF;
-  --on-dark-2: #DCCBC1;
-  --on-dark-3: #B9A193;
-  --on-dark-neg: #FFB4A0;
-  /* The logo (components/Logo.jsx): mint data dots, choco report lines */
-  --logo-dot-a: var(--mint);
-  --logo-dot-b: var(--mint-deep);
-  --logo-bar-a: var(--choco);
-  --logo-bar-b: var(--choco-soft);
-  --line: #DCDCDC;
-  --line2: #E6E6E6;
-  --card-line: transparent;
-  --card-shadow: none;
-  --field: #FFFFFF;
-  --field-line: #D6D6D6;
-  --btn-line: #CFCFCF;
-  /* The main button: dark choco, a step lighter on hover */
-  --accent: var(--choco);
-  --accent-hover: #4A2E22;
-  --accent-ink: #FFFFFF;
-  --accent-soft: color-mix(in srgb, var(--mint) 35%, transparent);
-  /* Pop-overs (menus, cards, tooltips that float over the page): one shadow for all of them */
-  --pop-shadow: 0 14px 32px -12px rgba(0, 0, 0, .22);
-  --muted-pill: var(--mist);
-  /* Smaller surfaces */
-  --raised: #FFFFFF;
-  --seg-on: #FFFFFF;
-  --hover-line: #B8B8B8;
-  --code-bg: #FAFAFA;
-  --code-preview: #F1F1F1;
-  --bar-bg: rgba(234, 234, 234, .86);
-  --hero-bg: var(--choco);
-  --wire: #CCCCCC;
-  --badge-num-bg: #E4E4E4;
-  --badge-date-bg: color-mix(in srgb, var(--choco) 9%, #FFFFFF);
-  --badge-date: var(--choco);
-  /* SQL colours, as in SSMS (blue keywords, magenta functions, red strings, green comments, grey operators),
-     each a shade deeper than SSMS's own so it reads at WCAG AA on the code background */
-  --sql-keyword: #0000FF;
-  --sql-function: #B000B0;
-  --sql-string: #C80000;
-  --sql-comment: #007A00;
-  --sql-operator: #6B6B6B;
-  /* Meaning. Green is the brand, so it never means "good": positive is teal-blue. Always pair with a sign or word. */
-  --pos: #1F5F7A;
-  --pos-bg: #E2EEF3;
-  --neg: #8E3B2A;
-  --neg-bg: #F6E6E1;
-  --warn: #8A6212;
-  --warn-bg: #F6EDD9;
-  --danger: var(--neg);
-  /* Charts (the same values as SERIES in components/Charts.jsx): near-black for a single series or the one
-     highlighted mark, grey for the rest; when series must be told apart, this order, checked with the dataviz
-     palette validator against --surface (lightness, chroma, colour-blind separation, contrast all pass). */
-  --data-ink: #1C1C1C;
-  --data-muted: #CFCFCF;
-  --data-1: #5F7F00;
-  --data-2: #2F6FB0;
-  --data-3: #C2701F;
-  --data-4: #008C7A;
-  --data-5: #7A52C7;
-  --data-6: #D0607F;
-  --data-other: #BDBDBD;
   --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
   font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
@@ -154,10 +69,21 @@ html,
   justify-content: space-between;
   gap: 24px;
   padding: 14px clamp(16px, 4vw, 48px);
-  background: var(--bar-bg);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
   color: var(--ink2)
+}
+
+/* The bar has no colour of its own, so it matches the page; content scrolling under it is blurred, so the search and
+   buttons stay readable. The blur reaches a little below the bar and fades out, so there's no hard edge. */
+.rb-rail::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -16px;
+  z-index: -1;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 24px), transparent);
+  pointer-events: none
 }
 
 /* The greeting row under every page's top bar (Greeting): "Good afternoon, <name>" and today's date at the left,
@@ -352,11 +278,11 @@ html,
   letter-spacing: 0
 }
 
-/* Mint highlighter: a marker stroke across the lower part of a word. */
+/* Aqua splash highlighter: a marker stroke across the lower part of a word. */
 .rb .hl {
   padding: 0 .08em;
   margin: 0 -.04em;
-  background: linear-gradient(transparent 56%, var(--mint) 56%, var(--mint) 92%, transparent 92%);
+  background: linear-gradient(transparent 56%, var(--aqua-splash) 56%, var(--aqua-splash) 92%, transparent 92%);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone
 }
@@ -512,7 +438,7 @@ html,
 
 .sql-input::selection {
   color: transparent;
-  background: color-mix(in srgb, var(--mint) 60%, transparent)
+  background: color-mix(in srgb, var(--aqua-splash) 60%, transparent)
 }
 
 .sel {
@@ -752,7 +678,7 @@ details.opt[open] summary {
 
 .tb-Boolean {
   background: var(--accent-soft);
-  color: var(--accent)
+  color: var(--accent-strong, var(--accent))
 }
 
 /* Columns step: one row per column (include, name, type, why, sample values) */
@@ -1667,7 +1593,7 @@ details.opt[open] summary {
 }
 
 /* Query step: where the report runs. A title and the environment switch on one line, then the databases as cards
-   you pick one of (a radio group); the chosen card has an ink edge, a mint icon and a check */
+   you pick one of (a radio group); the chosen card has an ink edge, an aqua splash icon and a check */
 .source-head {
   display: flex;
   align-items: flex-start;
@@ -1731,7 +1657,7 @@ details.opt[open] summary {
 }
 
 .db-card:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong, var(--accent));
   outline-offset: 2px
 }
 
@@ -1748,8 +1674,8 @@ details.opt[open] summary {
 }
 
 .db-card.on .db-icon {
-  background: var(--mint);
-  color: var(--mint-ink)
+  background: var(--aqua-splash);
+  color: var(--aqua-splash-ink)
 }
 
 .db-text {
@@ -1844,7 +1770,7 @@ details.opt[open] summary {
 }
 
 .saved-list li.on {
-  border-color: var(--accent);
+  border-color: var(--accent-strong, var(--accent));
   background: var(--accent-soft)
 }
 
@@ -2122,7 +2048,7 @@ body {
 }
 
 .slicer-cell.over {
-  border-color: var(--accent) !important;
+  border-color: var(--accent-strong, var(--accent)) !important;
   background: var(--accent-soft)
 }
 
@@ -2181,7 +2107,7 @@ body {
 }
 
 .slicer-grip:focus-visible {
-  outline: 2px solid var(--accent)
+  outline: 2px solid var(--accent-strong, var(--accent))
 }
 
 .slicer-grip:active {
@@ -2236,8 +2162,8 @@ body {
 }
 
 .grid-step-btn:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent)
+  border-color: var(--accent-strong, var(--accent));
+  color: var(--accent-strong, var(--accent))
 }
 
 .grid-step-btn:disabled {
@@ -2376,9 +2302,9 @@ body {
 .doc .slicer-bar .inp:focus,
 .doc .slicer-bar .sel:focus,
 .doc .pick summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong, var(--accent));
   outline-offset: 1px;
-  border-color: var(--accent)
+  border-color: var(--accent-strong, var(--accent))
 }
 
 .doc .slicer-bar .sel option {
@@ -2397,7 +2323,7 @@ body {
 }
 
 .doc .slicer-reset {
-  color: var(--accent);
+  color: var(--accent-strong, var(--accent));
   font-weight: 600
 }
 
@@ -2445,7 +2371,7 @@ body {
 }
 
 .slicer-name:focus-visible {
-  outline: 2px solid var(--accent)
+  outline: 2px solid var(--accent-strong, var(--accent))
 }
 
 .slicer-rename {
@@ -2476,7 +2402,7 @@ body {
   margin: 0
 }
 
-/* AI features carry the sparkle, in pale mint */
+/* AI features carry the sparkle, in pale aqua splash */
 .ai-spark {
   color: var(--ai);
   flex: none;
@@ -2564,7 +2490,7 @@ body {
 }
 
 /* The hero card: the screen's single dark choco block, and its focal point. Use it once per screen.
-   Inside it the palette flips: light warm text, frosted fields, a mint pill for the main action, mint for AI. */
+   Inside it the palette flips: light warm text, frosted fields, an aqua splash pill for the main action, aqua splash for AI. */
 .rb .hero {
   --ink: var(--on-dark);
   --ink2: var(--on-dark-2);
@@ -2572,12 +2498,12 @@ body {
   --field: rgba(255, 255, 255, .06);
   --field-line: rgba(255, 255, 255, .16);
   --btn-line: rgba(255, 255, 255, .3);
-  /* The main action on a hero card is a mint pill */
-  --accent: var(--mint);
-  --accent-hover: var(--mint-hover);
-  --accent-ink: var(--mint-ink);
+  /* The main action on a hero card is an aqua splash pill */
+  --accent: var(--aqua-splash);
+  --accent-hover: var(--aqua-splash-hover);
+  --accent-ink: var(--aqua-splash-ink);
   --accent-soft: rgba(255, 255, 255, .1);
-  --emerald: var(--mint);
+  --emerald: var(--aqua-splash);
   --danger: var(--on-dark-neg);
   --sql-keyword: #6CB4F5;
   --sql-function: #E38CE8;
@@ -2869,7 +2795,7 @@ html {
   color: var(--ink2)
 }
 
-/* The first tile, the number the view leads with: white on near-black; the change in mint or a light coral */
+/* The first tile, the number the view leads with: white on near-black; the change in aqua splash or a light coral */
 .ch-card.ch-tile-lead {
   background: var(--choco);
   color: var(--on-dark)
@@ -2884,7 +2810,7 @@ html {
 }
 
 .ch-tile-lead .ch-change.up {
-  color: var(--mint)
+  color: var(--aqua-splash)
 }
 
 .ch-tile-lead .ch-change.down {
@@ -2969,7 +2895,7 @@ html {
 
 /* The largest bar */
 .ch-bar.top {
-  background: var(--mint)
+  background: var(--aqua-splash)
 }
 
 .ch-bar-value {
@@ -3032,7 +2958,7 @@ html {
 
 /* The largest part */
 .ch-part-fill.top {
-  background: var(--mint)
+  background: var(--aqua-splash)
 }
 
 .ch-part-pct {
@@ -3044,7 +2970,7 @@ html {
 }
 
 .ch-part-fill .ch-part-pct {
-  color: var(--mint-ink)
+  color: var(--aqua-splash-ink)
 }
 
 .ch-part-value {
@@ -3120,13 +3046,13 @@ html {
 }
 
 .ch-end {
-  fill: var(--mint-ink);
+  fill: var(--aqua-splash-ink);
   font-size: 12.5px;
   font-weight: 600
 }
 
 .ch-end-pill {
-  fill: var(--mint)
+  fill: var(--aqua-splash)
 }
 
 .ch-tip {
@@ -3232,8 +3158,8 @@ html {
   min-width: 0
 }
 
-/* A white panel floating on the page's grey, with rounded corners. Minimizing narrows it to the icons; the icons
-   stay where they are (26px from the panel's edge: 14px panel padding + 12px link padding) */
+/* A white panel floating on the page's grey, with rounded corners. Minimizing narrows it to a slim
+   capsule of icons (see "Minimized" below) */
 .side-nav {
   --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
   position: sticky;
@@ -3247,10 +3173,10 @@ html {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 16px 14px;
+  padding: 16px 8px 8px; /* the same minimized, so the icons don't move when it opens or closes */
   background: var(--surface);
   border-radius: 20px;
-  transition: width var(--side-ease)
+  transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
 }
 
 /* The logo and name, and the button that minimizes the menu */
@@ -3324,10 +3250,30 @@ html {
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--ink3);
+  position: relative;
+  transition: color .16s ease
+}
+
+/* The thin lines at both ends of each group, shown when the menu is minimized: one in place of each heading, and one
+   above the menu's foot */
+.side-group::after,
+.side-foot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--line);
+  opacity: 0;
   transition: opacity .16s ease
 }
 
-/* Each link is a 44px row; the page you're on is a mint pill */
+.side-foot::before {
+  top: 0
+}
+
+/* Each link is a 44px row; the page you're on is an aqua splash pill */
 .side-link {
   display: flex;
   align-items: center;
@@ -3340,7 +3286,7 @@ html {
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
-  transition: gap var(--side-ease), background .15s ease, color .15s ease
+  transition: gap var(--side-ease), border-radius var(--side-ease), background .15s ease, color .15s ease
 }
 
 .side-link:hover {
@@ -3348,16 +3294,16 @@ html {
 }
 
 .side-link.current {
-  background: var(--mint);
-  color: var(--mint-ink);
+  background: var(--aqua-splash);
+  color: var(--aqua-splash-ink);
   font-weight: 600
 }
 
 .side-link.current:hover {
-  background: var(--mint-hover)
+  background: var(--aqua-splash-hover)
 }
 
-/* Once SideNav has placed it, one mint pill sits behind the page you're on and slides to the next page */
+/* Once SideNav has placed it, one aqua splash pill sits behind the page you're on and slides to the next page */
 .side-nav nav {
   position: relative
 }
@@ -3369,7 +3315,7 @@ html {
   right: 0;
   height: var(--pill-h, 44px);
   border-radius: 14px;
-  background: var(--mint);
+  background: var(--aqua-splash);
   transform: translateY(var(--pill-y, 0));
   opacity: 0;
   pointer-events: none
@@ -3396,7 +3342,7 @@ html {
 }
 
 .has-pill:has(.side-link.current:hover) > .side-pill {
-  background: var(--mint-hover)
+  background: var(--aqua-splash-hover)
 }
 
 /* Page changes cross-fade the page (main.jsx); the menu stays live so the pill's slide shows */
@@ -3416,10 +3362,20 @@ html {
   flex: none
 }
 
-/* Minimized: only the icons and the logo show; click the logo to expand */
+/* Minimized: only the icons and the logo show; click the logo to expand. The panel is a capsule: its radius is half
+   its 60px width, so both ends are half circles. 8px of padding leaves 44px, the height of a link, so each
+   highlight is a circle. */
 @media (min-width: 861px) {
   .side-nav.mini {
-    width: 72px
+    width: 60px;
+    border-radius: 30px;
+    scrollbar-width: none /* on short screens a scrollbar would squeeze the circles */
+  }
+
+  /* 22px, not 50%, so the pill stays a capsule while it stretches between links */
+  .side-nav.mini .side-link,
+  .side-nav.mini .side-pill {
+    border-radius: 22px
   }
 
   .side-nav.mini .side-label {
@@ -3427,9 +3383,14 @@ html {
     opacity: 0
   }
 
-  /* Headings keep their space, so the icons below them don't move up */
+  /* Headings keep their space, so the icons below them don't move up; a thin line separates the groups instead */
   .side-nav.mini .side-group {
-    opacity: 0
+    color: transparent
+  }
+
+  .side-nav.mini .side-group::after,
+  .side-nav.mini .side-foot::before {
+    opacity: 1
   }
 
   .side-nav.mini .side-link,
@@ -3456,8 +3417,9 @@ html {
 }
 
 /* The signed-in person (UserBadge), at the bottom of the side menu: a row with the picture, name and role, which
-   opens a card with Sign out. The picture lines up with the menu's icons (36px from the panel's edge to its middle) */
+   opens a card with Sign out. The picture lines up with the middle of the menu's icons */
 .side-foot {
+  position: relative;
   margin-top: auto;
   padding-top: 12px
 }
@@ -3471,7 +3433,7 @@ html {
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 52px;
+  height: 44px;
   padding: 0 10px 0 7px;
   border: 0;
   border-radius: 14px;
@@ -3509,7 +3471,8 @@ html {
 
 @media (min-width: 861px) {
   .side-nav.mini .user-btn {
-    gap: 0
+    gap: 0;
+    border-radius: 22px
   }
 
   .side-nav.mini .user-btn .lp-icon {
@@ -3666,29 +3629,6 @@ html {
   }
 }
 
-/* RichText: paragraphs and nested bullet lists from the knowledge base */
-.rich > * + * {
-  margin-top: 8px
-}
-
-.rich p {
-  margin: 0
-}
-
-.rich ul {
-  margin: 0;
-  padding-left: 20px
-}
-
-.rich ul ul {
-  margin-top: 2px
-}
-
-.rich li + li {
-  margin-top: 2px
-}
-
-
 /* ── Knowledge page (#/knowledge): every knowledge item, how sure we are of it, and its open questions ── */
 .kn-dot {
   --k: var(--ink2);
@@ -3842,7 +3782,7 @@ html {
 }
 
 .kn-group-row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong, var(--accent));
   outline-offset: -2px
 }
 
@@ -3914,7 +3854,7 @@ html {
 
 .kn-item-open:focus-visible,
 .kn-link:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong, var(--accent));
   outline-offset: 2px;
   border-radius: 4px
 }
@@ -4114,7 +4054,7 @@ html {
 /* A column's status colours, the same on every page (kn-cs-* in the Knowledge columns, cv-col-* in Coverage):
    defined like a confirmed table, incomplete a light amber next to the solid amber of open questions, not used
    like a not-used table */
-.kn-cs-defined, .cv-col-defined { --k: var(--mint) }
+.kn-cs-defined, .cv-col-defined { --k: var(--aqua-splash) }
 .kn-cs-todo, .cv-col-todo { --k: var(--warn) }
 .kn-cs-undefined, .cv-col-undefined { --k: var(--warn-bg) }
 .kn-cs-not_used, .cv-col-not_used { --k: var(--line) }
@@ -4437,7 +4377,7 @@ html {
   cursor: pointer
 }
 .kn-cols-add:hover,
-.kn-cols-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent) }
+.kn-cols-add[aria-expanded="true"] { color: var(--accent-strong, var(--accent)); border-color: var(--accent-strong, var(--accent)) }
 .kn-cols-addrow td { background: var(--accent-soft) }
 .kn-add-form {
   display: grid;
@@ -4782,6 +4722,23 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere
 }
+
+/* A table's columns in the metadata panel, across its full width: name, meaning, data type, values */
+.kn-field-full { grid-template-columns: minmax(0, 1fr); gap: 4px }
+.kn-col-groups { min-width: 620px }
+.kn-cg-name { width: 29% }
+.kn-cg-vals { width: 25% }
+.kn-col-groups .kn-cw-type { width: 134px }
+.kn-col-groups thead th, .kn-col-groups .kn-cols-row td { padding-left: 8px; padding-right: 8px }
+.kn-col-groups .kn-inline-code { display: inline-block; max-width: 100% }
+.kn-col-groups th:first-child, .kn-col-groups .kn-cols-row td:first-child { padding-left: 0 }
+.kn-col-none { color: var(--ink3) }
+.kn-col-values { display: grid; gap: 3px; font-size: 12.5px }
+.kn-col-values > div { display: grid; grid-template-columns: minmax(1.5em, max-content) minmax(0, 1fr); gap: 8px }
+.kn-col-values b { font-weight: 600; max-width: 110px }
+.kn-col-values .kn-more { justify-self: start }
+
+.kn-code-list { display: inline-flex; flex-wrap: wrap; gap: 4px }
 
 .kn-code {
   display: block;
@@ -5204,7 +5161,9 @@ html {
 /* Moving to another page (main.jsx): the old page fades out as the new one fades and rises in; the menu stays
    still. Browsers without view transitions keep the simple fade-in above. */
 @supports (view-transition-name: none) {
-  .app-page {
+  /* Only during the move: a named element hides the page's background from backdrop-filter, so the top bar's blur
+     would be drawn over the sharp text instead of replacing it */
+  .page-moving .app-page {
     view-transition-name: page
   }
 
@@ -5224,7 +5183,7 @@ html {
     animation: page-in .32s cubic-bezier(.2, 0, 0, 1) .06s both
   }
 
-  /* The menu only changes its mint pill: a quick cross-fade */
+  /* The menu only changes its aqua splash pill: a quick cross-fade */
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: .2s
@@ -5252,7 +5211,7 @@ html {
 }
 
 .cv-incomplete { --k: var(--warn) }
-.cv-complete { --k: var(--mint) }
+.cv-complete { --k: var(--aqua-splash) }
 
 .cv-bar,
 .cv-colbar {
@@ -5404,7 +5363,7 @@ button.cv-chip:hover { border-color: var(--hover-line) }
   font-weight: 600
 }
 
-.cv-ready-ready { background: var(--mint); color: var(--mint-ink) }
+.cv-ready-ready { background: var(--aqua-splash); color: var(--aqua-splash-ink) }
 .cv-ready-gaps { background: var(--warn-bg); color: var(--warn) }
 
 .cv-layout { margin-left: auto }
@@ -5473,117 +5432,6 @@ button.cv-chip:hover { border-color: var(--hover-line) }
   margin-bottom: 0
 }
 
-/* ── Space theme ─────────────────────────────────────────────────────────────────────────────────────────────────
-   "A place in space", around PANTONE 14-4812 Aqua Splash (#85CED1), the Pantone Color of the Year 2027: a deep
-   night-blue page with a faint starfield, an aqua planet-glow at the top right and a violet nebula at the bottom
-   left. Panels float over it in a dark blue a step lighter. Aqua Splash takes mint's place as the main accent, always
-   with dark text on it; the dark hero blocks are a nebula indigo. Turned on by <html data-theme="space"> (theme.js);
-   the reports and the report preview keep their light paper colours (.doc, .rt-wrap set their own). */
-html[data-theme="space"] .rb {
-  --ink: #E8F1F7;
-  --ink2: #B4C3D3;
-  --ink3: #8E9FB5;
-  --emerald: #85CED1;
-  --bg: #070B1A;
-  --surface: #0F162E;
-  --mist: #1A2442;
-  /* Aqua Splash, the main accent */
-  --mint: #85CED1;
-  --mint-hover: #A6DEE0;
-  --mint-ink: #061423;
-  --mint-deep: #4FA9AE;
-  /* The dark blocks: a nebula indigo */
-  --choco: #1C1F4E;
-  --choco-soft: #3D4194;
-  --on-dark: #FFFFFF;
-  --on-dark-2: #CBD0F3;
-  --on-dark-3: #A5ABDB;
-  --on-dark-neg: #FFB4A0;
-  /* The logo's report lines, light enough to read on the dark menu */
-  --logo-bar-a: #D7E3F4;
-  --logo-bar-b: #8E9FB5;
-  --line: #233056;
-  --line2: #1B2647;
-  --card-line: rgba(133, 206, 209, .09);
-  --card-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 18px 40px -24px rgba(0, 0, 0, .7);
-  --field: #0A1127;
-  --field-line: #2A3961;
-  --btn-line: #33436E;
-  /* The main button: Aqua Splash with dark text */
-  --accent: #85CED1;
-  --accent-hover: #A6DEE0;
-  --accent-ink: #061423;
-  --accent-soft: rgba(133, 206, 209, .16);
-  --pop-shadow: 0 18px 44px -12px rgba(0, 0, 0, .65);
-  --muted-pill: var(--mist);
-  --raised: #152041;
-  --seg-on: #23315C;
-  --hover-line: #4A5E92;
-  --code-bg: #0A1127;
-  --code-preview: #0D152E;
-  --bar-bg: rgba(7, 11, 26, .72);
-  --hero-bg: var(--choco);
-  --wire: #2E3D66;
-  --badge-num-bg: #1E2A4D;
-  --badge-date-bg: rgba(133, 206, 209, .14);
-  --badge-date: #A6DEE0;
-  /* SQL colours, lifted to read on the dark code background */
-  --sql-keyword: #82B1FF;
-  --sql-function: #E59AEA;
-  --sql-string: #FF9E8F;
-  --sql-comment: #86D493;
-  --sql-operator: #9DABBF;
-  /* Meaning, lifted for the dark: blue-aqua good, coral bad, amber caution */
-  --pos: #8CCBEA;
-  --pos-bg: rgba(140, 203, 234, .14);
-  --neg: #FF9E8F;
-  --neg-bg: rgba(255, 158, 143, .13);
-  --warn: #F2C46B;
-  --warn-bg: rgba(242, 196, 107, .13);
-  --data-ink: #E8F1F7;
-  --data-muted: #3A4A73;
-  --data-other: #55658C;
-  color-scheme: dark;
-  background: transparent
-}
-
-/* The sky: behind every page, fixed while the page scrolls */
-html[data-theme="space"],
-html[data-theme="space"] body { background: #070B1A }
-
-/* Orion and Canis Major, the dog that follows him across the night sky, in the top right corner: their real stars,
-   from their sky positions (east to the left), sized by brightness, tilted so the pair runs across rather than down.
-   Follow Orion's belt down to the left and you reach Sirius. The Orion nebula glows in the sword. Not repeated like
-   the starfield. */
-html[data-theme="space"] .rb.app-frame {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 526 469'%3E%3Cdefs%3E%3CradialGradient id='n'%3E%3Cstop offset='0' stop-color='%23E7A6E0' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%239A7BE0' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='h'%3E%3Cstop offset='0.0' stop-color='%23fff' stop-opacity='0.28'/%3E%3Cstop offset='0.083' stop-color='%23fff' stop-opacity='0.2712'/%3E%3Cstop offset='0.167' stop-color='%23fff' stop-opacity='0.2463'/%3E%3Cstop offset='0.25' stop-color='%23fff' stop-opacity='0.2093'/%3E%3Cstop offset='0.333' stop-color='%23fff' stop-opacity='0.166'/%3E%3Cstop offset='0.417' stop-color='%23fff' stop-opacity='0.1224'/%3E%3Cstop offset='0.5' stop-color='%23fff' stop-opacity='0.0833'/%3E%3Cstop offset='0.583' stop-color='%23fff' stop-opacity='0.0519'/%3E%3Cstop offset='0.667' stop-color='%23fff' stop-opacity='0.0292'/%3E%3Cstop offset='0.75' stop-color='%23fff' stop-opacity='0.0145'/%3E%3Cstop offset='0.833' stop-color='%23fff' stop-opacity='0.006'/%3E%3Cstop offset='0.917' stop-color='%23fff' stop-opacity='0.0017'/%3E%3Cstop offset='1.0' stop-color='%23fff' stop-opacity='0.0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='341.8' cy='277.0' rx='10' ry='13' fill='url(%23n)' transform='rotate(28 341.8 277.0)'/%3E%3Ccircle cx='358.5' cy='140.9' r='13.0' fill='url(%23h)'/%3E%3Ccircle cx='358.5' cy='140.9' r='2.9' fill='%23FFC29E' fill-opacity='1'/%3E%3Ccircle cx='374.0' cy='325.9' r='13.9' fill='url(%23h)'/%3E%3Ccircle cx='374.0' cy='325.9' r='3.08' fill='%23D6E9FF' fill-opacity='1'/%3E%3Ccircle cx='419.2' cy='185.2' r='10.9' fill='url(%23h)'/%3E%3Ccircle cx='419.2' cy='185.2' r='2.42' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='373.0' cy='235.9' r='9.7' fill='url(%23h)'/%3E%3Ccircle cx='373.0' cy='235.9' r='2.15' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='359.4' cy='238.9' r='10.7' fill='url(%23h)'/%3E%3Ccircle cx='359.4' cy='238.9' r='2.37' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='346.0' cy='240.1' r='10.5' fill='url(%23h)'/%3E%3Ccircle cx='346.0' cy='240.1' r='2.33' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='294.6' cy='300.3' r='9.9' fill='url(%23h)'/%3E%3Ccircle cx='294.6' cy='300.3' r='2.2' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='414.1' cy='141.9' r='1.62' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='339.0' cy='281.4' r='1.89' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='344.4' cy='271.7' r='1.1' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='504.0' cy='187.2' r='1.1' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='506.4' cy='202.7' r='1.18' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='499.5' cy='220.9' r='1.71' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='490.4' cy='231.4' r='1.49' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='469.1' cy='256.0' r='1.49' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='456.2' cy='257.4' r='1.14' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='353.4' cy='112.8' r='1.32' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='367.5' cy='62.3' r='1.18' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='355.2' cy='62.1' r='1.14' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='422.8' cy='29.3' r='1.18' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='402.3' cy='20.0' r='1.1' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='140.9' cy='298.5' r='16.9' fill='url(%23h)'/%3E%3Ccircle cx='140.9' cy='298.5' r='3.76' fill='%23DCEBFF' fill-opacity='1'/%3E%3Ccircle cx='183.2' cy='335.0' r='10.1' fill='url(%23h)'/%3E%3Ccircle cx='183.2' cy='335.0' r='2.24' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='70.0' cy='399.5' r='11.1' fill='url(%23h)'/%3E%3Ccircle cx='70.0' cy='399.5' r='2.46' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='59.0' cy='364.4' r='10.5' fill='url(%23h)'/%3E%3Ccircle cx='59.0' cy='364.4' r='2.33' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='20.0' cy='376.7' r='9.3' fill='url(%23h)'/%3E%3Ccircle cx='20.0' cy='376.7' r='2.06' fill='%23F2F8FC' fill-opacity='1'/%3E%3Ccircle cx='139.8' cy='449.0' r='1.8' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='105.7' cy='267.4' r='1.32' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='116.4' cy='289.2' r='1.18' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='140.3' cy='245.1' r='1.32' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='94.7' cy='358.4' r='1.4' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='78.0' cy='345.6' r='1.8' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='67.3' cy='386.3' r='1.58' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3Ccircle cx='148.7' cy='331.4' r='1.4' fill='%23F2F8FC' fill-opacity='0.8'/%3E%3C/svg%3E"),
-    radial-gradient(1100px 680px at 92% -12%, rgba(133, 206, 209, .20), transparent 62%),
-    radial-gradient(900px 620px at -8% 112%, rgba(118, 92, 214, .20), transparent 60%),
-    radial-gradient(1.2px 1.2px at 22px 34px, rgba(255, 255, 255, .85) 50%, transparent 52%),
-    radial-gradient(1px 1px at 140px 90px, rgba(255, 255, 255, .6) 50%, transparent 52%),
-    radial-gradient(1.4px 1.4px at 260px 180px, rgba(166, 222, 224, .9) 50%, transparent 52%),
-    radial-gradient(1px 1px at 80px 230px, rgba(255, 255, 255, .5) 50%, transparent 52%),
-    radial-gradient(1px 1px at 330px 40px, rgba(255, 255, 255, .55) 50%, transparent 52%),
-    radial-gradient(1.6px 1.6px at 190px 310px, rgba(255, 255, 255, .75) 50%, transparent 52%),
-    #070B1A;
-  background-size: min(46vw, 760px) auto, auto, auto, 360px 360px, 360px 360px, 360px 360px, 360px 360px, 360px 360px, 360px 360px, auto;
-  background-position: right 3vw top 7vh, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
-  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, repeat, repeat, repeat, repeat, no-repeat;
-  background-attachment: fixed
-}
-
-/* The menu and panels float over the stars */
-html[data-theme="space"] .side-nav { background: rgba(15, 22, 46, .88); border: 1px solid var(--card-line); backdrop-filter: blur(10px) }
-html[data-theme="space"] .panel { background: rgba(15, 22, 46, .9); backdrop-filter: blur(8px) }
-
-/* Plain text links: Aqua Splash, not the browser's blue and purple (styled links and buttons keep their own) */
-html[data-theme="space"] .rb a:not([class]) { color: var(--mint); text-underline-offset: 3px }
-html[data-theme="space"] .rb a:not([class]):hover { color: var(--mint-hover) }
-
-/* The few controls that were white */
-html[data-theme="space"] .grid-step-btn,
-html[data-theme="space"] .slicer-rename { background: var(--raised) }
 .doc .slicer-rename { background: #fff }
 
 /* The switch in the menu's foot */
@@ -5592,8 +5440,9 @@ html[data-theme="space"] .slicer-rename { background: var(--raised) }
   align-items: center;
   gap: 10px;
   width: 100%;
+  height: 44px;
   margin-bottom: 8px;
-  padding: 8px 12px;
+  padding: 0 12px;
   font: inherit;
   font-size: var(--fs-small);
   color: var(--ink2);
@@ -5605,7 +5454,9 @@ html[data-theme="space"] .slicer-rename { background: var(--raised) }
 }
 
 .theme-switch:hover { color: var(--ink); border-color: var(--hover-line) }
-.side-nav.mini .theme-switch { justify-content: center; padding: 8px 0 }
+@media (min-width: 861px) {
+  .side-nav.mini .theme-switch { gap: 0; border-radius: 22px }
+}
 
 /* A data type set in the table file, for a table the schema file doesn't list: plain until clicked */
 .kn-type-edit { display: inline-flex; flex-direction: column; gap: 2px; max-width: 100% }
@@ -5617,9 +5468,9 @@ html[data-theme="space"] .slicer-rename { background: var(--raised) }
   padding: 0;
   cursor: pointer
 }
-.kn-type-quiet:hover .kn-type { border-color: var(--accent) }
+.kn-type-quiet:hover .kn-type { border-color: var(--accent-strong, var(--accent)) }
 .kn-type-add { color: var(--ink3); font-size: 12px }
-.kn-type-quiet:hover .kn-type-add { color: var(--accent) }
+.kn-type-quiet:hover .kn-type-add { color: var(--accent-strong, var(--accent)) }
 .kn-type-err { font-size: 11px }
 
 .kn-type-menu { min-width: 200px; gap: 4px }
@@ -5638,7 +5489,7 @@ html[data-theme="space"] .slicer-rename { background: var(--raised) }
 .kn-type-menu button.on { background: var(--accent-soft); font-weight: 600 }
 .kn-type-note { color: var(--ink3); font-size: 11px }
 .kn-type-menu .kn-type-clear { color: var(--ink2); border-top: 1px solid var(--line); border-radius: 0 0 6px 6px }
-.kn-type-menu .kn-type-own { color: var(--accent); border-top: 1px solid var(--line); border-radius: 0 }
+.kn-type-menu .kn-type-own { color: var(--accent-strong, var(--accent)); border-top: 1px solid var(--line); border-radius: 0 }
 .kn-type-menu .kn-type-use { display: flex; align-items: baseline; gap: 6px; padding: 4px 10px; background: var(--accent-soft) }
 .kn-type-hint { color: var(--ink3); font-size: 11px; padding: 0 4px }
 
