@@ -13,12 +13,12 @@
 html[data-theme="coast"] {
   --seed-pearl: #E6DAC4;       /* PANTONE 12-0703 */
   --sun-kiss: #EBD1BB;         /* PANTONE 12-1009 */
-  --cuban-sand: #C1A68D;       /* PANTONE 15-1314 */
-  --dolphin: #9A9296;          /* PANTONE 16-1510 */
   --foam-green: #B4C79C;       /* PANTONE 14-0217 */
   --surf-spray: #B4C8C2;       /* PANTONE 14-4807 */
-  --niagara: #5487A4;          /* PANTONE 17-4123 */
   --aqua-splash: #85CED1;      /* PANTONE 14-4812 */
+  --cuban-sand: #C1A68D;       /* PANTONE 15-1314 */
+  --dolphin: #9A9296;          /* PANTONE 16-1510 */
+  --niagara: #5487A4;          /* PANTONE 17-4123 */
   --deep-sea-coral: #D9615B;   /* PANTONE 18-1649 */
 
   /* The page: Seed Pearl sand */

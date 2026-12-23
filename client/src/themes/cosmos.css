@@ -12,13 +12,13 @@
 
 html[data-theme="cosmos"] {
   --aqua-splash: #85CED1;      /* PANTONE 14-4812 */
-  --galaxy-blue: #2A4B7C;      /* PANTONE 19-4055 */
   --cosmic-sky: #AAAAC4;       /* PANTONE 15-3909 */
-  --troposphere: #76849B;      /* PANTONE 17-3926 */
-  --moonscape: #725F69;        /* PANTONE 17-1708 */
-  --striking-purple: #944E87;  /* PANTONE 18-3025 */
   --moonlite-mauve: #D28FB0;   /* PANTONE 16-2614 */
+  --moonscape: #725F69;        /* PANTONE 17-1708 */
+  --troposphere: #76849B;      /* PANTONE 17-3926 */
   --virtual-pink: #C6174E;     /* PANTONE 18-1856 */
+  --striking-purple: #944E87;  /* PANTONE 18-3025 */
+  --galaxy-blue: #2A4B7C;      /* PANTONE 19-4055 */
 
   /* The page: Galaxy Blue taken down to near black */
   --sky: color-mix(in oklab, var(--galaxy-blue) 18%, #03050F)
