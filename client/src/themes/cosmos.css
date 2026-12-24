@@ -43,7 +43,6 @@ html[data-theme="cosmos"] .rb {
   --mist: color-mix(in oklab, var(--galaxy-blue) 42%, #070B1D);
   --raised: color-mix(in oklab, var(--galaxy-blue) 38%, #060A1B);
   --muted-pill: var(--mist);
-  --bar-bg: color-mix(in srgb, var(--sky) 72%, transparent);
   --card-line: color-mix(in srgb, var(--aqua-splash) 9%, transparent);
   --card-shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 18px 40px -24px rgba(0, 0, 0, .7);
   --pop-shadow: 0 18px 44px -12px rgba(0, 0, 0, .65);

@@ -8,14 +8,11 @@ export const THEMES = ["coast", "cosmos"];
 export const THEME_NAME = { coast: "Coast", cosmos: "Cosmos" };
 export const THEME_MODE = { coast: "light mode", cosmos: "dark mode" };
 export const THEME_ICON = { coast: "coast", cosmos: "planet" };
-// Older names of the looks, so a saved choice carries over: "space" was cosmos; the light looks open in coast
-const OLD_NAME = { space: "cosmos", surfturf: "coast", chocomint: "coast", classic: "coast" };
 
 export function loadTheme() {
   try {
     const saved = localStorage.getItem(KEY);
     if (THEMES.includes(saved)) return saved;
-    if (OLD_NAME[saved]) return OLD_NAME[saved];
   } catch { /* private mode: fall back to the computer's setting */ }
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "cosmos" : "coast";
 }

@@ -11,8 +11,9 @@
 /* ── 1. Palette ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
 html[data-theme="coast"] {
+  --shell: #FCFAF5;
   --seed-pearl: #E6DAC4;       /* PANTONE 12-0703 */
-  --sun-kiss: #EBD1BB;         /* PANTONE 12-1009 */
+  --aspen-gold: #FFD662;       /* PANTONE 13-0850 */
   --foam-green: #B4C79C;       /* PANTONE 14-0217 */
   --surf-spray: #B4C8C2;       /* PANTONE 14-4807 */
   --aqua-splash: #85CED1;      /* PANTONE 14-4812 */
@@ -22,7 +23,7 @@ html[data-theme="coast"] {
   --deep-sea-coral: #D9615B;   /* PANTONE 18-1649 */
 
   /* The page: Seed Pearl sand */
-  --sand-page: color-mix(in oklab, var(--seed-pearl) 40%, #FFF)
+  --sand-page: color-mix(in oklab, var(--seed-pearl) 40%, var(--shell))
 }
 
 
@@ -38,35 +39,39 @@ html[data-theme="coast"] .rb {
   --ink3: color-mix(in oklab, var(--dolphin) 55%, #2A2427);
   --teal: var(--accent-strong);
 
-  /* Surfaces: Seed Pearl sand */
+  /* Surfaces: Shell cards on a Seed Pearl page */
   --bg: var(--sand-page);
-  --surface: color-mix(in oklab, var(--seed-pearl) 12%, #FFF);
-  --mist: color-mix(in oklab, var(--seed-pearl) 75%, #FFF);
+  --surface: var(--shell);
+  --mist: color-mix(in oklab, var(--seed-pearl) 75%, var(--shell));
   --raised: #FFFFFF;
   --muted-pill: var(--mist);
-  --bar-bg: color-mix(in srgb, var(--bg) 84%, transparent);
   --card-line: color-mix(in srgb, var(--niagara) 12%, transparent);
   --card-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 12px 30px -22px color-mix(in srgb, var(--deep-sea) 45%, transparent);
   --pop-shadow: 0 16px 36px -14px color-mix(in srgb, var(--deep-sea) 35%, transparent);
 
-  /* Accent: Aqua Splash with dark text, a touch of Niagara on hover */
+  /* Accent: Aqua Splash with dark text, a touch of Niagara on hover. Hovered and selected rows take a soft
+     Surf Spray fill */
   --aqua-splash-hover: color-mix(in oklab, var(--aqua-splash) 70%, #FFF);
   --aqua-splash-ink: #0C2F3A;
   --aqua-splash-deep: color-mix(in oklab, var(--aqua-splash) 75%, var(--niagara));
   --accent: var(--aqua-splash);
   --accent-hover: color-mix(in oklab, var(--aqua-splash) 85%, var(--niagara));
   --accent-ink: var(--aqua-splash-ink);
-  --accent-soft: color-mix(in srgb, var(--aqua-splash) 28%, transparent);
+  --accent-soft: color-mix(in srgb, var(--surf-spray) 45%, transparent);
   --accent-strong: color-mix(in oklab, var(--aqua-splash) 42%, #0A2E33);
 
-  /* Dark blocks (the hero): Niagara's deep sea, with Surf Spray text */
-  --deep-sea: color-mix(in oklab, var(--niagara) 50%, #0A1E2A);
-  --deep-sea-soft: var(--niagara);
-  --hero-bg: var(--deep-sea);
-  --on-dark: #FFFFFF;
-  --on-dark-2: color-mix(in oklab, var(--surf-spray) 55%, #FFF);
-  --on-dark-3: var(--surf-spray);
-  --on-dark-neg: color-mix(in oklab, var(--deep-sea-coral) 35%, #FFD8D0);
+  /* The deep sea: Niagara, for shadows, the drawer's veil and the logo */
+  --deep-sea: var(--niagara);
+  --deep-sea-soft: color-mix(in oklab, var(--niagara) 70%, var(--surf-spray));
+
+  /* The blocks other themes make dark (the hero, the lead tiles) are a soft Aqua Splash wash here, edged in Aqua
+     Splash, so their "on dark" text is the usual dark ink */
+  --hero-bg: color-mix(in oklab, var(--aqua-splash) 18%, var(--shell));
+  --hero-line: color-mix(in oklab, var(--aqua-splash) 55%, var(--shell));
+  --on-dark: var(--ink);
+  --on-dark-2: var(--ink2);
+  --on-dark-3: var(--ink3);
+  --on-dark-neg: var(--neg);
 
   /* Logo (components/Logo.jsx) */
   --logo-dot-a: var(--aqua-splash);
@@ -77,15 +82,15 @@ html[data-theme="coast"] .rb {
   /* Lines and fields: Seed Pearl with Cuban Sand worked in */
   --line: color-mix(in oklab, var(--seed-pearl) 75%, var(--cuban-sand));
   --line2: color-mix(in oklab, var(--seed-pearl) 55%, #FFF);
-  --field: color-mix(in oklab, var(--sun-kiss) 8%, #FFF);
+  --field: #FFFFFF;
   --field-line: color-mix(in oklab, var(--cuban-sand) 50%, var(--seed-pearl));
   --btn-line: color-mix(in oklab, var(--cuban-sand) 75%, var(--seed-pearl));
   --hover-line: var(--dolphin);
   --wire: var(--field-line);
   --seg-on: #FFFFFF;
 
-  /* Badges: Sun Kiss numbers, Aqua Splash dates */
-  --badge-num-bg: color-mix(in oklab, var(--sun-kiss) 65%, #FFF);
+  /* Badges: Aspen Gold numbers, Aqua Splash dates */
+  --badge-num-bg: color-mix(in oklab, var(--aspen-gold) 55%, #FFF);
   --badge-date-bg: color-mix(in srgb, var(--aqua-splash) 30%, transparent);
   --badge-date: color-mix(in oklab, var(--aqua-splash) 30%, #0A2E33);
 
@@ -99,14 +104,14 @@ html[data-theme="coast"] .rb {
   --sql-comment: #007A00;
   --sql-operator: #6B6B6B;
 
-  /* Meaning: Foam Green turf good, Deep Sea Coral bad, Cuban Sand caution */
+  /* Meaning: Foam Green turf good, Deep Sea Coral bad, Aspen Gold pending */
   --pos: color-mix(in oklab, var(--foam-green) 42%, #1A2A0C);
   --pos-bg: color-mix(in oklab, var(--foam-green) 35%, #FFF);
   --neg: color-mix(in oklab, var(--deep-sea-coral) 55%, #5A1008);
   --neg-bg: color-mix(in oklab, var(--deep-sea-coral) 22%, #FFF);
-  --warn: color-mix(in oklab, var(--cuban-sand) 42%, #3A2208);
-  --warn-bg: color-mix(in oklab, var(--cuban-sand) 28%, #FFF);
-  --warn-mark: var(--cuban-sand);  /* caution as a bar, swatch or edge marker, the same weight as Aqua Splash */
+  --warn: color-mix(in oklab, var(--aspen-gold) 35%, #3A2208);
+  --warn-bg: color-mix(in oklab, var(--aspen-gold) 28%, #FFF);
+  --warn-mark: var(--aspen-gold);  /* pending as a bar, swatch or edge marker, the same weight as Aqua Splash */
 
   /* Charts: deep-sea ink, Cuban Sand for the muted series, Dolphin for "other". The series are base.css's, each
      turned to its palette colour's hue (Aqua Splash, Niagara, Cuban Sand, Dolphin, Foam Green; the palette itself is
@@ -123,8 +128,7 @@ html[data-theme="coast"] .rb {
   --data-other: var(--dolphin)
 }
 
-/* Blocks that set their own accent (the hero card, the report tables, the Loanmart slicer bar) use it as is */
-html[data-theme="coast"] .rb .hero,
+/* Blocks that set their own accent (the report tables, the Loanmart slicer bar) use it as is */
 html[data-theme="coast"] .rt-wrap,
 html[data-theme="coast"] .doc-loanmart .slicer-bar { --accent-strong: var(--accent) }
 
@@ -134,12 +138,12 @@ html[data-theme="coast"] .doc-loanmart .slicer-bar { --accent-strong: var(--acce
 html[data-theme="coast"],
 html[data-theme="coast"] body { background: var(--sand-page) }
 
-/* The beach: a pale sky at the top, the sun's Sun Kiss glow at the top right, sand below, and the turf and the surf
+/* The beach: a pale sky at the top, the warm Aspen Gold sunshine at the top right, sand below, and the turf and the surf
    along the bottom (--art-shore), fixed while the page scrolls */
 html[data-theme="coast"] .rb.app-frame {
   background:
     var(--art-shore),
-    radial-gradient(760px 480px at 90% -8%, color-mix(in srgb, var(--sun-kiss) 85%, transparent), transparent 64%),
+    radial-gradient(760px 480px at 90% -8%, color-mix(in srgb, var(--aspen-gold) 70%, transparent), transparent 64%),
     radial-gradient(900px 520px at 30% -20%, color-mix(in srgb, var(--surf-spray) 55%, transparent), transparent 62%),
     linear-gradient(180deg, color-mix(in oklab, var(--surf-spray) 30%, #FFF) 0, var(--sand-page) 380px),
     var(--sand-page);
@@ -152,11 +156,11 @@ html[data-theme="coast"] .rb.app-frame {
 
 /* ── 4. Components ──────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* Menu and panels: white foam over the sand */
+/* The menu and panels: Shell boxes over the sand */
 html[data-theme="coast"] .side-nav {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   border: 1px solid var(--card-line);
-  backdrop-filter: blur(10px)
+  backdrop-filter: blur(8px)
 }
 
 html[data-theme="coast"] .panel:not(.hero) {
@@ -164,16 +168,47 @@ html[data-theme="coast"] .panel:not(.hero) {
   backdrop-filter: blur(8px)
 }
 
+/* The hero: soft, not dark. styles.css sets it up for a dark block (frosted fields, light code colours, a deep
+   shadow), so it takes back the light values here; its main action stays the Aqua Splash pill */
+html[data-theme="coast"] .rb .hero {
+  --field: #FFFFFF;
+  --field-line: color-mix(in oklab, var(--cuban-sand) 50%, var(--seed-pearl));
+  --btn-line: color-mix(in oklab, var(--cuban-sand) 75%, var(--seed-pearl));
+  --accent-soft: color-mix(in srgb, var(--aqua-splash) 28%, transparent);
+  --teal: var(--accent-strong);
+  --sql-keyword: #0000FF;
+  --sql-function: #B000B0;
+  --sql-string: #C80000;
+  --sql-comment: #007A00;
+  --sql-operator: #6B6B6B;
+  border-color: var(--hero-line);
+  box-shadow: var(--card-shadow)
+}
+
+html[data-theme="coast"] .rb .hero .inp,
+html[data-theme="coast"] .rb .hero .ta { color-scheme: light }
+
+html[data-theme="coast"] .rb .hero .inp:hover,
+html[data-theme="coast"] .rb .hero .ta:hover { border-color: var(--hover-line) }
+
+html[data-theme="coast"] .rb .hero .ai-sql { background: var(--code-preview); color: var(--ink) }
+
+/* The lead tiles on the charts and coverage pages: the same soft wash, with a rise in the deep teal */
+html[data-theme="coast"] .ch-card.ch-tile-lead,
+html[data-theme="coast"] .cv-lead { background: var(--hero-bg); border-color: var(--hero-line) }
+
+html[data-theme="coast"] .ch-tile-lead .ch-change.up { color: var(--accent-strong) }
+
 /* On wide screens the menu's 1px border comes out of its padding */
 @media (min-width: 861px) {
   html[data-theme="coast"] .side-nav { padding: 15px 7px 7px }
 }
 
-/* Plain text links: the deep teal */
-html[data-theme="coast"] .rb a:not([class]) { color: var(--accent-strong); text-underline-offset: 3px }
+/* Plain text links: Niagara a shade deeper, so they read at WCAG AA on the page and the cards */
+html[data-theme="coast"] .rb a:not([class]) { color: color-mix(in oklab, var(--niagara) 70%, #0A1E2A); text-underline-offset: 3px }
 html[data-theme="coast"] .rb a:not([class]):hover { color: var(--ink) }
 
-/* Business terms bars: open questions in Cuban Sand, as on the coverage bars, between the pale "seen" green and
+/* Business terms bars: open questions in Aspen Gold, as on the coverage bars, between the pale "seen" green and
    the deep "confirmed" green */
 html[data-theme="coast"] .kn-bar .kn-open { background: var(--warn-mark); opacity: 1 }
 
@@ -186,5 +221,5 @@ html[data-theme="coast"] .kn-drawer-wrap { background: color-mix(in srgb, var(--
 /* The shore: Foam Green turf, Surf Spray and Aqua Splash waves with a white crest, Niagara deep water with a Deep
    Sea Coral reef in it, Cuban Sand */
 html[data-theme="coast"] .rb.app-frame {
-  --art-shore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 108C170 78 360 92 520 136C620 164 700 194 780 220H0Z' fill='%23B4C79C' fill-opacity='.55'/%3E%3Cpath d='M0 150C140 132 300 140 430 166' fill='none' stroke='%239DB384' stroke-opacity='.5' stroke-width='2'/%3E%3Cpath d='M540 150C690 118 820 160 960 134S1240 108 1440 128V220H540Z' fill='%23B4C8C2' fill-opacity='.55'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158V220H620Z' fill='%2385CED1' fill-opacity='.5'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='2'/%3E%3Cpath d='M700 202C850 186 980 212 1120 196S1340 180 1440 192V220H700Z' fill='%235487A4' fill-opacity='.32'/%3E%3Cpath d='M880 220C890 204 900 192 912 196C918 182 934 176 944 188C952 178 966 176 974 190C984 182 998 184 1004 198C1014 192 1028 196 1032 208C1040 204 1050 208 1054 220Z' fill='%23D9615B' fill-opacity='.6'/%3E%3Cpath d='M0 178C210 164 440 178 640 206L660 220H0Z' fill='%23C1A68D' fill-opacity='.26'/%3E%3C/svg%3E")
+  --art-shore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 108C170 78 360 92 520 136C620 164 700 194 780 220H0Z' fill='%23B4C79C' fill-opacity='.55'/%3E%3Cpath d='M0 150C140 132 300 140 430 166' fill='none' stroke='%239DB384' stroke-opacity='.5' stroke-width='2'/%3E%3Cpath d='M540 150C690 118 820 160 960 134S1240 108 1440 128V220H540Z' fill='%23B4C8C2' fill-opacity='.55'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158V220H620Z' fill='%2385CED1' fill-opacity='.5'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='2'/%3E%3Cpath d='M700 202C850 186 980 212 1120 196S1340 180 1440 192V220H700Z' fill='%235487A4' fill-opacity='.28'/%3E%3Cpath d='M880 220C890 204 900 192 912 196C918 182 934 176 944 188C952 178 966 176 974 190C984 182 998 184 1004 198C1014 192 1028 196 1032 208C1040 204 1050 208 1054 220Z' fill='%23D9615B' fill-opacity='.6'/%3E%3Cpath d='M0 178C210 164 440 178 640 206L660 220H0Z' fill='%23C1A68D' fill-opacity='.26'/%3E%3C/svg%3E")
 }
