@@ -1,7 +1,7 @@
 /* ══ Coast theme: light mode ═════════════════════════════════════════════════════════════════════════════════════
    Turned on by <html data-theme="coast"> (theme.js). Same section order as cosmos.css:
      1. Palette        the Pantone swatches; every other colour is mixed from these
-     2. Tokens         the --ink, --bg, --accent … variables the app reads (styles.css)
+     2. Tokens         the --ink, --bg, --accent … variables the app reads (styles/)
      3. Page           the beach behind every page
      4. Components     the few rules this theme sets on its own
      5. Artwork        the long SVG data URIs, kept out of the way
@@ -168,7 +168,7 @@ html[data-theme="coast"] .panel:not(.hero) {
   backdrop-filter: blur(8px)
 }
 
-/* The hero: soft, not dark. styles.css sets it up for a dark block (frosted fields, light code colours, a deep
+/* The hero: soft, not dark. styles/components.css sets it up for a dark block (frosted fields, light code colours, a deep
    shadow), so it takes back the light values here; its main action stays the Aqua Splash pill */
 html[data-theme="coast"] .rb .hero {
   --field: #FFFFFF;

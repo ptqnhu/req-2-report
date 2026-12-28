@@ -1,7 +1,7 @@
 /* ══ Cosmos theme: dark mode ═════════════════════════════════════════════════════════════════════════════════════
    Turned on by <html data-theme="cosmos"> (theme.js). Same section order as coast.css:
      1. Palette        the Pantone swatches; every other colour is mixed from these
-     2. Tokens         the --ink, --bg, --accent … variables the app reads (styles.css)
+     2. Tokens         the --ink, --bg, --accent … variables the app reads (styles/)
      3. Page           the night sky behind every page
      4. Components     the few rules this theme sets on its own
      5. Artwork        the long SVG data URIs, kept out of the way

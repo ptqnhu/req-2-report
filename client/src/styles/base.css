@@ -1,0 +1,437 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* The look's colours (the --ink, --bg, --accent … tokens) are in themes/: coast.css (light mode) and cosmos.css
+   (dark mode), with the few they share in base.css. The rules here use those tokens, apart from a few colours still written in. The
+   exported reports and the report preview keep their own colours (.doc, in report-preview.css). */
+.rb {
+  --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+  /* Type scale: one ratio (1.25) up from the 16px body text, so each size is 1.25x the one below */
+  --fs-label: 12px;   /* labels: form fields, tiles, the small label above a title, menu group names */
+  --fs-small: 13px;   /* small text: captions, notes */
+  --fs-body: 16px;    /* body */
+  --fs-sub: 20px;     /* subheading: a card's or section's title */
+  --fs-heading: 25px; /* heading: a panel's or drawer's title, a big number */
+  --fs-big: 31px;     /* big heading: the page's own title */
+  --fs-title: 39px;   /* page title: the greeting at the top of every page */
+  --sidebar: 240px;
+  --page-x: 24px;
+  --cols: 12;
+  --gutter: 24px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+.rb * {
+  box-sizing: border-box
+}
+
+.rb h1,
+.rb h2,
+.rb h3,
+.rb p {
+  margin: 0
+}
+
+/* No grey flash on links and buttons when tapped on phones and tablets; hover and focus styles show instead */
+html,
+.rb * {
+  -webkit-tap-highlight-color: transparent
+}
+
+/* Line heights: titles 1.2, paragraphs 1.5. Low specificity, so a component can still set its own */
+:where(.rb) h1 {
+  line-height: 1.2
+}
+
+:where(.rb) p {
+  line-height: 1.5
+}
+
+/* 12-column grid for page content: put it inside the main area and span items with grid-column: span N.
+   Pages that split into side-by-side parts (template step, template designer, report page) use it. */
+.grid-12,
+.tpl-grid,
+.dz-body,
+.rp-layout {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter)
+}
+
+/* Grid overlay (the Grid button in the top bar): the 12 columns drawn over the whole page column (top bar,
+   greeting and main area), between the 24px margins */
+.show-grid .rb-shell::after {
+  --col: calc((100% - (var(--cols) - 1) * var(--gutter)) / var(--cols));
+  content: "";
+  position: absolute;
+  inset: 0 var(--page-x);
+  z-index: 50;
+  pointer-events: none;
+  background: repeating-linear-gradient(to right,
+      color-mix(in srgb, var(--accent) 14%, transparent) 0 var(--col),
+      transparent var(--col) calc(var(--col) + var(--gutter)))
+}
+
+.panel {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--card-line);
+  box-shadow: var(--card-shadow);
+  border-radius: 16px;
+  padding: 24px
+}
+
+.rb-shell,
+.lp-page {
+  position: relative
+}
+
+.panel+.panel {
+  margin-top: 16px
+}
+
+.fld {
+  display: block
+}
+
+.fld-label {
+  display: block;
+  font-weight: 600;
+  font-size: var(--fs-label);
+  margin-bottom: 6px
+}
+
+.fld-hint {
+  font-size: 13px;
+  color: var(--ink2);
+  margin-top: 4px
+}
+
+.inp,
+.sel,
+.ta {
+  font: inherit;
+  font-size: 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: var(--field);
+  color: var(--ink);
+  width: 100%;
+  transition: border-color .15s ease
+}
+
+.inp:hover,
+.sel:hover,
+.ta:hover {
+  border-color: var(--hover-line)
+}
+
+.inp::placeholder,
+.ta::placeholder {
+  color: var(--ink3)
+}
+
+/* The open list of a dropdown is drawn by the browser; give it the app's paper and ink */
+.sel option,
+.sel optgroup {
+  background-color: var(--surface);
+  color: var(--ink)
+}
+
+.sel option:disabled {
+  color: var(--ink3)
+}
+
+.sel option:checked {
+  background-color: var(--mist);
+  color: var(--ink)
+}
+
+.ta {
+  resize: vertical;
+  line-height: 1.55
+}
+
+.ta.code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-ligatures: none; /* show SQL exactly as written: >= stays >= */
+  font-size: 13.5px;
+  background: var(--code-bg)
+}
+
+.sel {
+  padding-right: 6px;
+  width: auto
+}
+
+/* Buttons are pills. Secondary actions are outlined; only one filled (primary) button per view. */
+.btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 8px 18px;
+  border: 1px solid var(--btn-line);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease
+}
+
+.btn:hover {
+  border-color: var(--ink);
+  color: var(--ink)
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none
+  }
+}
+
+.btn:disabled {
+  opacity: .5;
+  cursor: default
+}
+
+/* Primary: filled with the accent (Aqua Splash), a shade deeper on hover */
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink)
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-ink)
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 13px
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--teal);
+  padding-left: 4px;
+  padding-right: 4px
+}
+
+.btn-quiet:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px
+}
+
+.icon-btn {
+  font: inherit;
+  border: 1px solid var(--field-line);
+  background: var(--field);
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+  color: var(--ink2);
+  display: inline-grid;
+  place-items: center
+}
+
+.icon-btn:disabled {
+  opacity: .35;
+  cursor: default
+}
+
+.rb button:focus-visible,
+.rb input:focus-visible,
+.rb select:focus-visible,
+.rb textarea:focus-visible,
+.rb summary:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap
+}
+
+.between {
+  justify-content: space-between
+}
+
+.muted {
+  color: var(--ink2);
+  font-size: 13.5px
+}
+
+.notice {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin-bottom: 14px
+}
+
+.error {
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 500
+}
+
+details.opt {
+  margin-top: 18px;
+  border-top: 1px solid var(--line2);
+  padding-top: 14px
+}
+
+details.opt summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px
+}
+
+details.opt[open] summary {
+  margin-bottom: 8px
+}
+
+/* "Starts on" begins a second setting in the row, so a thin rule sets it apart from the filter kind before it */
+.filter-row .unit.sep {
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line)
+}
+
+/* A keyboard shortcut beside the button it triggers: small, so it reads as a hint */
+.kbd-hint {
+  font-size: 12px;
+  white-space: nowrap
+}
+
+/* The step heading takes focus when the step changes; it isn't a control, so no focus ring */
+.page-head h1:focus {
+  outline: none
+}
+
+.loading {
+  color: var(--ink3);
+  font-size: 13px
+}
+
+/* Menus grow out of the button that opens them: from small at the button's corner (each menu's transform-origin),
+   they swell just past full size and settle */
+@keyframes menu-grow {
+  0% { opacity: 0; transform: scale(.35); animation-timing-function: cubic-bezier(.2, .7, .3, 1) }
+  55% { opacity: 1; transform: scale(1.035); animation-timing-function: cubic-bezier(.4, 0, .4, 1) }
+  100% { opacity: 1; transform: none }
+}
+
+body {
+  margin: 0
+}
+
+.fld-hint a {
+  color: var(--teal)
+}
+
+a.btn {
+  text-decoration: none
+}
+
+/* Always keep room for the scrollbar, so short and long pages are the same width */
+html {
+  scrollbar-gutter: stable
+}
+
+/* Icon (components/Icon.jsx) */
+.lp-icon {
+  flex: none;
+  vertical-align: -0.15em
+}
+
+/* Page and list motion */
+.rb-main {
+  animation: page-in .24s ease-out
+}
+
+.kn-items > .kn-item,
+.tpl-cards > .tpl-card {
+  animation: item-in .28s ease-out both
+}
+
+.kn-items > .kn-item:nth-child(2), .tpl-cards > .tpl-card:nth-child(2) { animation-delay: .03s }
+.kn-items > .kn-item:nth-child(3), .tpl-cards > .tpl-card:nth-child(3) { animation-delay: .06s }
+.kn-items > .kn-item:nth-child(4), .tpl-cards > .tpl-card:nth-child(4) { animation-delay: .09s }
+.kn-items > .kn-item:nth-child(5), .tpl-cards > .tpl-card:nth-child(5) { animation-delay: .12s }
+.kn-items > .kn-item:nth-child(6), .tpl-cards > .tpl-card:nth-child(6) { animation-delay: .15s }
+.kn-items > .kn-item:nth-child(n+7), .tpl-cards > .tpl-card:nth-child(n+7) { animation-delay: .18s }
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(10px) }
+  to { opacity: 1; transform: none }
+}
+
+@keyframes item-in {
+  from { opacity: 0; transform: translateY(8px) }
+  to { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-main,
+  .kn-items > .kn-item,
+  .tpl-cards > .tpl-card { animation: none }
+}
+
+/* Moving to another page (main.jsx): the old page fades out as the new one fades and rises in; the menu stays
+   still. Browsers without view transitions keep the simple fade-in above. */
+@supports (view-transition-name: none) {
+  /* Only during the move: a named element hides the page's background from backdrop-filter, so the top bar's blur
+     would be drawn over the sharp text instead of replacing it */
+  .page-moving .app-page {
+    view-transition-name: page
+  }
+
+  .rb-main {
+    animation: none
+  }
+
+  ::view-transition-group(page) {
+    animation: none
+  }
+
+  ::view-transition-old(page) {
+    animation: page-out .16s cubic-bezier(.4, 0, 1, 1) both
+  }
+
+  ::view-transition-new(page) {
+    animation: page-in .32s cubic-bezier(.2, 0, 0, 1) .06s both
+  }
+
+  /* The menu only changes its aqua splash pill: a quick cross-fade */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: .2s
+  }
+}
+
+@keyframes page-out {
+  from { opacity: 1; transform: none }
+  to { opacity: 0; transform: translateY(-4px) }
+}

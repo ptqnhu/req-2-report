@@ -1,0 +1,376 @@
+/* Filters for readers: the parameter bar SSRS shows above the report, mirrored over the preview.
+   A grid of parameter cells (SSRS's parameter layout); filters are dragged between cells by their handle. */
+.slicer-bar {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--card-line);
+  border-radius: 16px
+}
+
+.slicer-grid {
+  display: grid;
+  gap: 10px 14px
+}
+
+.slicer-cell {
+  min-width: 0;
+  min-height: 62px;
+  border-radius: 8px;
+  border: 1px dashed transparent;
+  transition: background .12s, border-color .12s
+}
+
+/* Empty cells show as faint outlines, and stand out while a filter is being dragged */
+.slicer-cell.empty {
+  border-color: var(--line)
+}
+
+.slicer-bar.is-dragging .slicer-cell {
+  border-color: var(--hover-line)
+}
+
+.slicer-cell.over {
+  border-color: var(--accent-strong, var(--accent)) !important;
+  background: var(--accent-soft)
+}
+
+.slicer-cell.dragging {
+  opacity: .4
+}
+
+.slicer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0
+}
+
+.slicer-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--ink2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.slicer .inp,
+.slicer .sel {
+  width: 100%
+}
+
+/* Drag handle: six dots before the label */
+.slicer-grip {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 18px;
+  margin-left: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink3);
+  cursor: grab
+}
+
+.slicer-grip svg {
+  fill: currentColor
+}
+
+.slicer-grip:hover,
+.slicer-grip:focus-visible {
+  color: var(--ink);
+  background: var(--accent-soft)
+}
+
+.slicer-grip:focus-visible {
+  outline: 2px solid var(--accent-strong, var(--accent))
+}
+
+.slicer-grip:active {
+  cursor: grabbing
+}
+
+.slicer-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ink3)
+}
+
+.slicer-tip {
+  margin-right: auto
+}
+
+.grid-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px
+}
+
+.grid-step-label {
+  color: var(--ink2);
+  font-weight: 600
+}
+
+.grid-step-value {
+  min-width: 14px;
+  text-align: center;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums
+}
+
+.grid-step-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid var(--field-line, #CBD3DF);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer
+}
+
+.grid-step-btn:hover:not(:disabled) {
+  border-color: var(--accent-strong, var(--accent));
+  color: var(--accent-strong, var(--accent))
+}
+
+.grid-step-btn:disabled {
+  opacity: .4;
+  cursor: default
+}
+
+.slicer-col {
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 140px
+}
+
+/* Pick list: a dropdown of checkboxes, like SSRS's multi-value parameters. */
+.pick {
+  position: relative
+}
+
+.pick summary {
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 26px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink2) 50%), linear-gradient(135deg, var(--ink2) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat
+}
+
+.pick summary::-webkit-details-marker {
+  display: none
+}
+
+.pick-pop {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  max-width: 320px;
+  max-height: 280px;
+  overflow: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  box-shadow: var(--pop-shadow)
+}
+
+.pick[open] .pick-pop {
+  transform-origin: 24px top;
+  animation: menu-grow .3s both
+}
+
+.pick-pop label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  cursor: pointer
+}
+
+.pick-pop label:hover {
+  background: var(--accent-soft)
+}
+
+.pick-pop .pick-all {
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  border-radius: 6px 6px 0 0;
+  margin-bottom: 4px
+}
+
+.pick-pop input {
+  accent-color: var(--teal)
+}
+
+/* The readers' current choices under the header, as SSRS prints them. */
+.doc-showing {
+  font-size: 12.5px;
+  color: #4A566E;
+  margin: -6px 0 12px !important
+}
+
+.doc-loanmart .doc-showing {
+  color: #1C2A22;
+  margin: 2px 0 12px !important
+}
+
+/* Filters for readers inside the report: a light strip across the top of the page, like SSRS's parameter bar,
+   in the report's own colours so the filters and the report read as one document. */
+.doc .slicer-bar {
+  margin: calc(var(--doc-pad) * -1) calc(var(--doc-pad) * -1) var(--doc-pad);
+  padding: 14px var(--doc-pad);
+  background: #F5F7FA;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 9px 9px 0 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none
+}
+
+.doc-loanmart .slicer-bar {
+  --accent: #0F5131;
+  background: #F1F6F2
+}
+
+/* The green band then sits straight under the filters, square-cornered */
+.doc.has-filterbar .doc-band {
+  border-radius: 0
+}
+
+.doc .slicer-label {
+  color: var(--ink2)
+}
+
+.doc .slicer-bar .inp,
+.doc .slicer-bar .sel {
+  background-color: #fff;
+  border-color: #CBD3DF;
+  color: var(--ink);
+  color-scheme: light;
+  backdrop-filter: none
+}
+
+.doc-loanmart .slicer-bar .inp,
+.doc-loanmart .slicer-bar .sel {
+  border-color: #C2D6C8
+}
+
+.doc .slicer-bar .inp:focus,
+.doc .slicer-bar .sel:focus,
+.doc .pick summary:focus-visible {
+  outline: 2px solid var(--accent-strong, var(--accent));
+  outline-offset: 1px;
+  border-color: var(--accent-strong, var(--accent))
+}
+
+.doc .slicer-bar .sel option {
+  background-color: #fff;
+  color: var(--ink)
+}
+
+.doc .pick-pop {
+  background: #fff;
+  border-color: var(--line);
+  box-shadow: 0 12px 28px rgba(16, 24, 40, .16)
+}
+
+.doc .pick-pop label:hover {
+  background: #EEF3F0
+}
+
+.doc .slicer-reset {
+  color: var(--accent-strong, var(--accent));
+  font-weight: 600
+}
+
+.doc .slicer-reset:disabled {
+  color: var(--ink3)
+}
+
+/* Filter names: click to rename. A pencil shows on hover. */
+.slicer-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 1px 4px;
+  margin-left: -2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: text
+}
+
+.slicer-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.slicer-name-pen {
+  flex: none;
+  opacity: 0;
+  transition: opacity .12s
+}
+
+.slicer-name:hover,
+.slicer-name:focus-visible {
+  background: var(--accent-soft);
+  color: var(--ink)
+}
+
+.slicer-name:hover .slicer-name-pen,
+.slicer-name:focus-visible .slicer-name-pen {
+  opacity: .8
+}
+
+.slicer-name:focus-visible {
+  outline: 2px solid var(--accent-strong, var(--accent))
+}
+
+.slicer-rename {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 1px 5px;
+  outline: none
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick[open] .pick-pop { animation: none }
+}

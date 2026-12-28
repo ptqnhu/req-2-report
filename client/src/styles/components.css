@@ -1,0 +1,357 @@
+/* SQL colours (SqlCode) */
+.sql-keyword { color: var(--sql-keyword) }
+.sql-function { color: var(--sql-function) }
+.sql-string { color: var(--sql-string) }
+.sql-comment { color: var(--sql-comment) }
+.sql-operator { color: var(--sql-operator) }
+
+/* SqlEditor: the coloured layer sits behind a textarea whose own text is transparent. Same box, same font, no
+   wrapping in either, so each character of the layer is exactly under the caret's character. */
+.sql-editor {
+  position: relative
+}
+
+.rb .sql-layer {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  color: var(--ink)
+}
+
+.rb .sql-input {
+  position: relative;
+  display: block;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  white-space: pre;
+  overflow: auto
+}
+
+.sql-input::placeholder {
+  color: var(--ink3)
+}
+
+.sql-input::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--aqua-splash) 60%, transparent)
+}
+
+.tb {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap
+}
+
+.tb-Number {
+  background: var(--badge-num-bg);
+  color: var(--teal)
+}
+
+.tb-Date {
+  background: var(--badge-date-bg);
+  color: var(--badge-date)
+}
+
+.tb-Text {
+  background: var(--muted-pill);
+  color: var(--ink2)
+}
+
+.tb-Boolean {
+  background: var(--accent-soft);
+  color: var(--accent-strong, var(--accent))
+}
+
+/* Segmented control: a mist pill track, the chosen item a white pill */
+.seg {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--mist);
+  border-radius: 999px;
+  flex-wrap: wrap
+}
+
+.seg button {
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--ink2)
+}
+
+.seg button:hover {
+  color: var(--ink)
+}
+
+.seg button[aria-pressed=true] {
+  background: var(--seg-on);
+  color: var(--ink);
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08)
+}
+
+/* Sliding pill: Segmented draws one thumb behind the buttons and moves it to the chosen one.
+   .seg is always positioned so the buttons' offsets are measured from it, even on the first pass. */
+.seg.has-thumb button {
+  position: relative;
+  z-index: 1;
+  transition: color .2s ease
+}
+
+.seg.has-thumb button[aria-pressed=true] {
+  background: transparent;
+  box-shadow: none
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--seg-on);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+  pointer-events: none
+}
+
+/* The thumb's stretch-and-settle move is animated in Segmented.jsx (and skipped there with reduced motion) */
+@media (prefers-reduced-motion: reduce) {
+  .seg.has-thumb button { transition: none }
+}
+
+.radio {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 0
+}
+
+.radio input,
+.check input {
+  accent-color: var(--teal);
+  margin-top: 3px
+}
+
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 3px 0
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px 10px;
+  align-items: center;
+  font-size: 14px
+}
+
+/* AI query assistant (Query step): label row, conversation, text box, then the note beside Send */
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: 6px
+}
+
+.ai-head .fld-label {
+  margin: 0
+}
+
+/* AI features carry the sparkle, in pale aqua splash */
+.ai-spark {
+  color: var(--ai);
+  flex: none;
+  vertical-align: -2px;
+  margin-right: 6px
+}
+
+/* Footer under a text box (AI assistant, SQL query): the note wraps on its own, the button keeps its place
+   at the top right */
+.panel-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px
+}
+
+.panel-foot .muted {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px
+}
+
+.panel-foot .btn {
+  flex: none
+}
+
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  max-height: 420px;
+  overflow-y: auto
+}
+
+.ai-msg {
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap
+}
+
+.ai-user {
+  align-self: flex-end;
+  max-width: 80%;
+  background: var(--accent-soft)
+}
+
+.ai-answer {
+  background: var(--field);
+  border: 1px solid var(--field-line)
+}
+
+.ai-answer p {
+  margin: 0 0 8px
+}
+
+/* "AI-generated": every answer says it was written by the AI, so it's never mistaken for source data */
+.ai-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2)
+}
+
+.ai-tag .ai-spark {
+  margin: 0
+}
+
+.ai-sql {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-ligatures: none; /* show SQL exactly as written: >= stays >= */
+  font-size: 12.5px;
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--code-preview);
+  overflow-x: auto;
+  white-space: pre
+}
+
+/* The hero card: the screen's single dark deep-sea block, and its focal point. Use it once per screen.
+   Inside it the palette flips: light warm text, frosted fields, an aqua splash pill for the main action, aqua splash for AI. */
+.rb .hero {
+  --ink: var(--on-dark);
+  --ink2: var(--on-dark-2);
+  --ink3: var(--on-dark-3);
+  --field: rgba(255, 255, 255, .06);
+  --field-line: rgba(255, 255, 255, .16);
+  --btn-line: rgba(255, 255, 255, .3);
+  /* The main action on a hero card is an aqua splash pill */
+  --accent: var(--aqua-splash);
+  --accent-hover: var(--aqua-splash-hover);
+  --accent-ink: var(--aqua-splash-ink);
+  --accent-soft: rgba(255, 255, 255, .1);
+  --teal: var(--aqua-splash);
+  --danger: var(--on-dark-neg);
+  --sql-keyword: #6CB4F5;
+  --sql-function: #E38CE8;
+  --sql-string: #F2918A;
+  --sql-comment: #74C178;
+  --sql-operator: #B3A49B;
+  background: var(--hero-bg);
+  border-color: var(--hero-bg);
+  color: var(--ink);
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, .45)
+}
+
+.rb .hero .inp,
+.rb .hero .ta {
+  color-scheme: dark
+}
+
+.rb .hero .inp:hover,
+.rb .hero .ta:hover {
+  border-color: rgba(255, 255, 255, .32)
+}
+
+.rb .hero .ai-sql {
+  background: rgba(0, 0, 0, .22);
+  color: #F2E6DE
+}
+
+.rb .hero .ai-tag {
+  color: var(--ai)
+}
+
+/* RichText: paragraphs and nested bullet lists from the knowledge base */
+.rich > * + * {
+  margin-top: 8px
+}
+
+.rich p {
+  margin: 0
+}
+
+.rich ul {
+  margin: 0;
+  padding-left: 20px
+}
+
+.rich ul ul {
+  margin-top: 2px
+}
+
+.rich li + li {
+  margin-top: 2px
+}
+
+/* Pages with views (Coverage, Knowledge base, Loan stages): the controls row is the same height whatever sits beside
+   the view switch, and the area under it keeps a minimum height, so switching views doesn't move the page. The margin
+   overrides the bottom-bar gap .rb-main gives its second-last child. */
+.rb-main > .view-controls {
+  min-height: 40px;
+  margin-bottom: 12px
+}
+
+/* Straight under the page title (Knowledge base), the title's own margin is the gap */
+.rb-main > .page-head + .view-controls {
+  margin-top: 0
+}
+
+.view-area {
+  min-height: 70vh;
+  padding-bottom: 28px
+}
+
+/* One gap between database panels, as between the other views' panels */
+.view-area > .cv-db {
+  margin-bottom: 0
+}
+
+.doc .slicer-rename { background: #fff }

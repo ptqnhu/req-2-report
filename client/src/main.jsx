@@ -1,3 +1,8 @@
+// Stylesheets first, so a page's own stylesheet (imported by the page) loads after them
+import "./styles/index.css";
+import "./themes/base.css";
+import "./themes/coast.css";
+import "./themes/cosmos.css";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -6,10 +11,6 @@ import TemplatesPage from "./TemplatesPage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
 import CoveragePage from "./CoveragePage.jsx";
 import SideNav from "./components/SideNav.jsx";
-import "./styles.css";
-import "./themes/base.css";
-import "./themes/coast.css";
-import "./themes/cosmos.css";
 import { applyTheme, loadTheme } from "./theme.js";
 
 applyTheme(loadTheme());
@@ -51,7 +52,7 @@ function Root() {
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!document.startViewTransition || reduce || next === pageRef.current) show();
       else {
-        // Marked only while the page changes: the transition's name on .app-page stops the top bar's blur (styles.css)
+        // Marked only while the page changes: the transition's name on .app-page stops the top bar's blur (styles/base.css)
         const root = document.documentElement;
         root.classList.add("page-moving");
         const move = latest = document.startViewTransition(show);

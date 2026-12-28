@@ -1,0 +1,117 @@
+/* The main area fills the window */
+.rb-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column
+}
+
+/* The greeting row under every page's top bar (Greeting): "Good afternoon, <name>" and today's date at the left,
+   "New report" at the right */
+/* Spacing on an 8px grid: 32px above (a little under the greeting's size), 8px below to the steps */
+.greet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 32px var(--page-x) 8px
+}
+
+/* The largest text on the page: the display size, tight */
+.greet {
+  font-family: var(--display);
+  font-size: var(--fs-title);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: var(--ink)
+}
+
+.greet-sub {
+  margin-top: 4px;
+  font-size: var(--fs-body);
+  color: var(--ink2)
+}
+
+/* Space between the step and its Back / next buttons */
+.rb-main > :nth-last-child(2) {
+  margin-bottom: 28px
+}
+
+.page-head {
+  max-width: 72ch;
+  margin-bottom: 32px
+}
+
+.page-head .stepno {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 8px
+}
+
+/* The page's own title: one step under the greeting, so the greeting leads */
+.page-head h1 {
+  font-family: var(--display);
+  font-size: var(--fs-big);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  line-height: 1.2
+}
+
+/* The one serif italic moment on a screen: a single word or phrase, never a whole heading */
+.rb .serif {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0
+}
+
+/* Aqua splash highlighter: a marker stroke across the lower part of a word. */
+.rb .hl {
+  padding: 0 .08em;
+  margin: 0 -.04em;
+  background: linear-gradient(transparent 56%, var(--aqua-splash) 56%, var(--aqua-splash) 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone
+}
+
+.page-head p.help {
+  color: var(--ink2);
+  margin-top: 12px
+}
+
+/* Narrow windows: each size one step down the scale */
+@media (max-width: 640px) {
+  .greet {
+    font-size: var(--fs-big)
+  }
+
+  .page-head h1 {
+    font-size: var(--fs-heading)
+  }
+
+  .greet-row {
+    padding-top: 16px
+  }
+
+  .rb-main {
+    padding-top: 24px
+  }
+}
+
+/* The menu on the left of every page (SideNav); the page fills the rest of the width */
+.app-frame {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  background: var(--bg)
+}
+
+.app-page {
+  flex: 1;
+  min-width: 0
+}

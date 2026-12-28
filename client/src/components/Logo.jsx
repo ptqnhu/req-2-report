@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 /** App mark: two aqua splash data dots feeding two choco report lines. Shared by every page's top bar.
- * The colours come from --logo-* in styles.css. */
+ * The colours come from --logo-* in themes/. */
 export default function Logo({ size = 28 }) {
   // Unique per logo, since several pages (some hidden) can be on the page at once. Colons break url(#...).
   const g = `rb-logo${useId().replace(/:/g, "")}`;

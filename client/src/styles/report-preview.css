@@ -1,0 +1,529 @@
+/* The report preview keeps the light colours the exported SSRS report uses (see server/src/rdl/styles.js). */
+.doc,
+.rt-wrap {
+  --ink: #18233A;
+  --ink2: #4A566E;
+  --ink3: #7A859A;
+  --line: #D5DBE5;
+  --line2: #E6EAF0;
+  --accent: #2D4FD6;
+  --accent-soft: #E7ECFD;
+  color: var(--ink);
+  color-scheme: light
+}
+
+.doc {
+  --doc-pad: clamp(18px, 3vw, 32px);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: var(--doc-pad);
+  min-width: 0
+}
+
+.doc-head {
+  margin-bottom: 18px
+}
+
+.doc-ledger .doc-head {
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 14px
+}
+
+.doc-contrast .doc-head {
+  border-left: 5px solid var(--accent);
+  padding-left: 14px
+}
+
+/* LoanMart style: matches the exported .rdl (colours in shared/brand.js). Inter first, then Segoe UI as in SSRS. */
+.doc-loanmart {
+  --ink: #1C2A22;
+  --ink2: #5E7166;
+  --line: #D6E4DA;
+  --line2: #D6E4DA;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif
+}
+
+/* Green header band, edge to edge across the top of the report, with a gold stripe under it */
+.doc-band {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: calc(var(--doc-pad) * -1) calc(var(--doc-pad) * -1) 18px;
+  padding: 18px var(--doc-pad);
+  background: #0F5131; /* the logo's green (BRAND.green), so the logo blends into the band */
+  position: relative;
+  overflow: hidden;
+  border-bottom: 5px solid #F5C518;
+  border-radius: 9px 9px 0 0;
+  color: #fff
+}
+
+/* "LM" line art behind the band's content */
+.doc-band-lines {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 380 / 120;
+  pointer-events: none
+}
+
+.doc-band > :not(.doc-band-lines) {
+  position: relative
+}
+
+/* The logo fills the band's left end, flush with its top, bottom and left edges. The band is at least as tall as
+   the logo is wide (about square, like the exports); a taller band crops the logo a little rather than widening it. */
+.doc-band.has-logo {
+  min-height: 120px;
+  padding-left: calc(118px + 22px)
+}
+
+.doc-band > .doc-logo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 118px;
+  height: 100%;
+  object-fit: cover
+}
+
+.doc-band-main {
+  flex: 1;
+  min-width: 0
+}
+
+.doc-band .doc-org {
+  color: #DDC9B4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: proper
+}
+
+.doc-band .doc-title {
+  color: #fff;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 2px 0
+}
+
+.doc-band .doc-title.placeholder {
+  color: rgba(255, 255, 255, .5)
+}
+
+.doc-band .doc-desc {
+  color: #CFE3D6;
+  font-size: 13.5px;
+  margin-bottom: 2px
+}
+
+.doc-band .doc-meta {
+  color: #9CC3AC;
+  font-size: 12px
+}
+
+.doc-filters {
+  margin: -4px 0 14px
+}
+
+.doc-loanmart .chips {
+  margin-top: 0
+}
+
+.doc-loanmart .chips li {
+  background: #E2EEE6;
+  color: #0F5131
+}
+
+/* The table runs edge to edge under the band, as in the exported .rdl and Excel file: no side margins, and down
+   to the bottom edge when nothing follows it */
+.doc-loanmart .rt-wrap {
+  margin: 0 calc(var(--doc-pad) * -1);
+  max-width: none;
+  border-width: 1px 0;
+  border-radius: 0
+}
+
+.doc-loanmart .rt-wrap:last-child {
+  margin-bottom: calc(var(--doc-pad) * -1);
+  border-bottom: 0;
+  border-radius: 0 0 9px 9px
+}
+
+.rt-loanmart th {
+  background: #0F5131;
+  color: #fff;
+  font-size: 12px
+}
+
+.rt-loanmart td {
+  color: #1C2A22;
+  border-bottom-color: #D6E4DA
+}
+
+.rt-loanmart.rt-zebra tbody tr:nth-child(even) td {
+  background: #EEF5F0
+}
+
+.rt.rt-loanmart tfoot td {
+  background: #E2EEE6;
+  border-top-color: #0F5131;
+  color: #0F5131
+}
+
+.doc-org {
+  font-weight: 600;
+  color: var(--ink2);
+  font-size: 14px
+}
+
+.doc-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 2px 0 6px
+}
+
+.doc-title.placeholder {
+  color: #AAB3C3
+}
+
+.doc-desc {
+  color: var(--ink2);
+  max-width: 75ch;
+  margin-bottom: 8px
+}
+
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  color: var(--ink3);
+  font-size: 13px
+}
+
+/* "Generated …  ·  5 columns  ·  1,234 rows": a dot between the pieces */
+.doc-meta > span + span::before {
+  content: "\00B7"; /* · written as an escape, so it shows whatever encoding the stylesheet is read in */
+  margin: 0 8px
+}
+
+.chips {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px
+}
+
+.chips li {
+  font-size: 12.5px;
+  background: var(--accent-soft);
+  color: #2340B0;
+  border-radius: 999px;
+  padding: 3px 10px
+}
+
+.doc-foot {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line2);
+  color: var(--ink2);
+  font-size: 13px
+}
+
+/* "*Preview 10 of N rows": a footnote under the report preview, outside the report itself */
+.rb .preview-note {
+  margin-top: 14px;
+  padding-left: 2px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink2)
+}
+
+.doc-note {
+  font-size: 13px;
+  color: var(--ink3);
+  margin-top: 10px
+}
+
+.rt-wrap {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: auto;
+  max-width: 100%;
+  max-height: 640px;
+  background: #fff
+}
+
+.rt {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums
+}
+
+.rt-expand .rt {
+  width: max-content;
+  min-width: 100%
+}
+
+.rt-expand th,
+.rt-expand td {
+  white-space: nowrap
+}
+
+.rt-expand td.wrap {
+  white-space: normal;
+  max-width: 320px;
+  min-width: 180px
+}
+
+.rt-fit .rt {
+  width: 100%
+}
+
+.rt-fit td,
+.rt-fit th {
+  white-space: normal;
+  overflow-wrap: anywhere
+}
+
+.rt th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: bottom
+}
+
+.rt td {
+  background: #fff;
+  border-bottom: 1px solid var(--line2);
+  vertical-align: top
+}
+
+.rt tbody tr:last-child td {
+  border-bottom: none
+}
+
+.rt tfoot td {
+  position: sticky;
+  bottom: 0;
+  font-weight: 600;
+  background: #EEF1F6;
+  border-top: 2px solid var(--ink);
+  border-bottom: none
+}
+
+.rt-sticky th:first-child,
+.rt-sticky td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 0 var(--line2)
+}
+
+.rt-sticky th:first-child {
+  z-index: 3
+}
+
+.rt-sticky tfoot td:first-child {
+  z-index: 3
+}
+
+.rt-compact th,
+.rt-compact td {
+  padding: 4px 9px;
+  font-size: 13px
+}
+
+.rt-normal th,
+.rt-normal td {
+  padding: 8px 12px
+}
+
+.rt-comfortable th,
+.rt-comfortable td {
+  padding: 12px 16px
+}
+
+.rt-ledger th {
+  background: var(--ink);
+  color: #fff
+}
+
+.rt-ledger.rt-zebra tbody tr:nth-child(even) td {
+  background: #F3F5F9
+}
+
+.rt-clean th {
+  background: #fff;
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink)
+}
+
+.rt-clean.rt-zebra tbody tr:nth-child(even) td {
+  background: #F7F8FA
+}
+
+.rt-contrast th {
+  background: var(--accent);
+  color: #fff
+}
+
+.rt-contrast.rt-zebra tbody tr:nth-child(even) td {
+  background: #EEF2FE
+}
+
+/* Dragging column headings to reorder them: the dragged heading fades, a bar marks where it will land */
+.rt th[draggable="true"] {
+  cursor: grab
+}
+
+.rt th.drag-src {
+  opacity: .45
+}
+
+.rt th.drop-before {
+  box-shadow: inset 3px 0 0 var(--drop, #2D4FD6)
+}
+
+.rt th.drop-after {
+  box-shadow: inset -3px 0 0 var(--drop, #2D4FD6)
+}
+
+.rt-loanmart {
+  --drop: #F5C518
+}
+
+.rt-sort {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit; /* size and weight come from the heading, so a template's heading style applies */
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  text-align: inherit
+}
+
+.rt-sort .arrow {
+  font-size: 10px;
+  opacity: .75
+}
+
+.rt-rn {
+  color: var(--ink3);
+  width: 1%
+}
+
+.rt-null {
+  color: #B4BCCB
+}
+
+.rt-total-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink2);
+  margin-left: 6px
+}
+
+.empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--ink2)
+}
+
+.report-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px
+}
+
+.export {
+  margin-bottom: 18px
+}
+
+.export h2 {
+  font-family: var(--display);
+  font-size: var(--fs-sub);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin-bottom: 4px
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-top: 16px
+}
+
+.export-grid .fld+.fld {
+  margin-top: 10px
+}
+
+@media print {
+  .rb {
+    --ink: #18233A;
+    --ink2: #4A566E;
+    --ink3: #7A859A
+  }
+
+  .rb-rail,
+  .rb-steps,
+  .rb-nav,
+  .no-print,
+  .page-head {
+    display: none !important
+  }
+
+  .rb-shell,
+  .rb-main {
+    display: block
+  }
+
+  .rb,
+  .rb-main {
+    background: #fff;
+    padding: 0
+  }
+
+  .doc {
+    border: none;
+    padding: 0
+  }
+
+  .rt-wrap {
+    overflow: visible;
+    max-height: none;
+    border: none
+  }
+
+  .rt th,
+  .rt tfoot td,
+  .rt-sticky td:first-child {
+    position: static
+  }
+}
+
+.preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--ink2)
+}

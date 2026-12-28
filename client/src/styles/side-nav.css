@@ -1,0 +1,347 @@
+/* A white panel floating on the page's grey, with rounded corners. Minimizing narrows it to a slim
+   capsule of icons (see "Minimized" below) */
+.side-nav {
+  --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
+  position: sticky;
+  top: 12px;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--sidebar) - 12px); /* 228px panel + 12px margin at the left = 240px */
+  height: calc(100vh - 24px);
+  margin: 24px 0px 24px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 12px 8px; /* the same minimized, so the icons don't move when it opens or closes */
+  background: var(--surface);
+  border-radius: 20px;
+  transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
+}
+
+/* The logo and name, and the button that minimizes the menu */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin-bottom: 6px
+}
+
+.side-brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: none;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: var(--fs-body);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-align: left;
+  cursor: default;
+  transition: gap var(--side-ease)
+}
+
+.side-brand .rb-logo {
+  flex: none
+}
+
+.side-collapse {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: opacity .16s ease, width var(--side-ease), background .15s ease, color .15s ease
+}
+
+.side-collapse:hover {
+  background: var(--mist);
+  color: var(--ink)
+}
+
+/* Names fade and slide away as the menu narrows */
+.side-label {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  transition: max-width var(--side-ease), opacity .16s ease
+}
+
+/* Group headings: REPORTS, REFERENCE */
+.side-group {
+  padding: 18px 12px 8px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink3);
+  position: relative;
+  transition: color .16s ease
+}
+
+/* The thin lines at both ends of each group, shown when the menu is minimized: one in place of each heading, and one
+   above the menu's foot */
+.side-group::after,
+.side-foot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity .16s ease
+}
+
+.side-foot::before {
+  top: 0
+}
+
+/* Each link is a 44px row; the page you're on is an aqua splash pill */
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 2px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  transition: gap var(--side-ease), border-radius var(--side-ease), background .15s ease, color .15s ease
+}
+
+.side-link:hover {
+  background: var(--accent-soft)
+}
+
+.side-link.current {
+  background: var(--aqua-splash);
+  color: var(--aqua-splash-ink);
+  font-weight: 600
+}
+
+.side-link.current:hover {
+  background: var(--aqua-splash-hover)
+}
+
+/* Once SideNav has placed it, one aqua splash pill sits behind the page you're on and slides to the next page */
+.side-nav nav {
+  position: relative
+}
+
+.side-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--pill-h, 44px);
+  border-radius: 14px;
+  background: var(--aqua-splash);
+  transform: translateY(var(--pill-y, 0));
+  opacity: 0;
+  pointer-events: none
+}
+
+.has-pill > .side-pill {
+  opacity: 1
+}
+
+/* Its stretch-and-settle move between links is animated in SideNav.jsx (and skipped there with reduced motion) */
+.side-pill {
+  transition: background .15s ease
+}
+
+/* The links sit above the pill. Only the links are positioned, not their groups, so SideNav measures each link
+   from the top of the whole menu */
+.side-link {
+  position: relative
+}
+
+.has-pill .side-link.current,
+.has-pill .side-link.current:hover {
+  background: none
+}
+
+.has-pill:has(.side-link.current:hover) > .side-pill {
+  background: var(--aqua-splash-hover)
+}
+
+/* Page changes cross-fade the page (main.jsx); the menu stays live so the pill's slide shows */
+.side-nav {
+  view-transition-name: side-nav
+}
+
+::view-transition-old(side-nav) {
+  display: none
+}
+
+::view-transition-new(side-nav) {
+  animation: none
+}
+
+.side-link .lp-icon {
+  flex: none
+}
+
+/* Minimized: only the icons and the logo show; click the logo to expand. The panel is a capsule: its radius is half
+   its 60px width, so both ends are half circles. 8px of padding leaves 44px, the height of a link, so each
+   highlight is a circle. */
+@media (min-width: 861px) {
+  .side-nav.mini {
+    width: 64px;
+    border-radius: 32px;
+    scrollbar-width: none /* on short screens a scrollbar would squeeze the circles */
+  }
+
+  /* 22px, not 50%, so the pill stays a capsule while it stretches between links */
+  .side-nav.mini .side-link,
+  .side-nav.mini .side-pill {
+    border-radius: 22px
+  }
+
+  .side-nav.mini .side-label {
+    max-width: 0;
+    opacity: 0
+  }
+
+  /* Headings keep their space, so the icons below them don't move up; a thin line separates the groups instead */
+  .side-nav.mini .side-group {
+    color: transparent
+  }
+
+  .side-nav.mini .side-group::after,
+  .side-nav.mini .side-foot::before {
+    opacity: 1
+  }
+
+  .side-nav.mini .side-link,
+  .side-nav.mini .side-brand {
+    gap: 0
+  }
+
+  .side-nav.mini .side-brand {
+    cursor: pointer
+  }
+
+  .side-nav.mini .side-collapse {
+    width: 0;
+    opacity: 0;
+    pointer-events: none
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav,
+  .side-nav * {
+    transition: none
+  }
+}
+
+/* Narrow windows: the menu becomes a strip across the top */
+@media (max-width: 860px) {
+  .app-frame {
+    flex-direction: column;
+    align-items: stretch
+  }
+
+  .side-nav {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 8px 8px 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 16px;
+    overflow-x: auto
+  }
+
+  .side-head {
+    margin: 0
+  }
+
+  .side-nav nav,
+  .side-section {
+    display: flex;
+    gap: 4px
+  }
+
+  .side-group,
+  .side-collapse {
+    display: none
+  }
+
+  .side-link {
+    height: 40px;
+    margin: 0;
+    white-space: nowrap
+  }
+
+  /* In the strip the signed-in person is only the picture, at the far right */
+  .side-foot {
+    margin-left: auto;
+    padding-top: 0
+  }
+
+  .user-btn {
+    width: auto;
+    height: 40px;
+    padding: 0 5px
+  }
+
+  .user-btn .user-text,
+  .user-btn .lp-icon {
+    display: none
+  }
+
+  /* In the strip the pill moves sideways */
+  .side-pill {
+    right: auto;
+    width: var(--pill-w, 0);
+    transform: translate(var(--pill-x, 0), var(--pill-y, 0))
+  }
+}
+
+/* The switch in the menu's foot */
+.theme-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--ink2);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap
+}
+
+.theme-switch:hover { color: var(--ink); border-color: var(--hover-line) }
+@media (min-width: 861px) {
+  .side-nav.mini .theme-switch { gap: 0; border-radius: 22px }
+}

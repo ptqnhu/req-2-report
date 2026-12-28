@@ -1,0 +1,150 @@
+/* The signed-in person (UserBadge), at the bottom of the side menu: a row with the picture, name and role, which
+   opens a card with Sign out. The picture lines up with the middle of the menu's icons */
+.side-foot {
+  position: relative;
+  margin-top: auto;
+  padding-top: 12px
+}
+
+.user-badge {
+  flex: none
+}
+
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px 0 7px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: gap var(--side-ease), background .15s ease
+}
+
+.user-btn:hover,
+.user-btn[aria-expanded=true] {
+  background: var(--accent-soft)
+}
+
+.user-btn .user-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1
+}
+
+/* The chevron points up, to where the card opens, and turns down while it's open */
+.user-btn .lp-icon {
+  flex: none;
+  color: var(--ink3);
+  transform: rotate(180deg);
+  transition: transform .2s ease, opacity .16s ease
+}
+
+.user-btn[aria-expanded=true] .lp-icon {
+  transform: none
+}
+
+@media (min-width: 861px) {
+  .side-nav.mini .user-btn {
+    gap: 0;
+    border-radius: 22px
+  }
+
+  .side-nav.mini .user-btn .lp-icon {
+    opacity: 0
+  }
+}
+
+.user-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600
+}
+
+/* Placed on the screen in UserBadge.jsx (fixed, so the menu's edges don't cut it off) */
+.user-card {
+  position: fixed;
+  z-index: 30;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--pop-shadow);
+  transform-origin: 22px top; /* the picture */
+  animation: menu-grow .32s both
+}
+
+.user-card.up {
+  transform-origin: 22px bottom
+}
+
+.user-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line2)
+}
+
+.user-card-head .user-avatar {
+  font-size: 14px
+}
+
+.user-text {
+  min-width: 0;
+  line-height: 1.3
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap
+}
+
+.user-role {
+  font-size: 12px;
+  color: var(--ink3)
+}
+
+.user-signout {
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink2);
+  text-align: left;
+  cursor: pointer
+}
+
+.user-signout:hover {
+  background: var(--accent-soft);
+  color: var(--ink)
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-card { animation: none }
+}

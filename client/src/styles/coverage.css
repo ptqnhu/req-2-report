@@ -1,0 +1,237 @@
+/* ── Coverage page (#/coverage): every table's decision, and whether each report's tables are ready ── */
+.cv-summary { display: grid; gap: 14px }
+.cv-lead { background: var(--deep-sea); border-color: var(--deep-sea); color: var(--on-dark) }
+.cv-lead .kn-tile-label { color: var(--on-dark-2) }
+.cv-of { font-size: var(--fs-small); font-weight: 500; color: var(--on-dark-3); margin-left: 4px }
+
+.cv-swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--k, var(--ink3))
+}
+
+.cv-incomplete { --k: var(--warn-mark) }
+.cv-complete { --k: var(--aqua-splash) }
+
+.cv-bar,
+.cv-colbar {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line2)
+}
+
+.cv-bar > span,
+.cv-colbar > span { background: var(--k) }
+
+.cv-legend,
+.cv-cols-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+.cv-legend span,
+.cv-cols-head span { display: inline-flex; align-items: center; gap: 6px }
+
+.cv-db { margin-bottom: 16px }
+.cv-db-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin-bottom: 16px }
+.cv-db-head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-sub) }
+.cv-db-head .cv-bar { max-width: 320px }
+.cv-db-count { font-size: var(--fs-small); color: var(--ink2); font-variant-numeric: tabular-nums }
+
+.cv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none
+}
+
+.cv-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line2);
+  border-left: 4px solid var(--k);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer
+}
+
+.cv-tile:hover { border-color: var(--hover-line); border-left-color: var(--k) }
+.cv-tile.on { border-color: var(--ink); border-left-color: var(--k); box-shadow: 0 0 0 1px var(--ink) }
+.cv-why { color: var(--ink3) }
+
+.cv-tile-name {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere
+}
+
+.cv-tile-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-label);
+  color: var(--ink2)
+}
+
+.cv-used { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums }
+.cv-colbar { height: 4px }
+
+
+.cv-detail {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: var(--field);
+  display: grid;
+  gap: 12px
+}
+
+.cv-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+.cv-detail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.cv-detail-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 500 15px 'JetBrains Mono', ui-monospace, monospace
+}
+
+.cv-next,
+.cv-reads { margin: 0; font-size: var(--fs-small); color: var(--ink2) }
+.cv-reads { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+
+.cv-cols { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none }
+.cv-col {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  border-left: 3px solid var(--k);
+  font: 12px 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--ink)
+}
+
+.cv-col.cv-col-undefined { color: var(--ink3) }
+.cv-col.cv-col-not_used { text-decoration: line-through; color: var(--ink3) }
+
+.cv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--btn-line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px
+}
+
+button.cv-chip { cursor: pointer }
+button.cv-chip:hover { border-color: var(--hover-line) }
+.cv-chip-incomplete { border-color: color-mix(in srgb, var(--warn) 45%, transparent) }
+
+.cv-reports ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none }
+.cv-reports-note { margin: 0 0 8px; font-size: var(--fs-small) }
+.cv-report { display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line2) }
+.cv-report-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer
+}
+.cv-report-head:hover { background: var(--accent-soft) }
+.cv-report-head .lp-icon { flex: none; color: var(--ink3); transition: transform .2s ease }
+.cv-report-head[aria-expanded=true] .lp-icon { transform: rotate(180deg) }
+.cv-report { position: relative }
+.cv-report-head { padding-right: 96px }
+/* Open sits at the right of the report's heading, outside its button */
+.cv-report-open { position: absolute; top: 13px; right: 0 }
+.cv-report-sql { margin: 0; padding: 10px 12px; max-height: 360px; overflow: auto; white-space: pre; overflow-wrap: normal }
+/* A business term the report names: a dashed ring, so it reads apart from the tables */
+.cv-term { border-style: dashed }
+.cv-report-name { font-weight: 600 }
+.cv-kind { margin-left: auto; font-size: var(--fs-label); color: var(--ink3) }
+.cv-request { margin: 0; font-size: var(--fs-small); color: var(--ink2); max-width: 80ch }
+.cv-report-tables { display: flex; flex-wrap: wrap; gap: 6px }
+
+.cv-ready {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-label);
+  font-weight: 600
+}
+
+.cv-ready-ready { background: var(--aqua-splash); color: var(--aqua-splash-ink) }
+.cv-ready-gaps { background: var(--warn-bg); color: var(--warn) }
+
+.cv-layout { margin-left: auto }
+.cv-layout .seg button { display: inline-flex; align-items: center; gap: 6px }
+
+/* Fixed column widths, so opening a table's details under its row (or another database's list) doesn't move them */
+.cv-list { width: 100%; min-width: 720px; table-layout: fixed; border-collapse: collapse; font-size: 13px }
+.cv-lw-state { width: 300px }
+.cv-lw-cols { width: 210px }
+.cv-lw-num { width: 110px }
+.cv-list th {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line2);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--ink2);
+  text-align: left;
+  white-space: nowrap
+}
+.cv-list td { padding: 8px 12px; border-bottom: 1px solid var(--line2); vertical-align: middle }
+.cv-list-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.cv-list-row { cursor: pointer; box-shadow: inset 4px 0 0 var(--k) }
+.cv-list-row:hover { background: var(--field) }
+.cv-list-row.on { background: var(--field) }
+.cv-list-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 13px 'JetBrains Mono', ui-monospace, monospace;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere
+}
+.cv-list-state,
+.cv-list-cols { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--ink2) }
+.cv-list-cols .cv-colbar { width: 96px; height: 6px }
+.cv-list-meta > td { padding: 0 0 12px }
+.cv-list-meta .cv-detail { margin-top: 8px }
+
+@media (max-width: 720px) {
+  .cv-db-head { grid-template-columns: 1fr auto }
+  .cv-db-head .cv-bar { grid-column: 1 / -1; grid-row: 2; max-width: none }
+}
