@@ -6,3 +6,6 @@ server/data/*.json
 # Business data: keep local, never commit
 server/schemas/*
 knowledge/*
+
+# Personal project plan: keep local
+req-2-report.md
