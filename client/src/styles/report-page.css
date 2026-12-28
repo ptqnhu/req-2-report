@@ -1,20 +1,72 @@
 /* ── A report's page (#/reports/<id>): its fields on the left, the tables and terms it names on the right ── */
-.rp-badges { display: flex; align-items: center; gap: 10px; margin: 8px 0 0 }
-.rp-badges .cv-kind { margin-left: 0 }
+
+/* Under the title: the kind and file in small text, then its status and what it reads, on one line that wraps */
+.rp-file { margin: 4px 0 0; font-size: var(--fs-small); color: var(--ink3) }
+.rp-path { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px }
+.rp-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px }
+.rp-verified,
+.rp-summary { font-size: var(--fs-small); color: var(--ink2) }
+
+/* "Not verified": a link to the Verified by field, in the warning colour, since it's the thing left to do */
+.rp-verify {
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--warn);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer
+}
+
+.rp-verify:hover { text-decoration-thickness: 2px }
+
 .rp-layout { row-gap: 16px; align-items: start }
 .rp-form { grid-column: span 9 }
 .rp-side { grid-column: span 3 }
 .rp-form { display: grid; gap: 18px }
 .rp-form .fld { display: grid; gap: 4px }
 .rp-form .fld-hint { margin: 0 }
-.rp-actions { justify-content: flex-end; flex-wrap: wrap; gap: 10px }
+
+/* Save and Discard end the form. With unsaved changes they stay at the bottom of the window and lift off the form,
+   so they're always in reach */
+.rp-actions {
+  bottom: 12px;
+  z-index: 2;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 -12px -12px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  transition: box-shadow .2s ease
+}
+
+.rp-actions.is-dirty {
+  position: sticky;
+  box-shadow: 0 0 0 1px var(--card-line), var(--pop-shadow)
+}
+
+.rp-unsaved { margin-right: auto; font-size: var(--fs-small); color: var(--ink2) }
+
 .rp-side { position: sticky; top: 84px; display: grid; gap: 10px }
 .rp-side-head { margin: 0; font-size: var(--fs-body); font-weight: 600 }
 .rp-side-head:not(:first-child) { margin-top: 10px }
-.rp-side-note { margin: 6px 0 0; font-size: var(--fs-small) }
+
+/* What the dots and swatches mean, above the chips */
+.rp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--fs-label); color: var(--ink3) }
+.rp-legend span { display: inline-flex; align-items: center; gap: 5px }
+
 a.cv-chip { text-decoration: none }
 a.cv-chip:hover { border-color: var(--hover-line) }
+
 @media (max-width: 1100px) {
   .rp-form, .rp-side { grid-column: 1 / -1 }
   .rp-side { position: static }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-actions { transition: none }
 }

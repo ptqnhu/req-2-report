@@ -4,6 +4,7 @@ import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
 import KnowledgeItem from "./KnowledgeItem.jsx";
+import SqlCode from "./components/SqlCode.jsx";
 import KnowledgeColumns, { AddColumn, COLUMN_STATUS, DataType, Definition, UndoNotice, Values } from "./KnowledgeColumns.jsx";
 
 /** A table's state, worst first: [id, name, help]. */
@@ -77,13 +78,15 @@ export default function CoveragePage() {
     setView("tables"); setSelected((s) => (toggle && s === key ? null : key));
   };
 
-  // "#/coverage/<database>/<table>/<column>" (from the top bar's search) opens that table with the column picked out
+  // "#/coverage/<database>/<table>/<column>" (from the top bar's search) opens that table with the column picked out;
+  // "#/coverage/reports" (back from a report's page) shows the Reports view
   const [focus, setFocus] = useState(null); // { key, column }
   const openRef = useRef(open);
   openRef.current = open;
   useEffect(() => {
     const fromHash = () => {
       const [, page, db, name, column] = location.hash.split("/").map((p) => decodeURIComponent(p));
+      if (page === "coverage" && db === "reports" && !name) { setView("reports"); history.replaceState(null, "", "#/coverage"); return; }
       if (page !== "coverage" || !db || !name) return;
       openRef.current(db, name, false);
       setFocus({ key: tableKey(db, name), column: column || null, n: Date.now() });
@@ -182,7 +185,7 @@ export default function CoveragePage() {
               ))}
               {view === "columns" && <KnowledgeColumns query={query} reload={reload} onSaved={refresh} />}
               {view === "tables" && <UndoNotice change={change} onUndone={refresh} onClose={() => setChange(null)} />}
-              {view === "reports" && <Reports reports={data.reports} onTable={(db, name) => open(db, name, false)} />}
+              {view === "reports" && <Reports reports={data.reports} onTable={(db, name) => open(db, name, false)} onTerm={openMeta} />}
               </div>
             </>
           )}
@@ -433,9 +436,12 @@ function TableMeta({ db, table: t, columns, focus, onSaved, onMeta }) {
   );
 }
 
-/** Each golden query and SSRS sample, worst first, with the tables it reads. */
-function Reports({ reports, onTable }) {
+/** Each golden query and SSRS sample, worst first, with the tables it reads and the business terms it names. Click
+ *  a report to see its SQL, or Open to edit it on its own page; a table opens it under Tables, a term opens its
+ *  definition in the side panel. */
+function Reports({ reports, onTable, onTerm }) {
   const ORDER = { gaps: 0, ready: 1 };
+  const [opened, setOpened] = useState(null);
   const list = [...reports].sort((a, b) => ORDER[a.readiness] - ORDER[b.readiness] || a.name.localeCompare(b.name));
   if (!list.length) {
     return <div className="panel muted">No golden queries or SSRS samples yet. Add them to <code>knowledge/golden/</code>.</div>;
@@ -446,16 +452,24 @@ function Reports({ reports, onTable }) {
         A report is ready when every table its SQL reads is complete. This checks the knowledge, not the AI's answer.
       </p>
       <ul>
-        {list.map((r) => (
-          <li key={r.id} className="cv-report">
-            <div className="cv-report-head">
+        {list.map((r) => {
+          const on = opened === r.id;
+          return (
+          <li key={r.id} className={`cv-report${on ? " on" : ""}`}>
+            <button type="button" className="cv-report-head" aria-expanded={on} onClick={() => setOpened(on ? null : r.id)}
+              title={on ? "Hide the SQL" : "Show the SQL"}>
               <span className={`cv-ready cv-ready-${r.readiness}`} title={READINESS[r.readiness][1]}>{READINESS[r.readiness][0]}</span>
               <span className="cv-report-name">{r.name}</span>
               <span className="cv-kind">
                 {r.kind === "golden" ? (r.verified ? "Golden, verified" : "Golden, not verified") : "SSRS sample"}
               </span>
-            </div>
+              <Icon name="down" size={15} />
+            </button>
+            <a className="btn btn-sm cv-report-open" href={`#/reports/${encodeURIComponent(r.id)}`} title="Open on its own page, to edit it">
+              Open <Icon name="maximize" size={14} />
+            </a>
             {r.request && <p className="cv-request">{r.request}</p>}
+            {on && (r.sql ? <pre className="kn-code cv-report-sql"><SqlCode sql={r.sql} /></pre> : <p className="kn-missing">No SQL in the file.</p>)}
             {r.broken && <p className="error">The file isn't valid YAML.</p>}
             {!r.broken && !r.tables.length && <p className="kn-missing">No tables found in its SQL.</p>}
             <div className="cv-report-tables">
@@ -466,8 +480,19 @@ function Reports({ reports, onTable }) {
                 </button>
               ))}
             </div>
+            {r.terms?.length > 0 && (
+              <div className="cv-report-tables" aria-label="Business terms it names">
+                {r.terms.map((x) => (
+                  <button key={x.id} type="button" className="cv-chip cv-term" title={`${x.name}: open its business definition`}
+                    onClick={() => onTerm(x.id)}>
+                    <i className={`kn-dot kn-${x.state}`} />{x.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </div>
   );

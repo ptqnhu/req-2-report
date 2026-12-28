@@ -10,22 +10,24 @@ import App from "./App.jsx";
 import TemplatesPage from "./TemplatesPage.jsx";
 import KnowledgePage from "./KnowledgePage.jsx";
 import CoveragePage from "./CoveragePage.jsx";
+import ReportPage from "./ReportPage.jsx";
 import SideNav from "./components/SideNav.jsx";
 import { applyTheme, loadTheme } from "./theme.js";
 
 applyTheme(loadTheme());
 
 /**
- * Pages outside the builder: "#/templates" the template designer, "#/knowledge" the business terms
- * ("#/knowledge/<id>" opens one item) and "#/coverage" how complete the knowledge base is. Anything else is the SSRS
- * report builder.
+ * Pages outside the builder: "#/templates" the template designer, "#/knowledge" the business terms ("#/knowledge/<id>"
+ * opens one item), "#/coverage" how complete the knowledge base is and "#/reports/<id>" one golden query or SSRS
+ * sample, to edit. Anything else is the SSRS report builder.
  */
-const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge", "#/coverage": "coverage" };
+const PAGES = { "#/templates": "templates", "#/knowledge": "knowledge", "#/coverage": "coverage", "#/reports": "report" };
 const pageOf = (hash) => PAGES[hash] || PAGES[hash.split("/").slice(0, 2).join("/")] || null;
 const TITLES = {
   templates: "Templates · LoanMart Insights",
   knowledge: "Business Terms · LoanMart Insights",
   coverage: "Coverage · LoanMart Insights",
+  report: "Report · LoanMart Insights",
 };
 
 /** The builder stays mounted while another page shows, so a visit to the template designer doesn't lose work. */
@@ -67,11 +69,12 @@ function Root() {
 
   return (
     <div className="rb app-frame">
-      <SideNav current={page || "build"} />
+      <SideNav current={page === "report" ? "coverage" : page || "build"} />
       <div className="app-page">
         {page === "templates" && <TemplatesPage />}
         {page === "knowledge" && <KnowledgePage />}
         {page === "coverage" && <CoveragePage />}
+        {page === "report" && <ReportPage key={location.hash} />}
         <div hidden={!!page}><App key={run} onNew={newReport} /></div>
       </div>
     </div>

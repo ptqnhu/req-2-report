@@ -31,6 +31,29 @@
   overflow: auto
 }
 
+/* Fit (SqlEditor's fit): long lines wrap, in the layer and the textarea alike so they still line up. The layer stays
+   in the flow and sets the height; the textarea lies over it, so the box always grows to the whole query */
+.rb .sql-fit .sql-layer,
+.rb .sql-fit .sql-input {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere
+}
+
+.rb .sql-fit .sql-layer {
+  position: relative;
+  min-height: 120px;
+  resize: none
+}
+
+.rb .sql-fit .sql-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  resize: none
+}
+
 .sql-input::placeholder {
   color: var(--ink3)
 }

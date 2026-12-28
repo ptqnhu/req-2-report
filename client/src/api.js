@@ -73,6 +73,12 @@ export const api = {
   /** Takes back a column change: `change` is what setColumnStatus, setColumnType or addColumn returned. { file, changed }. */
   undoColumnChange: (change) => request("/knowledge/column/undo",
     { method: "POST", body: { file: change.file, backup: change.undo.backup, version: change.undo.version } }),
+  /** One golden query or SSRS sample for its page (#/reports/<id>): its fields, version, tables and terms. */
+  report: (id) => request(`/reports/item?id=${encodeURIComponent(id)}`),
+  /** A report's tables, terms and readiness for its fields as edited, before a save: { readiness, tables, terms }. */
+  previewReport: (fields) => request("/reports/preview", { method: "POST", body: fields }),
+  /** Saves a report's fields into its file: { id, changed, version }. `version` is the one report returned. */
+  saveReport: (fields) => request("/reports/item", { method: "PUT", body: fields }),
   /** One knowledge item with everything about it: { ...item, format, text, version, value, related }. */
   knowledgeItem: (id) => request(`/knowledge/item?id=${encodeURIComponent(id)}`),
   /** Saves an edited item into its file: { id, changed }. `version` is the one knowledgeItem returned. */

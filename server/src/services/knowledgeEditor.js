@@ -194,7 +194,7 @@ export async function saveItem(id, edited, version, dir = KNOWLEDGE_DIR) {
 const backupPrefix = (file) => `${file.replace(/[\\/]/g, "__")}.`;
 
 /** Copies the old file to knowledge/.history/, then writes the new one. Returns the copy's file name. */
-async function writeWithBackup(dir, file, raw, next) {
+export async function writeWithBackup(dir, file, raw, next) {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const name = `${backupPrefix(file)}${stamp}.bak`;
   const backup = join(dir, ".history", name);

@@ -51,6 +51,28 @@ export function tablesInSql(sql, databases, fallback) {
   return [...found.values()];
 }
 
+/**
+ * The business terms a report names: each glossary term whose name is in its request or is a column name its SQL
+ * gives (AS [Funding Store]), as a whole word, in the same case; a name inside a longer matched one, or inside a longer
+ * capitalised name ("Sophtron Completed"), doesn't count. Names under 4 letters are
+ * too loose to match.
+ * terms: [{ id, name, state }] -> the matches, A–Z.
+ */
+export function termsIn(request, sql, terms) {
+  const aliases = [...String(sql || "").matchAll(/\bAS\s+(?:\[([^\]]+)\]|"([^"]+)"|(\w+))/gi)].map((m) => m[1] || m[2] || m[3]);
+  let hay = [request || "", ...aliases].join("\n");
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const found = new Map();
+  // Longest names first, each blanked out once found, so "Store" doesn't also match inside "Funding Store"
+  for (const t of [...terms].filter((x) => x.name.length >= 4).sort((x, y) => y.name.length - x.name.length)) {
+    const re = new RegExp(`(?<![\\w-]|[A-Z][\\w-]* )${esc(t.name)}(?![\\w-]| [A-Z])`, "g");
+    if (!re.test(hay)) continue;
+    hay = hay.replace(re, " ");
+    if (!found.has(t.name)) found.set(t.name, { id: t.id, name: t.name, state: t.state });
+  }
+  return [...found.values()].sort((x, y) => x.name.localeCompare(y.name));
+}
+
 /** Every golden query and SSRS sample: [{ id, kind, name, request, database, sql, verified }]. */
 async function reportFiles(dir) {
   const out = [];
@@ -72,13 +94,17 @@ async function reportFiles(dir) {
  * -> { databases: [{ name, tables }], reports, totals, outOfScopeFile, warnings }.
  * Each table: { name, state, detail, itemId, file, inSchema, questions, columns: { defined, todo, not_used,
  * undefined }, columnList: [{ column, status }], usedBy: [report id] }. state is "complete" or "incomplete"; detail is
- * "complete" (its table file is confirmed), "unconfirmed", "todo", "columns" or "missing". Each report: { id, kind, name, request, verified, tables:
- * [{ database, table, state, detail }], readiness }, readiness being "ready" (every table complete) or "gaps".
+ * "complete" (its table file is confirmed), "unconfirmed", "todo", "columns" or "missing". Each report: { id, kind, name, request, sql, verified, tables:
+ * [{ database, table, state, detail }], terms: [{ id, name, state }], readiness }, readiness being "ready" (every
+ * table complete) or "gaps"; terms are the business terms it names (termsIn).
  */
-export async function loadCoverage(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) {
-  const [{ items }, { rows }, { out, error }, reports] = await Promise.all([
+export async function loadCoverage(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR, draft = null) {
+  const [{ items }, { rows }, { out, error }, saved] = await Promise.all([
     loadKnowledgeTracker(dir), loadColumnDictionary(dir, schemaDir), outOfScope(dir), reportFiles(dir),
   ]);
+  // draft: { id, request, sql, database } stands in for that report's saved fields, to preview an edit before a save
+  const reports = saved.map((r) => (draft && r.id === draft.id
+    ? { ...r, request: text(draft.request), sql: String(draft.sql || ""), database: text(draft.database) } : r));
   const warnings = error ? [error] : [];
 
   // The databases: a schema file or a tables/<db>/ folder
@@ -131,7 +157,8 @@ export async function loadCoverage(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) 
   };
   for (const t of tables.values()) settle(t);
 
-  // The reports and the tables they read
+  // The reports, the tables they read and the business terms they name
+  const glossary = items.filter((i) => i.section === "Glossary");
   const reportList = reports.map((r) => {
     const used = tablesInSql(r.sql, databases, r.database).map(({ database, table }) => {
       const t = tableOf(database, tables.get(key(database, table))?.name || table);
@@ -141,7 +168,8 @@ export async function loadCoverage(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR) 
     });
     const readiness = !r.broken && used.length && used.every((t) => t.state === "complete") ? "ready" : "gaps";
     return {
-      id: r.id, kind: r.kind, name: r.name, request: r.request, verified: r.verified, readiness, broken: r.broken,
+      id: r.id, kind: r.kind, name: r.name, request: r.request, sql: r.sql, verified: r.verified, readiness, broken: r.broken,
+      terms: termsIn(r.request, r.sql, glossary),
       tables: used.map((t) => ({ database: t.database, table: t.name, state: t.state, detail: t.detail, itemId: t.itemId })),
     };
   });
