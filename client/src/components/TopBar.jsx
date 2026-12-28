@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon.jsx";
 import { MENU } from "./SideNav.jsx";
 import NewReportButton from "./NewReportButton.jsx";
@@ -15,10 +15,34 @@ export default function TopBar({ children }) {
     <header className="rb-rail">
       <div className="rail-end">
         {children}
+        <GridToggle />
         <PageSearch />
         <NewReportButton />
       </div>
     </header>
+  );
+}
+
+/* The grid overlay: a class on <html>, kept between visits. Every page's top bar reads the same value. */
+const GRID_KEY = "show-grid";
+const gridListeners = new Set();
+const gridOn = () => document.documentElement.classList.contains(GRID_KEY);
+if (typeof localStorage !== "undefined" && localStorage.getItem(GRID_KEY) === "1") document.documentElement.classList.add(GRID_KEY);
+const setGrid = (on) => {
+  document.documentElement.classList.toggle(GRID_KEY, on);
+  localStorage.setItem(GRID_KEY, on ? "1" : "0");
+  gridListeners.forEach((f) => f());
+};
+const onGridChange = (f) => { gridListeners.add(f); return () => gridListeners.delete(f); };
+
+/** Shows or hides the 12-column layout grid over the page. */
+function GridToggle() {
+  const on = useSyncExternalStore(onGridChange, gridOn);
+  return (
+    <button type="button" className="btn btn-sm grid-toggle" aria-pressed={on} onClick={() => setGrid(!on)}
+      title={on ? "Hide the 12-column grid" : "Show the 12-column grid"}>
+      <Icon name="columns" size={15} />Grid
+    </button>
   );
 }
 
