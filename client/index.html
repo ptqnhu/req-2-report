@@ -10,8 +10,6 @@
       (function () {
         var t = null;
         try { t = localStorage.getItem("app.theme"); } catch (e) { /* private mode */ }
-        // Older names: "space" is now cosmos; "surfturf", "chocomint" and "classic" open in coast
-        if (t === "space") t = "cosmos"; else if (/^(surfturf|chocomint|classic)$/.test(t)) t = "coast";
         document.documentElement.dataset.theme = t === "cosmos" || t === "coast" ? t
           : window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "cosmos" : "coast";
       })();
@@ -20,24 +18,24 @@
     <style>
       #boot {
         position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 22px; background: radial-gradient(760px 480px at 90% -8%, rgba(235, 209, 187, .85), transparent 64%), linear-gradient(180deg, #EAF1EC 0, #F3ECDF 380px); color: #45606E; font: 400 13px 'Inter Tight', system-ui, sans-serif;
+        gap: 22px; background: radial-gradient(760px 480px at 90% -8%, rgba(251, 200, 95, .4), transparent 64%), #FFFBF3; color: #3F5C71; font: 400 13px 'Inter Tight', system-ui, sans-serif;
       }
       #boot.open { background: transparent; pointer-events: none }
-      /* The logo, bar and percentage go as soon as the deep-sea panel starts to rise */
+      /* The logo, bar and percentage go as soon as the panel starts to rise */
       #boot.full .boot-in { visibility: hidden }
-      #boot-brand { display: flex; align-items: center; gap: 10px; color: #183746; font: 600 19px 'Inter Tight', system-ui, sans-serif; letter-spacing: -.02em }
+      #boot-brand { display: flex; align-items: center; gap: 10px; color: #123850; font: 600 19px 'Inter Tight', system-ui, sans-serif; letter-spacing: -.02em }
       #boot-load { display: flex; flex-direction: column; align-items: center; gap: 12px }
-      #boot-track { width: min(320px, 70vw); height: 2px; border-radius: 2px; background: #DED2BE; overflow: hidden }
+      #boot-track { width: min(320px, 70vw); height: 2px; border-radius: 2px; background: #E6DAC4; overflow: hidden }
       #boot-bar { height: 100%; width: 0; background: #85CED1 }
-      #boot-pct { font-variant-numeric: tabular-nums; color: #576B75; font-size: 12px }
-      /* At 100% a deep-sea panel rises from the bottom to cover the page, then carries on up and off the top,
+      #boot-pct { font-variant-numeric: tabular-nums; color: #556F82; font-size: 12px }
+      /* At 100% a panel (Samoan Sun in coast) rises from the bottom to cover the page, then carries on up and off the top,
          showing the page under it. */
       #boot-wipe {
         position: fixed; inset: 0; transform: translateY(100%);
-        background: #24506A;
+        background: #FBC85F;
       }
-      body { margin: 0; background: #F3ECDF }
-      /* Above: light mode (Coast). */
+      body { margin: 0; background: #FFFBF3 }
+      /* Above: light mode (Coast), the LA beach palette in coast.css. */
       /* Dark mode (Cosmos): the night sky, Aqua Splash on the bar, a nebula-indigo wipe */
       html[data-theme="cosmos"] body { background: #070B1A }
       html[data-theme="cosmos"] #boot { background: radial-gradient(900px 560px at 85% -10%, rgba(133, 206, 209, .18), transparent 62%), #070B1A; color: #B4C3D3 }
@@ -57,11 +55,11 @@
     <div id="boot" role="progressbar" aria-label="Loading LoanMart Insights" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <p id="boot-brand" class="boot-in" style="margin: 0">
         <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-          <defs><linearGradient id="boot-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#85CED1" /><stop offset="1" stop-color="#5487A4" /></linearGradient></defs>
+          <defs><linearGradient id="boot-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#85CED1" /><stop offset="1" stop-color="#FAA181" /></linearGradient></defs>
           <circle cx="9" cy="10" r="5" fill="url(#boot-g)" />
           <circle cx="9" cy="22" r="5" fill="url(#boot-g)" opacity=".7" />
-          <rect x="16" y="7" width="13" height="6" rx="3" fill="#24506A" />
-          <rect x="16" y="19" width="9" height="6" rx="3" fill="#C1A68D" />
+          <rect x="16" y="7" width="13" height="6" rx="3" fill="#123850" />
+          <rect x="16" y="19" width="9" height="6" rx="3" fill="#9A9296" />
         </svg>
         LoanMart Insights
       </p>
