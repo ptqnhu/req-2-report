@@ -40,3 +40,20 @@ test("reports: a save changes only the edited fields, keeping comments and other
   await assert.rejects(readReport("../secrets.yaml", dir), /isn't in the knowledge base/);
   await assert.rejects(readReport("golden/../../x.yaml", dir), /isn't in the knowledge base/);
 });
+
+test("reports: an SSRS sample saves its notes and who verified it, and leaves out fields it doesn't send", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "reports-"));
+  await mkdir(join(dir, "ssrs-samples"));
+  const file = "request: Turned-down loans\nsql: |\n  SELECT 1\nnotes: |\n  Source: an SSRS report.\n  - code 5 = pre-qualified\nverified_by: TODO\n";
+  await writeFile(join(dir, "ssrs-samples", "s.yaml"), file, "utf8");
+  const r = await readReport("ssrs-samples/s.yaml", dir);
+  assert.equal(r.kind, "sample");
+  assert.equal(r.notes, "Source: an SSRS report.\n- code 5 = pre-qualified");
+  // Unchanged notes are left exactly as written
+  assert.equal((await saveReport(r.id, { request: r.request, sql: r.sql, notes: r.notes, verifiedBy: "TODO" }, r.version, dir)).changed, false);
+
+  await saveReport(r.id, { request: r.request, sql: r.sql, notes: `${r.notes}\n- code 7 = turned down`, verifiedBy: "Jo" }, r.version, dir);
+  const after = await readFile(join(dir, "ssrs-samples", "s.yaml"), "utf8");
+  assert.equal(after, file.replace("pre-qualified\n", "pre-qualified\n  - code 7 = turned down\n").replace("verified_by: TODO", "verified_by: Jo"));
+  assert.doesNotMatch(after, /database|must/);
+});

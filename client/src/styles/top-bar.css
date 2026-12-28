@@ -1,5 +1,5 @@
-/* Sticky top bar (TopBar): a search pill at the left; the page's buttons and the signed-in person at the right.
-   Stays at the top while scrolling. */
+/* Sticky top bar (TopBar): where you are at the left; the page's buttons, the search pill and round glass icon buttons
+   at the right. Stays at the top while scrolling. */
 .rb-rail {
   position: sticky;
   top: 0;
@@ -26,17 +26,53 @@
   pointer-events: none
 }
 
-/* "New report" (components/NewReportButton.jsx), in the top bar's right corner: a black pill with a plus */
-.page-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  flex: none
+/* Beside the side menu (wide windows), the bar's row lines up with the menu's top card: the menu sits 24px down, its
+   1px border and 15px padding put the 48px card's middle 64px down, so 43px above the 42px search and grid button
+   puts theirs there too. Stuck while scrolling, the menu rides up to 12px from the top, so the bar rides up 12px with it. */
+@media (min-width: 861px) {
+  .rb-rail {
+    top: -12px;
+    padding-top: 43px
+  }
 }
 
-/* Right end of a top bar: a page link, then the signed-in person */
+/* Breadcrumb at the left: "Reports / Templates", the group in full ink, a faint slash, the page quiet */
+.rail-crumbs {
+  flex: none;
+  min-width: 0
+}
+
+.rail-crumbs ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  white-space: nowrap
+}
+
+.rail-crumbs li {
+  color: var(--ink3)
+}
+
+.rail-crumbs li:first-child {
+  color: var(--ink);
+  font-weight: 500
+}
+
+.rail-crumbs li + li::before {
+  content: "/";
+  margin: 0 10px;
+  color: var(--ink3);
+  opacity: .5
+}
+
+@media (max-width: 640px) {
+  .rail-crumbs { display: none }
+}
+
+/* Right end of a top bar: the page's buttons, the search, the grid button */
 .rail-end {
   display: flex;
   flex: 1 1 auto;
@@ -58,13 +94,18 @@
   height: 42px;
   padding: 0 8px 0 16px;
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--ink3);
-  transition: box-shadow .15s ease
+  transition: box-shadow .15s ease, border-color .15s ease
 }
 
 .top-search:focus-within {
-  box-shadow: 0 0 0 3px var(--accent-soft)
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: var(--glass-rim), 0 0 0 3px var(--accent-soft)
 }
 
 .top-search input {
@@ -93,7 +134,8 @@
   flex: none;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--mist);
+  background: var(--glass-hover);
+  border: 1px solid var(--glass-line);
   font-family: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -109,9 +151,12 @@
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: var(--surface);
-  border-radius: 16px;
-  box-shadow: var(--pop-shadow);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  box-shadow: var(--glass-rim), var(--pop-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transform-origin: 24px top; /* the search icon */
   animation: menu-grow .32s both
 }
@@ -194,16 +239,38 @@
   }
 }
 
-/* Grid button in the top bar: highlighted while the grid overlay shows */
-.grid-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px
+/* Round glass icon buttons at the right of the top bar (the grid). Pressed: the accent edge and icon */
+.rail-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--glass-line);
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-rim);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--ink2);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease
 }
 
-.grid-toggle[aria-pressed="true"] {
-  border-color: var(--accent);
+.rail-icon:hover {
+  background: var(--glass-on);
   color: var(--ink)
+}
+
+.rail-icon[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--accent-strong, var(--accent))
+}
+
+.rail-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px
 }
 
 @media (prefers-reduced-motion: reduce) {

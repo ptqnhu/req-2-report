@@ -1,5 +1,5 @@
-/* A white panel floating on the page's grey, with rounded corners. Minimizing narrows it to a slim
-   capsule of icons (see "Minimized" below) */
+/* A glass panel floating over the page's art (the --side- and --glass tokens in themes/): a thin frosted pane the art
+   shows through, a sheen from the top left, and bright edges. Minimizing narrows it to a slim capsule of icons (see "Minimized" below) */
 .side-nav {
   --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
   position: sticky;
@@ -13,19 +13,27 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 16px 12px 12px 8px; /* the same minimized, so the icons don't move when it opens or closes */
-  background: var(--surface);
-  border-radius: 20px;
+  padding: 15px 7px 7px; /* the same minimized, so the icons don't move when it opens or closes; the 1px border makes 8px */
+  background: var(--side-sheen, none), var(--side-glass, var(--glass-strong));
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--side-edge, var(--glass-rim)), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--side-blur, var(--glass-blur));
+  backdrop-filter: var(--side-blur, var(--glass-blur));
+  border-radius: 24px;
   transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
 }
 
-/* The logo and name, and the button that minimizes the menu */
+/* The app's card: the logo on its own glass tile, the name with a line under it, and the button that minimizes the
+   menu, in a row of lighter glass. Minimized, only the tile shows */
 .side-head {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
-  margin-bottom: 6px
+  padding: 5px;
+  border: 1px solid var(--glass-line);
+  border-radius: 16px;
+  background: var(--glass-hover);
+  transition: border-radius var(--side-ease)
 }
 
 .side-brand {
@@ -33,22 +41,83 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 0 0 8px;
+  gap: 10px;
+  padding: 0;
   border: 0;
   background: none;
   font-family: var(--display);
-  font-weight: 600;
-  font-size: var(--fs-body);
-  letter-spacing: -0.02em;
   color: var(--ink);
   text-align: left;
   cursor: default;
   transition: gap var(--side-ease)
 }
 
-.side-brand .rb-logo {
+.side-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--glass-on);
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim)
+}
+
+.side-label.side-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25
+}
+
+.side-brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0
+}
+
+.side-brand-sub {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--ink3)
+}
+
+/* "New report" (NewReportButton): the one solid block in the menu, its plus at the right */
+.side-new {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 42px;
+  margin: 12px 0 2px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--solid);
+  color: var(--solid-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 10px 24px -14px rgba(0, 0, 0, .55);
+  transition: gap var(--side-ease), padding var(--side-ease), border-radius var(--side-ease), transform .15s ease, filter .15s ease
+}
+
+.side-new .lp-icon {
   flex: none
+}
+
+.side-new:hover {
+  filter: brightness(1.08)
+}
+
+.side-new:active {
+  transform: translateY(1px)
+}
+
+.side-new:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px
 }
 
 .side-collapse {
@@ -67,7 +136,7 @@
 }
 
 .side-collapse:hover {
-  background: var(--mist);
+  background: var(--glass-on);
   color: var(--ink)
 }
 
@@ -104,7 +173,7 @@
   left: 10px;
   right: 10px;
   height: 1px;
-  background: var(--line);
+  background: var(--glass-line);
   opacity: 0;
   transition: opacity .16s ease
 }
@@ -113,37 +182,56 @@
   top: 0
 }
 
-/* Each link is a 44px row; the page you're on is an aqua splash pill */
+/* Each link is a 44px row in a quiet grey, a breath of glass on hover. The page you're on sits on a frosted pill
+   with an aqua icon: clear, but quieter than the page's own aqua buttons */
 .side-link {
+  --side-on: var(--accent-strong, var(--aqua-splash));
+  --side-tint: var(--glass-on);
   display: flex;
   align-items: center;
   gap: 12px;
   height: 44px;
   margin-bottom: 2px;
   padding: 0 12px;
-  border-radius: 14px;
-  font-size: var(--fs-body);
+  border-radius: 12px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--ink);
+  letter-spacing: 0;
+  color: var(--ink2);
   text-decoration: none;
   transition: gap var(--side-ease), border-radius var(--side-ease), background .15s ease, color .15s ease
 }
 
+.side-link .lp-icon {
+  color: var(--ink3);
+  transition: color .15s ease
+}
+
 .side-link:hover {
-  background: var(--accent-soft)
+  background: var(--glass-hover);
+  color: var(--ink)
+}
+
+.side-link:hover .lp-icon {
+  color: var(--ink2)
 }
 
 .side-link.current {
-  background: var(--aqua-splash);
-  color: var(--aqua-splash-ink);
+  background: var(--side-tint);
+  color: var(--ink);
   font-weight: 600
 }
 
-.side-link.current:hover {
-  background: var(--aqua-splash-hover)
+.side-link.current .lp-icon {
+  color: var(--side-on)
 }
 
-/* Once SideNav has placed it, one aqua splash pill sits behind the page you're on and slides to the next page */
+.side-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px
+}
+
+/* Once SideNav has placed it, one frosted pill sits behind the page you're on and slides to the next page */
 .side-nav nav {
   position: relative
 }
@@ -154,8 +242,9 @@
   left: 0;
   right: 0;
   height: var(--pill-h, 44px);
-  border-radius: 14px;
-  background: var(--aqua-splash);
+  border-radius: 12px;
+  background: var(--glass-on);
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 6px 16px -10px rgba(0, 0, 0, .35);
   transform: translateY(var(--pill-y, 0));
   opacity: 0;
   pointer-events: none
@@ -170,6 +259,7 @@
   transition: background .15s ease
 }
 
+
 /* The links sit above the pill. Only the links are positioned, not their groups, so SideNav measures each link
    from the top of the whole menu */
 .side-link {
@@ -182,7 +272,7 @@
 }
 
 .has-pill:has(.side-link.current:hover) > .side-pill {
-  background: var(--aqua-splash-hover)
+  background: color-mix(in srgb, var(--accent) 12%, var(--glass-on))
 }
 
 /* Page changes cross-fade the page (main.jsx); the menu stays live so the pill's slide shows */
@@ -207,8 +297,8 @@
    highlight is a circle. */
 @media (min-width: 861px) {
   .side-nav.mini {
-    width: 64px;
-    border-radius: 32px;
+    width: 60px;
+    border-radius: 30px;
     scrollbar-width: none /* on short screens a scrollbar would squeeze the circles */
   }
 
@@ -247,6 +337,31 @@
     opacity: 0;
     pointer-events: none
   }
+
+  /* The card shrinks to the logo's tile; "New report" to a round plus */
+  .side-nav.mini .side-head {
+    gap: 0;
+    border-radius: 23px
+  }
+
+  .side-nav.mini .side-logo {
+    border-radius: 18px
+  }
+
+  .side-nav.mini .side-new {
+    gap: 0;
+    height: 44px;
+    padding: 0 12px;
+    border-radius: 22px
+  }
+
+  .side-nav.mini .theme-seg {
+    display: none
+  }
+
+  .side-nav.mini .theme-switch {
+    display: grid
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -277,7 +392,27 @@
   }
 
   .side-head {
-    margin: 0
+    margin: 0;
+    padding: 3px 10px 3px 3px
+  }
+
+  .side-brand-sub {
+    display: none
+  }
+
+  /* In the strip "New report" is a round plus */
+  .side-new {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 20px
+  }
+
+  .side-new .side-label {
+    display: none
   }
 
   .side-nav nav,
@@ -320,28 +455,89 @@
     width: var(--pill-w, 0);
     transform: translate(var(--pill-x, 0), var(--pill-y, 0))
   }
+
+  /* One icon switches the look, beside the picture */
+  .side-foot {
+    display: flex;
+    align-items: center;
+    gap: 4px
+  }
+
+  .theme-seg {
+    display: none
+  }
+
+  .theme-switch {
+    display: grid;
+    margin: 0
+  }
 }
 
-/* The switch in the menu's foot */
-.theme-switch {
+/* The light/dark switch in the menu's foot: two halves in a sunken track, the look on show raised */
+.theme-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 0 0 10px 4px;
+  padding: 3px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: var(--glass-hover)
+}
+
+.theme-seg button {
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 44px;
-  margin-bottom: 8px;
-  padding: 0 12px;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
   font: inherit;
   font-size: var(--fs-small);
-  color: var(--ink2);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  font-weight: 500;
+  color: var(--ink3);
+  white-space: nowrap;
   cursor: pointer;
-  white-space: nowrap
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease
 }
 
-.theme-switch:hover { color: var(--ink); border-color: var(--hover-line) }
-@media (min-width: 861px) {
-  .side-nav.mini .theme-switch { gap: 0; border-radius: 22px }
+.theme-seg button:hover {
+  color: var(--ink)
+}
+
+.theme-seg button[aria-pressed=true] {
+  background: var(--glass-on);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 2px 6px -3px rgba(0, 0, 0, .3);
+  cursor: default
+}
+
+.theme-seg button:focus-visible,
+.theme-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px
+}
+
+/* Minimized and in the narrow strip: one round icon button that switches to the other look */
+.theme-switch {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease
+}
+
+.theme-switch:hover {
+  background: var(--glass-hover);
+  color: var(--ink)
 }

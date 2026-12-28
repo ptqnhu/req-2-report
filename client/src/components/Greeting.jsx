@@ -5,8 +5,8 @@ import { USER } from "./UserBadge.jsx";
 const partOfDay = (h) => (h < 12 ? "morning" : h < 17 ? "afternoon" : "evening");
 
 /**
- * The row under every page's top bar: a greeting for the signed-in person with today's date under it. It follows
- * the clock, so a page left open turns from morning to afternoon.
+ * The row under every page's top bar: a small pill greeting the signed-in person, then the display-size question.
+ * It follows the clock, so a page left open turns from morning to afternoon; today's date shows on hovering the pill.
  */
 export default function Greeting() {
   const [now, setNow] = useState(() => new Date());
@@ -19,8 +19,8 @@ export default function Greeting() {
   return (
     <div className="greet-row no-print">
       <div className="greet-text">
-        <p className="greet">Good {partOfDay(now.getHours())}, {first}</p>
-        <p className="greet-sub">{date}</p>
+        <p className="greet-chip" title={date}><span className="greet-dot" aria-hidden="true" />Good {partOfDay(now.getHours())}, {first}</p>
+        <p className="greet">What data will you need today?</p>
       </div>
     </div>
   );

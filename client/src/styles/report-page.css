@@ -1,5 +1,14 @@
 /* ── A report's page (#/reports/<id>): its fields on the left, the tables and terms it names on the right ── */
 
+/* Above the title, where it sits: Coverage › Reports › this report. The first two go back there */
+.rp-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 0 8px; padding: 0; list-style: none; font-size: var(--fs-small); color: var(--ink3) }
+.rp-crumbs li { display: inline-flex; align-items: center }
+.rp-crumbs li + li::before { content: "›"; margin: 0 8px; color: var(--ink3) }
+.rp-crumbs a { color: var(--ink2); text-decoration: none; border-radius: 4px }
+.rp-crumbs a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px }
+.rp-crumbs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.rp-crumbs [aria-current] { color: var(--ink); font-weight: 500 }
+
 /* Under the title: the kind and file in small text, then its status and what it reads, on one line that wraps */
 .rp-file { margin: 4px 0 0; font-size: var(--fs-small); color: var(--ink3) }
 .rp-path { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px }
@@ -58,6 +67,107 @@
 /* What the dots and swatches mean, above the chips */
 .rp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: var(--fs-label); color: var(--ink3) }
 .rp-legend span { display: inline-flex; align-items: center; gap: 5px }
+
+/* An SSRS sample with several statements: a quiet note that the app can't run it as written */
+.rp-runs {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--muted-pill);
+  font-size: var(--fs-small);
+  color: var(--ink2)
+}
+
+/* The steps above the SQL: a numbered list, one button per statement, each opening its line in the SQL */
+.rp-steps { display: grid; gap: 2px; margin: 6px 0 10px; padding: 0; list-style: none; counter-reset: none }
+
+.rp-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer
+}
+
+.rp-step:hover { background: var(--accent-soft) }
+.rp-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+
+.rp-step-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  color: var(--ink2);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums
+}
+
+/* The step that returns the report's rows is the one that matters most: filled; the clean-up at the end recedes */
+.rp-step-return .rp-step-n { border-color: var(--accent); background: var(--accent); color: var(--accent-ink) }
+.rp-step-drop { color: var(--ink3) }
+.rp-step-drop .rp-step-n { border-style: dashed; color: var(--ink3) }
+
+.rp-step-body { display: grid; gap: 1px; min-width: 0 }
+.rp-step-title { font-size: var(--fs-body); line-height: 22px }
+.rp-step-meta { font-size: var(--fs-small); color: var(--ink3) }
+.rp-step-meta:empty { display: none }
+
+.rp-step-title code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .9em }
+.rp-step-meta code,
+.rp-param code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px
+}
+
+/* Report parameters: the @ name, what kind it is, and the line that uses it */
+.rp-params { display: grid; gap: 2px; margin: 0 -8px; padding: 0; list-style: none }
+
+.rp-param {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer
+}
+
+.rp-param:hover { background: var(--accent-soft) }
+.rp-param:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+.rp-param-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px }
+.rp-param .rp-param-name { font-size: 13px; font-weight: 600; color: var(--ink) }
+.rp-param .rp-param-use { color: var(--ink3); overflow-wrap: anywhere }
+
+.rp-tag {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--muted-pill);
+  font-size: var(--fs-label);
+  line-height: 18px;
+  color: var(--ink2)
+}
+
+/* Tables by database, when it reads from more than one */
+.rp-db { display: grid; gap: 6px }
+.rp-db + .rp-db { margin-top: 4px }
+.rp-db-name { margin: 0; font-size: var(--fs-label); font-weight: 600; letter-spacing: .02em; color: var(--ink2) }
+
+/* Notes are often lists of codes: keep them in a fixed width so the columns of "= meaning" line up */
+.rp-notes { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.55 }
 
 a.cv-chip { text-decoration: none }
 a.cv-chip:hover { border-color: var(--hover-line) }

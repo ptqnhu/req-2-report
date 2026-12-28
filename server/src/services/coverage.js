@@ -83,7 +83,7 @@ async function reportFiles(dir) {
       out.push({
         id: `${folder}/${f}`, kind, name: f.replace(/\.ya?ml$/i, ""),
         request: text(doc?.request), database: text(doc?.database), sql: doc?.sql || "",
-        verified: kind === "golden" && !blank(doc?.verified_by), broken: !doc,
+        verified: !blank(doc?.verified_by), broken: !doc,
       });
     }
   }

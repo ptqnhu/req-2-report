@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
+import NewReportButton from "./NewReportButton.jsx";
 import { applyTheme, loadTheme, THEMES, THEME_ICON, THEME_MODE, THEME_NAME } from "../theme.js";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
   ["Reports", [
-    ["build", "#/build", "SSRS Report", "file"],
+    ["build", "#/build", "Home", "home"],
     ["templates", "#/templates", "Templates", "layers"],
   ]],
   ["Reference", [
@@ -19,10 +20,14 @@ const GROUPS = [
 /** Every page in the menu, in order (the top bar's search goes through these). */
 export const MENU = GROUPS.flatMap(([, links]) => links);
 
+/** The menu group a page sits in ("Reports", "Reference"), for the top bar's breadcrumb. */
+export const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([heading, links]) => links.map(([id]) => [id, heading])));
+
 /**
- * The menu on the left of every page: a white panel with the app's logo and a button to minimize it at the top,
- * then the report tools in groups, and the signed-in person at the bottom. Minimized, only the icons show; click the
- * logo to expand it again.
+ * The menu on the left of every page: a glass panel with the app's card (logo, name) and a button to minimize it at
+ * the top, then "New report", the report tools in groups, and at the bottom the light/dark switch and the signed-in
+ * person. The page you're on sits on a frosted pill with an aqua icon. Minimized, only the icons show; click the logo
+ * to expand it again.
  * `current` is the page on show ("build", "templates", "knowledge" or "coverage").
  */
 export default function SideNav({ current }) {
@@ -32,7 +37,7 @@ export default function SideNav({ current }) {
   // Light mode (Coast) or dark mode (Cosmos)
   const [theme, setTheme] = useState(loadTheme);
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-  const switchTheme = () => { applyTheme(nextTheme, { save: true }); setTheme(nextTheme); };
+  const pickTheme = (t) => { if (t === theme) return; applyTheme(t, { save: true }); setTheme(t); };
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
   // One aqua splash pill sits behind the page you're on and stretches then settles onto the next one when you move
@@ -68,13 +73,18 @@ export default function SideNav({ current }) {
       <div className="side-head">
         <button type="button" className="side-brand" onClick={mini ? toggle : undefined} tabIndex={mini ? 0 : -1}
           aria-expanded={mini ? false : undefined} title={mini ? "Expand the menu" : undefined}>
-          <Logo size={28} /><span className="side-label">LoanMart Insights</span>
+          <span className="side-logo"><Logo size={24} /></span>
+          <span className="side-label side-brand-text">
+            <span className="side-brand-name">LoanMart Insights</span>
+            <span className="side-brand-sub">SSRS report studio</span>
+          </span>
         </button>
         <button type="button" className="side-collapse" onClick={toggle} aria-expanded={!mini} title="Minimize the menu"
           tabIndex={mini ? -1 : 0}>
           <Icon name="chevron" size={18} />
         </button>
       </div>
+      <NewReportButton mini={mini} />
       <nav aria-label="Main menu" ref={navRef}>
         <span className="side-pill" aria-hidden="true" />
         {GROUPS.map(([heading, links]) => (
@@ -89,16 +99,28 @@ export default function SideNav({ current }) {
         ))}
       </nav>
       <div className="side-foot">
-        <button type="button" className="theme-switch" onClick={switchTheme}
+        {/* Open menu: both looks side by side, the one on show pressed. Minimized or in the narrow strip there's only
+            room for one icon, which switches to the other look */}
+        <div className="theme-seg" role="group" aria-label="Look">
+          {THEMES.map((t) => (
+            <button key={t} type="button" aria-pressed={t === theme} onClick={() => pickTheme(t)}
+              title={`${THEME_NAME[t]} (${THEME_MODE[t]})`}>
+              <Icon name={THEME_ICON[t]} size={16} />{THEME_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="theme-switch" onClick={() => pickTheme(nextTheme)}
           title={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`} aria-label={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`}>
           <Icon name={THEME_ICON[nextTheme]} size={18} />
-          <span className="side-label">{THEME_NAME[nextTheme]}</span>
         </button>
         <UserBadge mini={mini} />
       </div>
     </aside>
   );
 }
+
+/** The switch's names for the two looks: what they are, not their theme names */
+const THEME_LABEL = { coast: "Light", cosmos: "Dark" };
 
 /** Where the pill sat last ({ x, y, w, h }), kept outside the component so it still animates if the menu remounts. */
 let lastPill = null;

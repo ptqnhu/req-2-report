@@ -461,7 +461,7 @@ function Reports({ reports, onTable, onTerm }) {
               <span className={`cv-ready cv-ready-${r.readiness}`} title={READINESS[r.readiness][1]}>{READINESS[r.readiness][0]}</span>
               <span className="cv-report-name">{r.name}</span>
               <span className="cv-kind">
-                {r.kind === "golden" ? (r.verified ? "Golden, verified" : "Golden, not verified") : "SSRS sample"}
+                {`${r.kind === "golden" ? "Golden" : "SSRS sample"}, ${r.verified ? "verified" : "not verified"}`}
               </span>
               <Icon name="down" size={15} />
             </button>

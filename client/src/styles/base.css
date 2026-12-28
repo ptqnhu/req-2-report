@@ -1,25 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* The look's colours (the --ink, --bg, --accent … tokens) are in themes/: coast.css (light mode) and cosmos.css
    (dark mode), with the few they share in base.css. The rules here use those tokens, apart from a few colours still written in. The
    exported reports and the report preview keep their own colours (.doc, in report-preview.css). */
 .rb {
-  --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  --display: 'Urbanist', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
-  font-family: 'Inter Tight', 'Inter', system-ui, sans-serif;
+  font-family: 'Urbanist', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   color-scheme: light;
   color: var(--ink);
   background: var(--bg);
   min-height: 100vh;
-  /* Type scale: one ratio (1.25) up from the 16px body text, so each size is 1.25x the one below */
-  --fs-label: 12px;   /* labels: form fields, tiles, the small label above a title, menu group names */
-  --fs-small: 13px;   /* small text: captions, notes */
-  --fs-body: 16px;    /* body */
-  --fs-sub: 20px;     /* subheading: a card's or section's title */
-  --fs-heading: 25px; /* heading: a panel's or drawer's title, a big number */
-  --fs-big: 31px;     /* big heading: the page's own title */
-  --fs-title: 39px;   /* page title: the greeting at the top of every page */
+  /* Type scale: five sizes, Display 64 / Heading 40 / Title 24 / Body 16 / Caption 13. The tokens below each take one */
+  --fs-label: 13px;   /* Caption: labels on form fields and tiles, the small label above a title, menu group names */
+  --fs-small: 13px;   /* Caption: captions, notes */
+  --fs-body: 16px;    /* Body */
+  --fs-sub: 24px;     /* Title: a card's or section's title */
+  --fs-heading: 24px; /* Title: a panel's or drawer's title, a big number */
+  --fs-big: 40px;     /* Heading: the page's own title */
+  --fs-title: 64px;   /* Display: the greeting at the top of every page */
   --sidebar: 240px;
   --page-x: 24px;
   --cols: 12;
@@ -79,13 +79,20 @@ html,
       transparent var(--col) calc(var(--col) + var(--gutter)))
 }
 
+/* Panels are glass (the --glass tokens in themes/): frosted over the page's art, a light rim along the top edge */
 .panel {
   position: relative;
-  background: var(--surface);
-  border: 1px solid var(--card-line);
-  box-shadow: var(--card-shadow);
-  border-radius: 16px;
+  background: var(--glass, var(--surface));
+  border: 1px solid var(--glass-line, var(--card-line));
+  box-shadow: var(--glass-rim, 0 0 0 transparent), var(--card-shadow);
+  border-radius: 20px;
   padding: 24px
+}
+
+/* The hero keeps its own solid wash (components.css) */
+.panel:not(.hero) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur)
 }
 
 .rb-shell,

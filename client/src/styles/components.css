@@ -185,11 +185,11 @@
   font-size: 14px
 }
 
-/* AI query assistant (Query step): label row, conversation, text box, then the note beside Send */
+/* AI query assistant (Query step): label row, conversation, text box, then the note beside Generate */
 .ai-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
   min-height: 28px;
   margin-bottom: 6px
@@ -273,6 +273,128 @@
 .ai-tag .ai-spark {
   margin: 0
 }
+
+/* The AI box sits straight on the page, with no card of its own: only the composer shows, as frosted glass, so the
+   page's colour comes through it. It keeps the hero's palette (light text on cosmos) */
+.rb .panel.ai.hero {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0
+}
+
+/* The composer: one glass box holding the text, with a chip on the left of its foot and Generate on the right.
+   Only a faint tint, so the page's own background shows through it, blurred */
+.ai-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 14px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 18px;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 60%),
+    color-mix(in srgb, var(--surface) 8%, transparent);
+  /* A light blur: the stars behind stay visible, just softened */
+  -webkit-backdrop-filter: blur(3px) saturate(140%);
+  backdrop-filter: blur(3px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), var(--glass-shadow);
+  cursor: text;
+  transition: border-color .15s ease, box-shadow .15s ease
+}
+
+.ai-composer:hover {
+  border-color: var(--hover-line)
+}
+
+.ai-composer:focus-within {
+  border-color: color-mix(in srgb, var(--teal) 60%, var(--glass-line));
+  box-shadow: var(--glass-rim), var(--glass-shadow), 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent)
+}
+
+.ai-input {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  width: 100%;
+  min-height: 64px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  resize: none
+}
+
+.ai-input::placeholder {
+  color: var(--ink3)
+}
+
+.rb .ai-input:focus-visible {
+  outline: none /* the composer shows the focus */
+}
+
+.ai-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: default
+}
+
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0
+}
+
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--glass-on-line);
+  border-radius: 9px;
+  background: var(--glass-on);
+  color: var(--ink2);
+  font-size: 12px;
+  white-space: nowrap
+}
+
+.ai-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ai)
+}
+
+/* Generate: a plain solid button in the accent colour (Aqua Splash), with no glass, sheen or shadow, so it reads as
+   the one action in the composer. A shade deeper on hover, like .btn-primary */
+.btn.ai-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border-radius: 10px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px
+}
+
+.btn.ai-send:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--accent-ink)
+}
+
+.ai-send .ai-spark {
+  color: currentColor;
+  margin: 0
+}
+
 
 .ai-sql {
   font-family: 'JetBrains Mono', ui-monospace, monospace;

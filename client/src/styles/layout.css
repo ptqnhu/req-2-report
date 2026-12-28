@@ -5,8 +5,8 @@
   flex-direction: column
 }
 
-/* The greeting row under every page's top bar (Greeting): "Good afternoon, <name>" and today's date at the left,
-   "New report" at the right */
+/* The greeting row under every page's top bar (Greeting): a small pill "Good afternoon, <name>", then the question
+   at display size */
 /* Spacing on an 8px grid: 32px above (a little under the greeting's size), 8px below to the steps */
 .greet-row {
   display: flex;
@@ -17,20 +17,50 @@
   padding: 32px var(--page-x) 8px
 }
 
-/* The largest text on the page: the display size, tight */
+/* The pill: glass, with a warm dot before the words */
+.greet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink2);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  box-shadow: var(--glass-rim, none);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur)
+}
+
+.greet-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)
+}
+
+/* The largest text on the page: the display size, tight, wrapping into two short lines like a headline */
 .greet {
+  max-width: 11em;
   font-family: var(--display);
   font-size: var(--fs-title);
   font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: var(--ink)
 }
 
-.greet-sub {
-  margin-top: 4px;
-  font-size: var(--fs-body);
-  color: var(--ink2)
+/* Room between the pill and the question (.rb p sets every paragraph's margin to 0) */
+.greet-text .greet {
+  margin-top: 16px
+}
+
+/* The AI box straight under the greeting's question (Query step only), in line with the page's margins */
+.rb-ask {
+  padding: 16px var(--page-x) 8px
 }
 
 /* Space between the step and its Back / next buttons */
@@ -57,7 +87,7 @@
   font-family: var(--display);
   font-size: var(--fs-big);
   font-weight: 500;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   color: var(--ink);
   line-height: 1.2
 }

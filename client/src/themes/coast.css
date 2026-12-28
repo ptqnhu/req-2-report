@@ -49,6 +49,27 @@ html[data-theme="coast"] .rb {
   --card-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 12px 30px -22px color-mix(in srgb, var(--deep-sea) 45%, transparent);
   --pop-shadow: 0 16px 36px -14px color-mix(in srgb, var(--deep-sea) 35%, transparent);
 
+  /* Glass (the menu, the top bar's controls, the panels, the pop-up lists): frosted Shell over the beach, a white rim
+     catching the light along the top, a faint Niagara edge so it holds its shape on the pale sand */
+  --glass: color-mix(in srgb, var(--shell) 58%, transparent);
+  --glass-strong: color-mix(in srgb, var(--shell) 74%, transparent);
+  --glass-line: color-mix(in srgb, var(--niagara) 14%, rgba(255, 255, 255, .55));
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, .9);
+  --glass-hover: rgba(255, 255, 255, .6);
+  --glass-on: rgba(255, 255, 255, .92);
+  --glass-on-line: color-mix(in srgb, var(--niagara) 16%, transparent);
+  --glass-blur: blur(22px) saturate(160%);
+  --glass-shadow: 0 24px 48px -30px color-mix(in srgb, var(--deep-sea) 55%, transparent);
+  /* The menu's own glass: thinner, so the palms show through it, with a light sheen down from the top left and
+     bright edges where light catches the pane */
+  --side-glass: color-mix(in srgb, var(--shell) 16%, transparent);
+  --side-sheen: linear-gradient(155deg, rgba(255, 255, 255, .4) 0, rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .12) 100%);
+  --side-edge: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .3);
+  --side-blur: blur(8px) saturate(170%);
+  /* The menu's "New report": the one solid block in it, deep-sea ink on the frosted Shell */
+  --solid: var(--ink);
+  --solid-ink: var(--shell);
+
   /* Accent: Aqua Splash with dark text, a touch of Niagara on hover. Hovered and selected rows take a soft
      Surf Spray fill */
   --aqua-splash-hover: color-mix(in oklab, var(--aqua-splash) 70%, #FFF);
@@ -138,35 +159,50 @@ html[data-theme="coast"] .doc-loanmart .slicer-bar { --accent-strong: var(--acce
 html[data-theme="coast"],
 html[data-theme="coast"] body { background: var(--sand-page) }
 
-/* The beach: a pale sky at the top, the warm Aspen Gold sunshine at the top right, sand below, and the turf and the surf
-   along the bottom (--art-shore), fixed while the page scrolls */
+/* The beach, as in Los Angeles at sundown: a pale aqua sky warming to peach at the horizon, the sun half sunk into
+   the sea on the right with a gold path on the water, gulls overhead. On the left three palms rise from a grassy dune
+   and a lifeguard tower stands at its edge; the surf and the sand run along the bottom (--art-shore). The palms and
+   the gulls pass behind the glass panels, so the glass has something to blur. Everything is fixed while the page
+   scrolls; --shore is the shore's height, and every piece that stands on it is placed from it */
 html[data-theme="coast"] .rb.app-frame {
+  --shore: clamp(130px, 19vh, 210px);
   background:
+    var(--art-tower),
+    var(--art-palm-1),
+    var(--art-palm-2),
+    var(--art-palm-3),
     var(--art-shore),
-    radial-gradient(760px 480px at 90% -8%, color-mix(in srgb, var(--aspen-gold) 70%, transparent), transparent 64%),
-    radial-gradient(900px 520px at 30% -20%, color-mix(in srgb, var(--surf-spray) 55%, transparent), transparent 62%),
-    linear-gradient(180deg, color-mix(in oklab, var(--surf-spray) 30%, #FFF) 0, var(--sand-page) 380px),
-    var(--sand-page);
-  background-size: 100% clamp(120px, 18vh, 200px), auto, auto, auto, auto;
-  background-position: left bottom, 0 0, 0 0, 0 0, 0 0;
+    var(--art-sun),
+    var(--art-birds),
+    var(--art-birds-far),
+    radial-gradient(1400px 520px at 80% 100%, color-mix(in srgb, color-mix(in srgb, var(--deep-sea-coral) 45%, var(--aspen-gold)) 34%, transparent), transparent 70%),
+    radial-gradient(900px 600px at 10% -10%, color-mix(in srgb, var(--aqua-splash) 30%, transparent), transparent 65%),
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--surf-spray) 45%, #FFF) 0,
+      color-mix(in oklab, var(--seed-pearl) 35%, #FFF) 55%,
+      color-mix(in oklab, color-mix(in oklab, var(--deep-sea-coral) 30%, var(--aspen-gold)) 28%, #FFF) 100%);
+  background-size:
+    clamp(80px, 8vw, 120px) auto,
+    auto 78vh, auto 64vh, auto 52vh,
+    100% var(--shore),
+    clamp(260px, 26vw, 420px) auto,
+    clamp(200px, 18vw, 300px) auto,
+    clamp(110px, 10vw, 170px) auto,
+    auto, auto, auto;
+  background-position:
+    left 30vw bottom calc(var(--shore) * .16),
+    left -2vw bottom calc(var(--shore) * .28), left 7vw bottom calc(var(--shore) * .36), left 19vw bottom calc(var(--shore) * .48),
+    left bottom,
+    right 8vw bottom calc(var(--shore) * .79 - clamp(260px, 26vw, 420px) * .42),
+    right 26vw top 22vh,
+    right 46vw top 14vh,
+    0 0, 0 0, 0 0;
   background-repeat: no-repeat;
   background-attachment: fixed
 }
 
 
 /* ── 4. Components ──────────────────────────────────────────────────────────────────────────────────────────── */
-
-/* The menu and panels: Shell boxes over the sand */
-html[data-theme="coast"] .side-nav {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  border: 1px solid var(--card-line);
-  backdrop-filter: blur(8px)
-}
-
-html[data-theme="coast"] .panel:not(.hero) {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(8px)
-}
 
 /* The hero: soft, not dark. styles/components.css sets it up for a dark block (frosted fields, light code colours, a deep
    shadow), so it takes back the light values here; its main action stays the Aqua Splash pill */
@@ -199,11 +235,6 @@ html[data-theme="coast"] .cv-lead { background: var(--hero-bg); border-color: va
 
 html[data-theme="coast"] .ch-tile-lead .ch-change.up { color: var(--accent-strong) }
 
-/* On wide screens the menu's 1px border comes out of its padding */
-@media (min-width: 861px) {
-  html[data-theme="coast"] .side-nav { padding: 15px 7px 7px }
-}
-
 /* Plain text links: Niagara a shade deeper, so they read at WCAG AA on the page and the cards */
 html[data-theme="coast"] .rb a:not([class]) { color: color-mix(in oklab, var(--niagara) 70%, #0A1E2A); text-underline-offset: 3px }
 html[data-theme="coast"] .rb a:not([class]):hover { color: var(--ink) }
@@ -218,8 +249,18 @@ html[data-theme="coast"] .kn-drawer-wrap { background: color-mix(in srgb, var(--
 
 /* ── 5. Artwork ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* The shore: Foam Green turf, Surf Spray and Aqua Splash waves with a white crest, Niagara deep water with a Deep
-   Sea Coral reef in it, Cuban Sand */
+/* The shore: a Foam Green dune on the left, a Niagara-to-Aqua Splash sea with a gold glitter path under the sun, a
+   white wash of foam, then Seed Pearl sand. The sun: an Aspen Gold disc fading to coral, in a soft glow. The palms:
+   a tall curved trunk with faint rings and a crown of arching fronds, in a soft deep-sea blue, nearer ones stronger.
+   The lifeguard tower: Aqua Splash walls, Niagara windows, a Deep Sea Coral roof and flag, its ramp to the sand. The
+   gulls: a near flock and a far one, small and gliding */
 html[data-theme="coast"] .rb.app-frame {
-  --art-shore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cpath d='M0 108C170 78 360 92 520 136C620 164 700 194 780 220H0Z' fill='%23B4C79C' fill-opacity='.55'/%3E%3Cpath d='M0 150C140 132 300 140 430 166' fill='none' stroke='%239DB384' stroke-opacity='.5' stroke-width='2'/%3E%3Cpath d='M540 150C690 118 820 160 960 134S1240 108 1440 128V220H540Z' fill='%23B4C8C2' fill-opacity='.55'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158V220H620Z' fill='%2385CED1' fill-opacity='.5'/%3E%3Cpath d='M620 176C770 150 900 186 1040 164S1300 144 1440 158' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='2'/%3E%3Cpath d='M700 202C850 186 980 212 1120 196S1340 180 1440 192V220H700Z' fill='%235487A4' fill-opacity='.28'/%3E%3Cpath d='M880 220C890 204 900 192 912 196C918 182 934 176 944 188C952 178 966 176 974 190C984 182 998 184 1004 198C1014 192 1028 196 1032 208C1040 204 1050 208 1054 220Z' fill='%23D9615B' fill-opacity='.6'/%3E%3Cpath d='M0 178C210 164 440 178 640 206L660 220H0Z' fill='%23C1A68D' fill-opacity='.26'/%3E%3C/svg%3E")
+  --art-shore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 220' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%236E9FB5'/%3E%3Cstop offset='.45' stop-color='%238DC3C9'/%3E%3Cstop offset='1' stop-color='%23B2DCD8'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23EFE3CD'/%3E%3Cstop offset='1' stop-color='%23E2D0B4'/%3E%3C/linearGradient%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23C3D1A6'/%3E%3Cstop offset='1' stop-color='%23D8DDBA'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 46H1440V220H0Z' fill='url(%23s)'/%3E%3Cpath d='M0 46H1440' stroke='%235E8EA6' stroke-opacity='.35' stroke-width='1.5'/%3E%3Cg stroke='%23FFE6A6' stroke-linecap='round' stroke-opacity='.85'%3E%3Cpath d='M1150 54H1250' stroke-width='3'/%3E%3Cpath d='M1130 64H1270' stroke-width='2.5'/%3E%3Cpath d='M1165 74H1235' stroke-width='2.5'/%3E%3Cpath d='M1120 86H1290' stroke-width='2'/%3E%3Cpath d='M1175 98H1230' stroke-width='2'/%3E%3Cpath d='M1110 110H1300' stroke-width='1.6' stroke-opacity='.6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-linecap='round' stroke-opacity='.45' stroke-width='1.4'%3E%3Cpath d='M560 70c40-4 80-4 120 0M820 62c50-4 100-4 150 0M380 84c30-3 60-3 90 0M960 96c40-4 90-4 130 0M700 104c50-4 100-4 150 0M1330 80c30-3 60-3 90 0'/%3E%3C/g%3E%3Cpath d='M0 150C220 140 420 128 640 132S1040 150 1240 140S1400 132 1440 134V220H0Z' fill='%23FFFFFF' fill-opacity='.75'/%3E%3Cpath d='M0 160C240 150 440 140 660 144S1060 162 1260 152S1410 144 1440 146V220H0Z' fill='%23D9CDB5'/%3E%3Cpath d='M0 170C260 162 460 154 680 158S1080 176 1280 168S1420 160 1440 162V220H0Z' fill='url(%23d)'/%3E%3Cpath d='M0 72C160 60 330 70 470 104C560 126 640 150 720 168C760 178 800 190 830 220H0Z' fill='url(%23g)'/%3E%3Cpath d='M0 118C150 110 300 116 430 140' fill='none' stroke='%23A9BC8C' stroke-opacity='.6' stroke-width='1.6'/%3E%3Cpath d='M60 150C190 144 310 150 420 168' fill='none' stroke='%23A9BC8C' stroke-opacity='.45' stroke-width='1.4'/%3E%3C/svg%3E");
+  --art-sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='0' stop-color='%23FFD662' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%23F4A27A' stop-opacity='.22'/%3E%3Cstop offset='1' stop-color='%23F4A27A' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23FFE08A'/%3E%3Cstop offset='1' stop-color='%23F29A6E'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='200' cy='200' r='200' fill='url(%23h)'/%3E%3Ccircle cx='200' cy='200' r='74' fill='url(%23c)'/%3E%3C/svg%3E");
+  --art-palm-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 1000'%3E%3Cg fill='%233E5F70' opacity='0.6'%3E%3Cpath d='M97 1000C100 700 130 400 156 130L164 130C142 400 114 700 123 1000Z'/%3E%3Cpath d='M160 120Q96.7 90.1 56.9 170.4Q105.9 109 160 124ZM160 120Q100.1 62.1 55.3 136.6Q103.4 82.9 160 124ZM160 120Q118.3 48.1 80.5 109.1Q115.5 68.9 160 124ZM160 120Q132.3 44 99.5 95.9Q124.5 63.5 160 124ZM160 120Q157.6 42.8 132.5 76.4Q139.8 54 160 124ZM160 120Q177.8 58.6 165.2 75.7Q156.9 56.1 160 124ZM160 120Q184 64.7 179.2 81.1Q165.2 55.4 160 124ZM160 120Q196.4 70.4 213.8 92.3Q186.8 51.7 160 124ZM160 120Q216.4 74.2 261 114Q215.2 53.3 160 124ZM160 120Q210.6 98.5 257.9 142.1Q215.2 78 160 124ZM160 120Q223.3 111.3 285.7 172.6Q231.4 91.9 160 124ZM160 120Q211.5 128.7 268.5 190.6Q222.9 111.1 160 124ZM160 120Q96.4 101.2 59 183.9Q107.7 119 160 124ZM160 120Q94.6 70.4 48.2 149.7Q100 90.7 160 124Z'/%3E%3Ccircle cx='160' cy='126' r='9'/%3E%3C/g%3E%3Cpath d='M148.3 180q4.6 3 9.2 0M147 218.9q5 3 10 0M145.6 258.5q5.4 3 10.8 0M144.3 293.7q5.8 3 11.6 0M142.8 330.1q6.1 3 12.3 0M141.1 368.5q6.5 3 13.1 0M139.3 407.6q6.9 3 13.9 0M137.5 442.4q7.3 3 14.6 0M135.3 485.2q7.7 3 15.5 0M133.1 525.1q8.1 3 16.3 0M130.8 563.2q8.5 3 17.1 0M128.5 600q8.9 3 17.8 0M125.8 641.8q9.3 3 18.7 0M123 682.4q9.8 3 19.5 0M120.6 717.2q10.1 3 20.2 0M117.7 756.2q10.5 3 21 0M114.9 792.5q10.9 3 21.8 0M111.7 833.2q11.3 3 22.6 0M108.7 868.8q11.7 3 23.3 0M105.3 908.4q12.1 3 24.1 0M101.9 947.3q12.5 3 24.9 0' fill='none' stroke='%23F3EBDD' stroke-opacity='.25' stroke-width='1.2'/%3E%3C/svg%3E");
+  --art-palm-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 1000'%3E%3Cg fill='%233E5F70' opacity='0.48'%3E%3Cpath d='M157 1000C160 700 98 400 124 140L132 140C110 400 174 700 183 1000Z'/%3E%3Cpath d='M128 130Q65.8 95.4 25.6 174.1Q74.1 114.7 128 134ZM128 130Q59.2 75.7 9.1 157.3Q63.9 96.2 128 134ZM128 130Q71.6 56.6 24.8 127.7Q71.1 77.6 128 134ZM128 130Q101.4 44.8 66.3 95.5Q91.1 63.1 128 134ZM128 130Q123.4 50.7 97.3 85.9Q106.2 62.7 128 134ZM128 130Q140.6 56.9 123.8 76.5Q119.7 58.6 128 134ZM128 130Q157.7 68.3 160.1 86.5Q140.8 55.8 128 134ZM128 130Q171.1 64.3 191.8 89.7Q159.9 46.6 128 134ZM128 130Q178 87.9 216.8 123.1Q176.4 67 128 134ZM128 130Q182.1 103.8 231.2 148.6Q185.8 83.2 128 134ZM128 130Q181.2 127 236.7 182.9Q190.4 108.1 128 134ZM128 130Q179.9 139.9 237.4 202.8Q191.5 122.4 128 134ZM128 130Q55.1 118.5 11.1 211.3Q67.1 135.7 128 134ZM128 130Q60.2 80 11.8 161.2Q65.6 100.3 128 134Z'/%3E%3Ccircle cx='128' cy='136' r='9'/%3E%3C/g%3E%3Cpath d='M119.1 190q4.6 3 9.2 0M119.8 224.5q5 3 10 0M120.7 261.1q5.4 3 10.7 0M121.6 297.7q5.7 3 11.5 0M122.6 334.2q6.1 3 12.2 0M123.9 375.1q6.5 3 13.1 0M125.2 413q6.9 3 13.9 0M126.6 451.9q7.3 3 14.7 0M128.2 495.4q7.8 3 15.6 0M130 537.7q8.2 3 16.4 0M131.6 573.3q8.6 3 17.2 0M133.4 611.9q9 3 18 0M135.5 655.8q9.4 3 18.9 0M137.7 696.7q9.9 3 19.7 0M139.9 737q10.3 3 20.6 0M142 773.9q10.7 3 21.3 0M144.4 812.9q11.1 3 22.1 0M147 855.7q11.5 3 23 0M149.4 891.2q11.9 3 23.7 0M152.4 935.2q12.3 3 24.7 0M155.2 975.4q12.7 3 25.5 0' fill='none' stroke='%23F3EBDD' stroke-opacity='.25' stroke-width='1.2'/%3E%3C/svg%3E");
+  --art-palm-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 1000'%3E%3Cg fill='%233E5F70' opacity='0.36'%3E%3Cpath d='M127 1000C130 700 140 400 166 135L174 135C152 400 144 700 153 1000Z'/%3E%3Cpath d='M170 125Q94.4 94.3 44.3 184.9Q103.4 113.3 170 129ZM170 125Q114.2 73.7 74.3 145.4Q118.6 94.2 170 129ZM170 125Q123.3 57 84 121.5Q122.5 78 170 129ZM170 125Q139.1 38.1 101.9 91.5Q129.9 56.9 170 129ZM170 125Q172.1 57.3 149.8 87.9Q153.6 67.3 170 129ZM170 125Q182.4 66.2 165.4 86.7Q161.5 68.7 170 129ZM170 125Q198.9 59.9 199.4 78.1Q181.1 48.8 170 129ZM170 125Q208.8 75.7 229.7 99.4Q200.5 56.4 170 129ZM170 125Q222 81.5 262.4 118Q220.4 60.5 170 129ZM170 125Q233.5 99.7 291.7 153.2Q238.3 79.2 170 129ZM170 125Q222.3 115.8 275.3 167.4Q230.2 96.3 170 129ZM170 125Q222.3 140.4 281.2 207.4Q234.8 123.5 170 129ZM170 125Q109.9 109.6 76.3 189.9Q121.9 126.9 170 129ZM170 125Q113.8 80.2 75.4 152.8Q119.7 100.4 170 129Z'/%3E%3Ccircle cx='170' cy='131' r='9'/%3E%3C/g%3E%3Cpath d='M158.9 185q4.6 3 9.2 0M158 227.9q5.1 3 10.1 0M157 270q5.5 3 11 0M155.9 313.6q5.9 3 11.9 0M154.8 355.3q6.4 3 12.7 0M153.7 394.9q6.8 3 13.6 0M152.4 436.2q7.2 3 14.4 0M151.1 476.1q7.6 3 15.2 0M149.9 510.7q8 3 15.9 0M148.4 551.7q8.4 3 16.8 0M146.8 593.5q8.8 3 17.6 0M145.2 634.6q9.2 3 18.5 0M143.6 671.8q9.6 3 19.2 0M141.8 713.2q10.1 3 20.1 0M139.8 756.7q10.5 3 21 0M137.7 800.6q10.9 3 21.9 0M135.5 843.6q11.4 3 22.8 0M133.7 879.4q11.8 3 23.5 0M131.8 914.7q12.1 3 24.2 0M129.6 955.3q12.5 3 25.1 0' fill='none' stroke='%23F3EBDD' stroke-opacity='.25' stroke-width='1.2'/%3E%3C/svg%3E");
+  --art-birds: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 90'%3E%3Cpath d='M10 50q6.5 -7.8 14.3 -1.3q2.6 2 3.9 2.6q1.3 -0.7 3.9 -2.6q7.8 -6.5 14.3 1.3q-7.8 -2.6 -14.3 3.9l-3.9 2l-3.9 -2q-6.5 -5.2 -14.3 -3.9ZM70 30q5 -6 11 -1q2 1.5 3 2q1 -0.5 3 -2q6 -5 11 1q-6 -2 -11 3l-3 1.5l-3 -1.5q-5 -4 -11 -3ZM120 60q4.3 -5.1 9.3 -0.8q1.7 1.3 2.5 1.7q0.8 -0.4 2.5 -1.7q5.1 -4.3 9.3 0.8q-5.1 -1.7 -9.3 2.5l-2.5 1.3l-2.5 -1.3q-4.3 -3.4 -9.3 -2.5ZM180 22q3.5 -4.2 7.7 -0.7q1.4 1 2.1 1.4q0.7 -0.3 2.1 -1.4q4.2 -3.5 7.7 0.7q-4.2 -1.4 -7.7 2.1l-2.1 1l-2.1 -1q-3.5 -2.8 -7.7 -2.1ZM215 48q3 -3.6 6.6 -0.6q1.2 0.9 1.8 1.2q0.6 -0.3 1.8 -1.2q3.6 -3 6.6 0.6q-3.6 -1.2 -6.6 1.8l-1.8 0.9l-1.8 -0.9q-3 -2.4 -6.6 -1.8Z' fill='%233E5F70' fill-opacity='0.55'/%3E%3C/svg%3E");
+  --art-birds-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 50'%3E%3Cpath d='M10 30q3 -3.6 6.6 -0.6q1.2 0.9 1.8 1.2q0.6 -0.3 1.8 -1.2q3.6 -3 6.6 0.6q-3.6 -1.2 -6.6 1.8l-1.8 0.9l-1.8 -0.9q-3 -2.4 -6.6 -1.8ZM55 18q2.5 -3 5.5 -0.5q1 0.8 1.5 1q0.5 -0.3 1.5 -1q3 -2.5 5.5 0.5q-3 -1 -5.5 1.5l-1.5 0.8l-1.5 -0.8q-2.5 -2 -5.5 -1.5ZM95 34q2.3 -2.7 5 -0.5q0.9 0.7 1.4 0.9q0.5 -0.2 1.4 -0.9q2.7 -2.3 5 0.5q-2.7 -0.9 -5 1.4l-1.4 0.7l-1.4 -0.7q-2.3 -1.8 -5 -1.4ZM130 22q2 -2.4 4.4 -0.4q0.8 0.6 1.2 0.8q0.4 -0.2 1.2 -0.8q2.4 -2 4.4 0.4q-2.4 -0.8 -4.4 1.2l-1.2 0.6l-1.2 -0.6q-2 -1.6 -4.4 -1.2Z' fill='%233E5F70' fill-opacity='0.4'/%3E%3C/svg%3E");
+  --art-tower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 112'%3E%3Cg stroke='%234A6A7C' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M34 64V110M48 64V108M82 64V108M96 64V110'/%3E%3C/g%3E%3Cg stroke='%234A6A7C' stroke-width='1.3' stroke-opacity='.8'%3E%3Cpath d='M34 72L96 100M96 72L34 100'/%3E%3C/g%3E%3Cpath d='M28 66L4 110' stroke='%234A6A7C' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M30 58L7 99' stroke='%234A6A7C' stroke-width='1.3'/%3E%3Cpath d='M14 87V96M21 74V83' stroke='%234A6A7C' stroke-width='1.3'/%3E%3Crect x='24' y='60' width='80' height='6' rx='1.5' fill='%23F4EEE2' stroke='%234A6A7C' stroke-width='1.2'/%3E%3Cpath d='M24 60V50H34M96 50H104V60M24 54H34M96 54H104' fill='none' stroke='%234A6A7C' stroke-width='1.3'/%3E%3Crect x='34' y='30' width='62' height='30' rx='1.5' fill='%2385CED1'/%3E%3Crect x='38' y='35' width='54' height='11' rx='1' fill='%235487A4' fill-opacity='.85'/%3E%3Cpath d='M51.5 35V46M65 35V46M78.5 35V46' stroke='%23F4EEE2' stroke-width='1.2'/%3E%3Crect x='34' y='49' width='62' height='2.4' fill='%23F4EEE2'/%3E%3Cpath d='M28 31L102 31L94 21L36 21Z' fill='%23D9615B'/%3E%3Cpath d='M65 21V6' stroke='%234A6A7C' stroke-width='1.3'/%3E%3Cpath d='M65 6L77 9.5L65 13Z' fill='%23D9615B'/%3E%3C/svg%3E")
 }

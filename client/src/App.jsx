@@ -3,6 +3,7 @@ import { DEFAULT_TPL, DEFAULT_EXPORT, DEFAULT_ENVIRONMENT, databaseName, switchE
 import { api } from "./api.js";
 import { STEPS, FLOW } from "./steps/steps.js";
 import StepRail from "./components/StepRail.jsx";
+import AiAssistant from "./components/AiAssistant.jsx";
 import QueryStep from "./steps/QueryStep.jsx";
 import ColumnsStep from "./steps/ColumnsStep.jsx";
 import TemplateStep from "./steps/TemplateStep.jsx";
@@ -21,9 +22,8 @@ const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" 
  * files and works out its columns, the preview shows sample rows, and the .rdl runs the query on the report server.
  */
 export default function App({ onNew }) {
-  // Navigation. `step` is a step id; `reached` is how far along the flow the user has got (an index into it).
+  // Navigation. `step` is a step id.
   const [step, setStep] = useState("query");
-  const [reached, setReached] = useState(0);
   const at = (id) => FLOW.indexOf(id);
   const [busy, setBusy] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
@@ -55,16 +55,16 @@ export default function App({ onNew }) {
   const columns = analysis.columns;
   const setColumns = (fn) => setAnalysis((a) => ({ ...a, columns: typeof fn === "function" ? fn(a.columns) : fn }));
 
-  const go = (id) => { setError(""); setStep(id); setReached((r) => Math.max(r, at(id))); };
+  const go = (id) => { setError(""); setStep(id); };
 
-  // A new step opens at the top of the page. When the user moved on with the Back/Next buttons or the progress
-  // bar, focus goes to the step's heading, so keyboard and screen reader users start reading the new step.
+  // A new step opens at the top of the page. When the user moved on with the Back/Next buttons, focus
+  // goes to the step's heading, so keyboard and screen reader users start reading the new step.
   const heading = useRef(null);
   const firstStep = useRef(true);
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
     window.scrollTo(0, 0);
-    if (document.activeElement?.closest(".rb-nav, .rb-steps")) heading.current?.focus({ preventScroll: true });
+    if (document.activeElement?.closest(".rb-nav")) heading.current?.focus({ preventScroll: true });
   }, [step]);
 
   // "New report" (from any page): starts over with an empty builder, asking first if there's a report under way
@@ -165,7 +165,6 @@ export default function App({ onNew }) {
     slicersEdited.current = false;
     setSort(null);
     if (!title && res.table) setTitle(`${prettify(res.table)} Report`);
-    setReached(at("query")); // the steps after this one start again
   }
 
   /** The report connects to the main database a query reads (the first of `names`), when it has a schema file. */
@@ -224,14 +223,15 @@ export default function App({ onNew }) {
   return (
     <div className="rb">
       <div className="rb-shell">
-        <StepRail flow={FLOW} step={step} reached={reached} onGo={go} sql={sql} />
+        <StepRail>
+          {/* The AI box answers the greeting's "What data will you need today?", so it sits straight under it */}
+          {step === "query" && database && (
+            <AiAssistant environment={environment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat}
+              onAnswer={rememberAnswer} onBusy={setAiBusy} locked={busy} />
+          )}
+        </StepRail>
 
         <main className="rb-main">
-          <div className="page-head">
-            <p className="stepno">SSRS report · Step {stepNo + 1} of {FLOW.length}</p>
-            <h1 ref={heading} tabIndex={-1}>{S.heading}</h1>
-            <p className="help">{S.help}</p>
-          </div>
 
           {showPreviewBar && (
             <div className="preview-bar no-print">
@@ -244,9 +244,7 @@ export default function App({ onNew }) {
           )}
 
           {step === "query" && (
-            <QueryStep databases={databases} database={database} setDatabase={setDatabase} environment={environment}
-              setEnvironment={setEnvironment} sql={sql} setSql={setSql}
-              aiChat={aiChat} setAiChat={setAiChat} onAnswer={rememberAnswer} onAiBusy={setAiBusy} busy={busy}
+            <QueryStep environment={environment} sql={sql} setSql={setSql} busy={busy}
               onSubmit={() => { if (!busy && !aiBusy) next(); }} />
           )}
 

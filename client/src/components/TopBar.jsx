@@ -1,25 +1,50 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "./Icon.jsx";
-import { MENU } from "./SideNav.jsx";
-import NewReportButton from "./NewReportButton.jsx";
+import { MENU, GROUP_OF } from "./SideNav.jsx";
 import { api } from "../api.js";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
- * Every page's sticky top bar, all on the right: the page's own buttons (`children`), a search that jumps to a page
- * or, given a column name, lists the tables that have that column (Ctrl K or ⌘K focuses it), then "New report" in the corner. The signed-in person is at the bottom of the side menu.
+ * Every page's sticky top bar: where you are at the left (the menu group, then the page), and at the right the page's
+ * own buttons (`children`), a search that jumps to a page or, given a column name, lists the tables that have that
+ * column (Ctrl K or ⌘K focuses it), then the grid button. "New report" and the signed-in person are in the side menu.
  */
 export default function TopBar({ children }) {
   return (
     <header className="rb-rail">
+      <Breadcrumb />
       <div className="rail-end">
         {children}
-        <GridToggle />
         <PageSearch />
-        <NewReportButton />
+        <GridToggle />
       </div>
     </header>
+  );
+}
+
+/* The page on show, from the link: [group, page, sub-page]. A golden query or SSRS sample ("#/reports/…") is opened
+   from Coverage. Anything else is the report builder. */
+const hashNow = () => location.hash;
+const onHash = (f) => { window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); };
+function trailOf(hash) {
+  const base = hash.split("/").slice(0, 2).join("/");
+  if (base === "#/reports") return [GROUP_OF.coverage, "Coverage", "Report"];
+  const [id, , label] = MENU.find(([, href]) => href === base) || MENU[0];
+  return [GROUP_OF[id], label];
+}
+
+/** "Reports / Templates": the menu group in full ink, the page in quiet text. */
+function Breadcrumb() {
+  const trail = trailOf(useSyncExternalStore(onHash, hashNow));
+  return (
+    <nav className="rail-crumbs" aria-label="You are here">
+      <ol>
+        {trail.map((part, i) => (
+          <li key={part} aria-current={i === trail.length - 1 ? "page" : undefined}>{part}</li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -39,9 +64,9 @@ const onGridChange = (f) => { gridListeners.add(f); return () => gridListeners.d
 function GridToggle() {
   const on = useSyncExternalStore(onGridChange, gridOn);
   return (
-    <button type="button" className="btn btn-sm grid-toggle" aria-pressed={on} onClick={() => setGrid(!on)}
-      title={on ? "Hide the 12-column grid" : "Show the 12-column grid"}>
-      <Icon name="columns" size={15} />Grid
+    <button type="button" className="rail-icon" aria-pressed={on} onClick={() => setGrid(!on)}
+      title={on ? "Hide the 12-column grid" : "Show the 12-column grid"} aria-label="12-column grid">
+      <Icon name="columns" size={18} />
     </button>
   );
 }

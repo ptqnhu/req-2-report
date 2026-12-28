@@ -6,7 +6,7 @@ import { versionOf, writeWithBackup } from "./knowledgeEditor.js";
 import { HttpError } from "../lib/errors.js";
 
 // Reading and editing one golden query (knowledge/golden/) or SSRS sample (knowledge/ssrs-samples/) for its page.
-// Only its fields change on a save (request, database, sql, verified_by, must): the file's comments, the order of its
+// Only its fields change on a save (request, database, sql, verified_by, must, notes): the file's comments, the order of its
 // keys and any other keys stay as they were, and the old file is kept in knowledge/.history/.
 
 const FOLDERS = { golden: "golden", "ssrs-samples": "sample" };
@@ -28,8 +28,9 @@ async function readRaw(path) {
 }
 
 /**
- * One report for its page: { id, file, kind, name, request, database, sql, verifiedBy, must, version }. `must` is
- * the list of checks a correct answer has to pass; `version` goes back with a save.
+ * One report for its page: { id, file, kind, name, request, database, sql, verifiedBy, must, notes, version }. `must`
+ * is the list of checks a correct answer has to pass; `notes` where it came from and what to know about it (an SSRS
+ * sample's source, codes and quirks); `version` goes back with a save.
  */
 export async function readReport(id, dir = KNOWLEDGE_DIR) {
   const { file, kind, name } = await locate(id, dir);
@@ -41,6 +42,7 @@ export async function readReport(id, dir = KNOWLEDGE_DIR) {
     id: file, file, kind, name,
     request: text(v.request), database: text(v.database), sql: v.sql == null ? "" : String(v.sql).replace(/\s+$/, ""),
     verifiedBy: text(v.verified_by), must: Array.isArray(v.must) ? v.must.map(text).filter(Boolean) : [],
+    notes: v.notes == null ? "" : String(v.notes).replace(/\s+$/, ""),
     version: versionOf(body),
   };
 }
@@ -68,10 +70,10 @@ function splice(body, key, lines) {
 
 /**
  * Saves edited fields into the report's file, after checking it hasn't changed since `version`. edited: { request,
- * database, sql, verifiedBy, must }; verified_by only for a golden query. -> { id, changed, version }.
+ * database, sql, verifiedBy, must, notes }; a field left out of `edited` stays as it is. -> { id, changed, version }.
  */
 export async function saveReport(id, edited, version, dir = KNOWLEDGE_DIR) {
-  const { file, kind } = await locate(id, dir);
+  const { file } = await locate(id, dir);
   const path = join(dir, file);
   const { raw, body, restore } = await readRaw(path);
   if (versionOf(body) !== version) {
@@ -86,12 +88,19 @@ export async function saveReport(id, edited, version, dir = KNOWLEDGE_DIR) {
 
   const old = doc.toJS() || {};
   const must = (Array.isArray(edited.must) ? edited.must : []).map(text).filter(Boolean);
+  const notes = String(edited.notes ?? "").replace(/\r\n/g, "\n").replace(/\s+$/, "");
+  const oldNotes = old.notes == null ? "" : String(old.notes).replace(/\s+$/, "");
+  const has = (k) => Object.prototype.hasOwnProperty.call(edited, k);
   const fields = [
     ["request", request, request.length > 80 ? Scalar.BLOCK_FOLDED : undefined, text(old.request)],
-    ["database", text(edited.database), undefined, text(old.database)],
+    ...(has("database") ? [["database", text(edited.database), undefined, text(old.database)]] : []),
     ["sql", `${sql}\n`, Scalar.BLOCK_LITERAL, old.sql == null ? "" : `${String(old.sql).replace(/\s+$/, "")}\n`],
-    ...(kind === "golden" ? [["verified_by", text(edited.verifiedBy), undefined, text(old.verified_by)]] : []),
-    ["must", must, undefined, Array.isArray(old.must) ? old.must.map(text).filter(Boolean) : []],
+    ...(has("verifiedBy") ? [["verified_by", text(edited.verifiedBy), undefined, text(old.verified_by)]] : []),
+    ...(has("must") ? [["must", must, undefined, Array.isArray(old.must) ? old.must.map(text).filter(Boolean) : []]] : []),
+    // Notes keep their line breaks: a block, unless it's one short line
+    ...(has("notes") ? [["notes", notes.includes("\n") || notes.length > 80 ? `${notes}\n` : notes,
+      notes.includes("\n") || notes.length > 80 ? Scalar.BLOCK_LITERAL : undefined,
+      oldNotes.includes("\n") || oldNotes.length > 80 ? `${oldNotes}\n` : oldNotes]] : []),
   ];
   let next = body;
   for (const [key, value, style, before] of fields) {
