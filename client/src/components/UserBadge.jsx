@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./Icon.jsx";
 
 /** The signed-in person. A demo stand-in; add `photo` (an image URL) to show a picture. */
@@ -15,7 +16,8 @@ const CARD_WIDTH = 240;
  * The signed-in person, at the bottom of the side menu: a row with the picture (or initials when there's no picture
  * or it can't load), name and role. Clicking it opens a card with the name, role and Sign out; a click elsewhere or
  * Escape closes it. The card is placed on the screen beside the button (above it when the button is low on the
- * screen), so the menu's edges don't cut it off, even when the menu is minimized.
+ * screen). It is drawn in the app's frame (for the theme), not inside the menu, so the menu's edges don't cut it off, even when the
+ * menu is minimized.
  */
 export default function UserBadge({ user = USER, mini = false }) {
   const [open, setOpen] = useState(false);
@@ -23,10 +25,11 @@ export default function UserBadge({ user = USER, mini = false }) {
   const [broken, setBroken] = useState(false);
   const ref = useRef(null);
   const button = useRef(null);
+  const card = useRef(null);
   const cardId = useId();
   useEffect(() => {
     if (!open) return;
-    const away = (e) => { if (!ref.current.contains(e.target)) setOpen(false); };
+    const away = (e) => { if (!ref.current.contains(e.target) && !card.current?.contains(e.target)) setOpen(false); };
     const esc = (e) => { if (e.key === "Escape") { setOpen(false); button.current.focus(); } };
     const close = () => setOpen(false);
     document.addEventListener("mousedown", away);
@@ -44,7 +47,7 @@ export default function UserBadge({ user = USER, mini = false }) {
       const r = button.current.getBoundingClientRect();
       const up = r.top > window.innerHeight / 2;
       setPlace({
-        left: Math.max(8, Math.min(r.left, window.innerWidth - CARD_WIDTH - 8)),
+        left: Math.max(8, Math.min(r.left, document.documentElement.clientWidth - CARD_WIDTH - 8)),
         ...(up ? { bottom: window.innerHeight - r.top + 8 } : { top: r.bottom + 8 }),
         up,
       });
@@ -68,8 +71,8 @@ export default function UserBadge({ user = USER, mini = false }) {
         </span>
         <Icon name="down" size={15} />
       </button>
-      {open && place && (
-        <div className={`user-card${place.up ? " up" : ""}`} id={cardId}
+      {open && place && createPortal(
+        <div className={`user-card${place.up ? " up" : ""}`} id={cardId} ref={card}
           style={{ left: place.left, top: place.top, bottom: place.bottom }}>
           <div className="user-card-head">
             {avatar(40)}
@@ -79,7 +82,8 @@ export default function UserBadge({ user = USER, mini = false }) {
             </div>
           </div>
           <button type="button" className="user-signout" onClick={signOut}>Sign out</button>
-        </div>
+        </div>,
+        button.current.closest(".rb") ?? document.body
       )}
     </div>
   );
