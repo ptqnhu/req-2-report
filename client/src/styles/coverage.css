@@ -66,7 +66,7 @@
   padding: 10px 12px 10px 14px;
   border: 1px solid var(--line2);
   border-left: 4px solid var(--k);
-  border-radius: 8px;
+  border-radius: var(--r-box);
   background: var(--field);
   color: var(--ink);
   font: inherit;
@@ -98,7 +98,7 @@
 .cv-detail {
   margin-top: 16px;
   padding: 18px 20px;
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: var(--field);
   display: grid;
   gap: 12px
@@ -120,7 +120,7 @@
   gap: 6px;
   padding: 2px 10px;
   border: 1px solid var(--btn-line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--field);
   color: var(--ink);
   font: inherit;
@@ -142,7 +142,7 @@ button.cv-chip:hover { border-color: var(--hover-line) }
   margin: -6px -8px;
   padding: 6px 96px 6px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-row);
   background: none;
   font: inherit;
   color: inherit;
@@ -164,7 +164,7 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 
 .cv-ready {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-label);
   font-weight: 600
 }

@@ -3,7 +3,7 @@
    Sizes: 240px open, 64px minimized. Its 1px border and 9px padding leave 220px open and 44px minimized, so every
    44px row (logo, links, picture) has its icon's middle 32px from the panel's left edge either way */
 .side-nav {
-  --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
+  --side-ease: .32s cubic-bezier(.32, .72, 0, 1); /* one motion for every part of minimizing and expanding */
   position: sticky;
   --side-top: 16px; /* a little under a gutter, so the logo row lines up with the top bar's search (top-bar.css) */
   top: var(--side-top);
@@ -22,8 +22,9 @@
   box-shadow: var(--side-edge, var(--glass-rim)), var(--glass-shadow);
   -webkit-backdrop-filter: var(--side-blur, var(--glass-blur));
   backdrop-filter: var(--side-blur, var(--glass-blur));
-  border-radius: 24px;
-  transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
+  border-radius: var(--r-menu);
+  transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease);
+  will-change: width
 }
 
 /* The app's row, 44px like a link: the logo on its own glass tile, the name, and the button that minimizes the menu.
@@ -58,9 +59,10 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--r-box);
   background: var(--glass-on);
-  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim)
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim);
+  transition: border-radius var(--side-ease)
 }
 
 .side-label.side-brand-text {
@@ -87,7 +89,7 @@
   background: none;
   color: var(--ink3);
   cursor: pointer;
-  transition: opacity .16s ease, width var(--side-ease), background .15s ease, color .15s ease
+  transition: opacity .2s ease .1s, width var(--side-ease), background .15s ease, color .15s ease
 }
 
 .side-collapse:hover {
@@ -95,14 +97,15 @@
   color: var(--ink)
 }
 
-/* Names fade and slide away as the menu narrows */
+/* Names fade and slide away as the menu narrows. Expanding, they fade in a beat late, once there's room for them;
+   minimizing, they fade out first (the .mini rule below), so no name is ever cut by the narrowing panel */
 .side-label {
   display: inline-block;
   max-width: 180px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
-  transition: max-width var(--side-ease), opacity .16s ease
+  transition: max-width var(--side-ease), opacity .2s ease .1s
 }
 
 /* Group headings: CREATE, KNOWLEDGE */
@@ -116,7 +119,7 @@
   white-space: nowrap;
   color: var(--ink3);
   position: relative;
-  transition: color .16s ease
+  transition: color .2s ease .1s
 }
 
 /* The thin lines at both ends of each group, shown when the menu is minimized: one in place of each heading, and one
@@ -131,7 +134,7 @@
   height: 1px;
   background: var(--glass-line);
   opacity: 0;
-  transition: opacity .16s ease
+  transition: opacity .2s ease
 }
 
 .side-foot::before {
@@ -151,7 +154,7 @@
   height: 44px;
   margin-bottom: 2px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--r-box);
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
@@ -201,13 +204,13 @@
   left: 0;
   right: 0;
   height: var(--pill-h, 44px);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: var(--glass-on);
   box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 6px 16px -10px rgba(0, 0, 0, .35);
   transform: translateY(var(--pill-y, 0));
   opacity: 0;
   pointer-events: none;
-  transition: background .15s ease /* its stretch-and-settle move between links is animated in SideNav.jsx */
+  transition: background .15s ease, border-radius var(--side-ease) /* its stretch-and-settle move between links is animated in SideNav.jsx */
 }
 
 .has-pill > .side-pill {
@@ -236,19 +239,64 @@
   animation: none
 }
 
-/* The light/dark switch in the menu's foot: two halves in a sunken track, the look on show raised */
+/* Switching between light and dark (SideNav's pickTheme): the whole app, the menu included, fades from the old look
+   to the new one, as long as the switch's move */
+html.theme-moving::view-transition-old(root),
+html.theme-moving::view-transition-new(root),
+html.theme-moving::view-transition-old(side-nav),
+html.theme-moving::view-transition-new(side-nav) {
+  display: block;
+  animation-duration: .35s;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1)
+}
+
+html.theme-moving::view-transition-old(side-nav) {
+  animation-name: theme-fade-out
+}
+
+html.theme-moving::view-transition-new(side-nav) {
+  animation-name: theme-fade-in
+}
+
+@keyframes theme-fade-out {
+  to { opacity: 0 }
+}
+
+@keyframes theme-fade-in {
+  from { opacity: 0 }
+}
+
+/* The look picker in the menu's foot: open, the two-half switch; minimized, one round icon. Both sit in the same
+   place and cross-fade while the box grows from the switch's 38px to the icon's 44px, so nothing jumps */
+.theme-pick {
+  display: grid;
+  height: 38px;
+  margin: 0 0 8px;
+  transition: height var(--side-ease)
+}
+
+/* Each keeps its own height, top-aligned: the 44px icon mustn't stretch the 38px switch */
+.theme-pick > * {
+  grid-area: 1 / 1;
+  align-self: start;
+  transition: opacity .2s ease .1s, visibility 0s
+}
+
+/* The light/dark switch: two halves in a sunken track, the look on show raised */
 .theme-seg {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
-  margin: 0 0 8px;
+  margin: 0;
   padding: 3px;
   border: 1px solid var(--glass-line);
-  border-radius: 12px;
+  border-radius: var(--r-pill);
   background: var(--glass-hover)
 }
 
 .theme-seg button {
+  position: relative; /* above the raised half */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -256,7 +304,7 @@
   height: 30px;
   padding: 0 8px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-pill);
   background: none;
   font: inherit;
   font-size: var(--fs-small);
@@ -278,6 +326,31 @@
   cursor: default
 }
 
+/* Once SideNav has placed it, one raised half sits behind the look on show and stretches then settles onto the
+   other, like the menu's pill (SideNav.jsx) */
+.theme-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--thumb-w, 0);
+  height: var(--thumb-h, 0);
+  border-radius: var(--r-pill);
+  background: var(--glass-on);
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 2px 6px -3px rgba(0, 0, 0, .3);
+  transform: translate(var(--thumb-x, 0), var(--thumb-y, 0));
+  opacity: 0;
+  pointer-events: none
+}
+
+.theme-seg.has-thumb .theme-thumb {
+  opacity: 1
+}
+
+.theme-seg.has-thumb button[aria-pressed=true] {
+  background: none;
+  box-shadow: none
+}
+
 .theme-seg button:focus-visible,
 .theme-switch:focus-visible {
   outline: 2px solid var(--accent);
@@ -286,18 +359,20 @@
 
 /* Minimized and in the narrow strip: one round icon button that switches to the other look */
 .theme-switch {
-  display: none;
+  display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: 0 0 8px;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
   padding: 0;
   border: 0;
   border-radius: 22px;
   background: none;
   color: var(--ink3);
   cursor: pointer;
-  transition: background .15s ease, color .15s ease
+  transition: opacity .2s ease .1s, visibility 0s, background .15s ease, color .15s ease
 }
 
 .theme-switch:hover {
@@ -321,14 +396,17 @@
     border-radius: 22px
   }
 
+  /* Minimizing: names and headings fade out quickly, before the panel narrows over them */
   .side-nav.mini .side-label {
     max-width: 0;
-    opacity: 0
+    opacity: 0;
+    transition: max-width var(--side-ease), opacity .12s ease
   }
 
   /* Headings keep their space, so the icons below them don't move up; a thin line separates the groups instead */
   .side-nav.mini .side-group {
-    color: transparent
+    color: transparent;
+    transition: color .12s ease
   }
 
   .side-nav.mini .side-group::after,
@@ -348,7 +426,8 @@
   .side-nav.mini .side-collapse {
     width: 0;
     opacity: 0;
-    pointer-events: none
+    pointer-events: none;
+    transition: opacity .12s ease, width var(--side-ease), background .15s ease, color .15s ease
   }
 
   /* The app's row shrinks to the logo's tile */
@@ -360,12 +439,21 @@
     border-radius: 18px
   }
 
+  .side-nav.mini .theme-pick {
+    height: 44px
+  }
+
+  /* The switch fades out first and is gone (visibility) once faded; the icon fades in a beat later */
   .side-nav.mini .theme-seg {
-    display: none
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .12s ease, visibility 0s .12s
   }
 
   .side-nav.mini .theme-switch {
-    display: grid
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .2s ease .1s, visibility 0s, background .15s ease, color .15s ease
   }
 }
 
@@ -392,7 +480,7 @@
     align-items: center;
     gap: 12px;
     padding: 8px;
-    border-radius: 16px;
+    border-radius: var(--r-menu);
     overflow-x: auto
   }
 
@@ -450,12 +538,17 @@
     gap: 4px
   }
 
+  .theme-pick {
+    height: auto;
+    margin: 0
+  }
+
   .theme-seg {
     display: none
   }
 
   .theme-switch {
-    display: grid;
-    margin: 0
+    opacity: 1;
+    visibility: visible
   }
 }

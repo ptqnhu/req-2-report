@@ -33,7 +33,7 @@
   gap: 8px;
   padding: 6px 12px;
   line-height: 20px; /* with its padding and border, 34px tall */
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-size: var(--fs-small);
   font-weight: 500;
   color: var(--ink2);

@@ -68,7 +68,7 @@
   font-size: 12px;
   font-weight: 600;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   white-space: nowrap
 }
 
@@ -99,13 +99,13 @@
   gap: 2px;
   padding: 3px;
   background: var(--mist);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   flex-wrap: wrap
 }
 
 .seg button {
   border: none;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: transparent;
   padding: 6px 14px;
   font: inherit;
@@ -142,7 +142,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--seg-on);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
   pointer-events: none
@@ -233,7 +233,7 @@
 }
 
 .ai-msg {
-  border-radius: 12px;
+  border-radius: var(--r-box);
   padding: 10px 14px;
   font-size: 14px;
   line-height: 1.5;
@@ -287,7 +287,7 @@
   gap: 10px;
   padding: 16px 16px 14px;
   border: 1px solid rgba(255, 255, 255, .22);
-  border-radius: 18px;
+  border-radius: var(--r-float);
   background:
     linear-gradient(155deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 60%),
     color-mix(in srgb, var(--surface) 8%, transparent);
@@ -351,7 +351,7 @@
   height: 28px;
   padding: 0 11px;
   border: 1px solid var(--glass-on-line);
-  border-radius: 9px;
+  border-radius: var(--r-pill);
   background: var(--glass-on);
   color: var(--ink2);
   font-size: 12px;
@@ -398,7 +398,7 @@
   align-items: center;
   gap: 7px;
   padding: 7px 16px;
-  border-radius: 10px;
+  border-radius: var(--r-pill);
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
@@ -422,7 +422,7 @@
   font-size: 12.5px;
   margin: 0 0 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-row);
   background: var(--code-preview);
   overflow-x: auto;
   white-space: pre

@@ -136,7 +136,7 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--line2);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: var(--field)
 }
 
@@ -152,7 +152,7 @@
   flex-wrap: wrap;
   padding: 10px;
   border: 1px solid var(--line2);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: var(--field)
 }
 
@@ -196,7 +196,7 @@
   padding: 10px 14px 10px 30px;
   background: var(--warn-bg);
   color: var(--warn);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   font-size: 13.5px
 }
 

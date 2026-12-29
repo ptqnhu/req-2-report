@@ -13,7 +13,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: var(--field);
   border: 1px solid var(--field-line)
 }
@@ -42,7 +42,7 @@
   height: 30px;
   padding: 2px;
   border: 1px solid var(--field-line);
-  border-radius: 6px;
+  border-radius: var(--r-box);
   background: var(--field);
   cursor: pointer
 }
@@ -94,7 +94,7 @@
 .dz-canvas {
   grid-column: span 8;
   min-width: 0;
-  border-radius: 10px
+  border-radius: var(--r-box)
 }
 
 .dz-side {

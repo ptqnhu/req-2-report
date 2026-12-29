@@ -37,7 +37,7 @@
   gap: 10px;
   margin: 0 -12px -12px;
   padding: 10px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   transition: box-shadow .2s ease
 }
@@ -60,7 +60,7 @@
 /* An SSRS sample with several statements: a quiet note that the app can't run it as written */
 .rp-runs {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--muted-pill);
   font-size: var(--fs-small);
   color: var(--ink2)
@@ -80,7 +80,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: none;
   font: inherit;
   color: inherit;
@@ -96,7 +96,7 @@
 
 .rp-tag {
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--muted-pill);
   font-size: var(--fs-label);
   line-height: 18px;

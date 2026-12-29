@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
@@ -37,9 +38,44 @@ export default function SideNav({ current }) {
   // Light mode (Coast) or dark mode (Cosmos)
   const [theme, setTheme] = useState(loadTheme);
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-  const pickTheme = (t) => { if (t === theme) return; applyTheme(t, { save: true }); setTheme(t); };
+  // The new look fades in over the old one (a view transition, where the browser has them), while the switch moves
+  const pickTheme = (t) => {
+    if (t === theme) return;
+    const swap = () => flushSync(() => { applyTheme(t, { save: true }); setTheme(t); });
+    if (!document.startViewTransition || reducedMotion()) return swap();
+    const root = document.documentElement;
+    root.classList.add("theme-moving");
+    const move = document.startViewTransition(swap);
+    const done = () => root.classList.remove("theme-moving");
+    move.finished.then(done, done);
+  };
   // Minimized, only the icons show, so each link's name is its tooltip
   const tip = (label) => (mini ? { title: label, "aria-label": label } : {});
+  // The light/dark switch's raised half moves like the menu's pill: it stretches over both halves, then settles
+  const segRef = useRef(null);
+  useLayoutEffect(() => {
+    const seg = segRef.current;
+    const place = (animate) => {
+      const on = seg.querySelector("button[aria-pressed=true]");
+      const next = on ? { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight } : null;
+      const prev = lastThumb;
+      lastThumb = next;
+      seg.classList.toggle("has-thumb", !!next);
+      if (!next) return;
+      seg.style.setProperty("--thumb-x", `${next.x}px`);
+      seg.style.setProperty("--thumb-y", `${next.y}px`);
+      seg.style.setProperty("--thumb-w", `${next.w}px`);
+      seg.style.setProperty("--thumb-h", `${next.h}px`);
+      if (animate && prev && prev.x !== next.x && !reducedMotion()) {
+        stretchAndSettle(seg.querySelector(".theme-thumb"), prev, next, 350); // a short move, so a shorter time
+      }
+    };
+    place(true);
+    // Minimizing and expanding change its width: follow without animating
+    const sizes = new ResizeObserver(() => place(false));
+    sizes.observe(seg);
+    return () => sizes.disconnect();
+  }, [theme]);
   // One aqua splash pill sits behind the page you're on and stretches then settles onto the next one when you move
   const navRef = useRef(null);
   useLayoutEffect(() => {
@@ -99,7 +135,9 @@ export default function SideNav({ current }) {
       <div className="side-foot">
         {/* Open menu: both looks side by side, the one on show pressed. Minimized or in the narrow strip there's only
             room for one icon, which switches to the other look */}
-        <div className="theme-seg" role="group" aria-label="Look">
+        <div className="theme-pick">
+        <div className="theme-seg" role="group" aria-label="Look" ref={segRef}>
+          <span className="theme-thumb" aria-hidden="true" />
           {THEMES.map((t) => (
             <button key={t} type="button" aria-pressed={t === theme} onClick={() => pickTheme(t)}
               title={`${THEME_NAME[t]} (${THEME_MODE[t]})`}>
@@ -111,6 +149,7 @@ export default function SideNav({ current }) {
           title={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`} aria-label={`Switch to ${THEME_NAME[nextTheme]} (${THEME_MODE[nextTheme]})`}>
           <Icon name={THEME_ICON[nextTheme]} size={18} />
         </button>
+        </div>
         <UserBadge mini={mini} />
       </div>
     </aside>
@@ -119,13 +158,15 @@ export default function SideNav({ current }) {
 
 /** Where the pill sat last ({ x, y, w, h }), kept outside the component so it still animates if the menu remounts. */
 let lastPill = null;
+/** Where the light/dark switch's raised half sat last, the same way. */
+let lastThumb = null;
 
 /**
- * Moves the pill from `a` to `b`: it stretches along the move until it spans both links, keeping its width across,
+ * Moves the pill (or the light/dark switch's raised half) from `a` to `b`: it stretches along the move until it spans both links, keeping its width across,
  * then the trailing edge catches up and it eases to rest on the new link, never passing it.
  * Vertical moves stretch its height; sideways moves (the narrow-screen menu) stretch its width.
  */
-function stretchAndSettle(pill, a, b) {
+function stretchAndSettle(pill, a, b, duration = 460) {
   if (!pill) return;
   const vertical = a.y !== b.y;
   // On wide screens the pill spans the menu's width (CSS left/right), so it only moves down; keep x at 0 there
@@ -145,7 +186,7 @@ function stretchAndSettle(pill, a, b) {
     { offset: 0.42, ...frame(start, span), easing: "cubic-bezier(.2, 0, 0, 1)" },
     // 2. settle onto the new link, no overshoot
     frame(pos(b), len(b)),
-  ], { duration: 460 });
+  ], { duration });
 }
 
 /** Whether the menu is minimized, kept in this browser. */

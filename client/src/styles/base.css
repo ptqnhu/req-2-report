@@ -27,6 +27,14 @@
   --page-right: 24px;
   --cols: 12;
   --gutter: 24px;
+  /* Corners: things you click or tag with are pills; things that hold content are rounded rectangles, rounder the
+     bigger they are. Tiny marks (bars, swatches) and inline text keep their own small corners. */
+  --r-pill: 999px;  /* buttons, chips, tags, search boxes, toggles */
+  --r-menu: 24px;   /* the side menu */
+  --r-panel: 20px;  /* panels */
+  --r-float: 18px;  /* what floats over the page: the AI box, pop-up menus, notes at the bottom */
+  --r-box: 12px;    /* text boxes, and cards and boxes inside a panel */
+  --r-row: 10px;    /* rows you click in a list or pop-up menu, and boxes inside a card */
   font-size: var(--fs-body);
   line-height: 1.5;
 }
@@ -87,7 +95,7 @@ html,
   background: var(--glass, var(--surface));
   border: 1px solid var(--glass-line, var(--card-line));
   box-shadow: var(--glass-rim, 0 0 0 transparent), var(--card-shadow);
-  border-radius: 20px;
+  border-radius: var(--r-panel);
   padding: 24px
 }
 
@@ -128,7 +136,7 @@ html,
   font: inherit;
   font-size: 14px;
   border: 1px solid var(--field-line);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   padding: 9px 12px;
   background: var(--field);
   color: var(--ink);
@@ -185,7 +193,7 @@ html,
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 8px 18px;
   border: 1px solid var(--btn-line);
   background: transparent;
@@ -274,7 +282,7 @@ html,
 .notice {
   background: var(--warn-bg);
   color: var(--warn);
-  border-radius: 8px;
+  border-radius: var(--r-box);
   padding: 10px 14px;
   font-size: 14px;
   margin-bottom: 14px
