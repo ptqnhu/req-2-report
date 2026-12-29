@@ -4,7 +4,6 @@ import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
 import KnowledgeItem, { useKnowledgeLookup } from "./KnowledgeItem.jsx";
-import Greeting from "./components/Greeting.jsx";
 
 const STATES = [
   ["open", "Open questions", "Has something we don't know yet"],
@@ -65,11 +64,11 @@ export default function KnowledgePage() {
     <div className="rb">
       <div className="rb-shell">
         <TopBar />
-        <Greeting />
 
         <main className="rb-main">
           <div className="page-head">
-            <h1>Teach the app how LoanMart's data and workflow work</h1>
+            <h1>Business Terms</h1>
+            <p className="help">Teach the app how LoanMart's data and workflow work</p>
           </div>
 
           {!data && !error && <div className="panel muted">Loading the knowledge base…</div>}

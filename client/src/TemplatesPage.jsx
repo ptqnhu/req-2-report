@@ -4,7 +4,6 @@ import TopBar from "./components/TopBar.jsx";
 import TemplateDesigner from "./components/TemplateDesigner.jsx";
 import { useTemplates } from "./hooks/useTemplates.js";
 import { useFlip } from "./utils/smoothRemove.js";
-import Greeting from "./components/Greeting.jsx";
 
 const STYLE_NAMES = { loanmart: "LoanMart", ledger: "Ledger", clean: "Clean", contrast: "Contrast" };
 const DENSITY_NAMES = { compact: "compact rows", normal: "normal rows", comfortable: "roomy rows" };
@@ -41,14 +40,12 @@ export default function TemplatesPage() {
     <div className="rb">
       <div className="rb-shell">
         <TopBar />
-        <Greeting />
 
         <main className="rb-main">
           <div className="page-head">
             <h1>{designing ? (designing.name ? `Edit “${designing.name}”` : "New template") : "Report templates"}</h1>
             <p className="help">
-              Design a template once on sample data: layout, style, header, footer and formats. Then apply it to any
-              SSRS report in the builder's Template step.
+              Design a template once on sample data: layout, style, header, footer and formats
             </p>
           </div>
 

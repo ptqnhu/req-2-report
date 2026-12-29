@@ -105,10 +105,8 @@ export default function CoveragePage() {
 
         <main className="rb-main">
           <div className="page-head">
-            <h1>How complete the knowledge base is</h1>
-            <p className="help">
-              To close the gaps, open a table below to answer its questions and confirm it, and define the <a href="#/knowledge">business terms</a>.
-            </p>
+            <h1>Coverage</h1>
+            <p className="help">How complete the knowledge base is</p>
           </div>
 
           {!data && !error && <div className="panel muted">Reading the knowledge base…</div>}
