@@ -121,8 +121,8 @@ export default function SideNav({ current }) {
 let lastPill = null;
 
 /**
- * Moves the pill from `a` to `b` like the Segmented thumb: it stretches along the move until it spans both links
- * (thinner across), then the trailing edge catches up and it eases to rest on the new link, never passing it.
+ * Moves the pill from `a` to `b`: it stretches along the move until it spans both links, keeping its width across,
+ * then the trailing edge catches up and it eases to rest on the new link, never passing it.
  * Vertical moves stretch its height; sideways moves (the narrow-screen menu) stretch its width.
  */
 function stretchAndSettle(pill, a, b) {
@@ -132,21 +132,17 @@ function stretchAndSettle(pill, a, b) {
   const fullWidth = getComputedStyle(pill).right !== "auto";
   const pos = (r) => (vertical ? r.y : r.x);
   const len = (r) => (vertical ? r.h : r.w);
-  const frame = (p, size, squash = 1) => {
+  const frame = (p, size) => {
     const x = vertical ? (fullWidth ? 0 : b.x) : p;
     const y = vertical ? p : b.y;
-    return {
-      transform: `translate(${x}px, ${y}px) scale(${vertical ? squash : 1}, ${vertical ? 1 : squash})`,
-      [vertical ? "height" : "width"]: `${size}px`,
-    };
+    return { transform: `translate(${x}px, ${y}px)`, [vertical ? "height" : "width"]: `${size}px` };
   };
   const start = Math.min(pos(a), pos(b));
   const span = Math.max(pos(a) + len(a), pos(b) + len(b)) - start;
-  pill.style.transformOrigin = "center";
   pill.animate([
     { ...frame(pos(a), len(a)), easing: "cubic-bezier(.5, 0, .3, 1)" },
-    // 1. stretch: spanning both links, a little thinner across
-    { offset: 0.42, ...frame(start, span, 0.94), easing: "cubic-bezier(.2, 0, 0, 1)" },
+    // 1. stretch: spanning both links, at its full width across
+    { offset: 0.42, ...frame(start, span), easing: "cubic-bezier(.2, 0, 0, 1)" },
     // 2. settle onto the new link, no overshoot
     frame(pos(b), len(b)),
   ], { duration: 460 });

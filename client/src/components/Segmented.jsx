@@ -46,19 +46,19 @@ export default function Segmented({ label, value, options, onChange }) {
 
 /**
  * Moves the thumb from `a` to `b` ({ left, top, width, height }) in two beats:
- * 1. stretch: the leading edge races to the new button while the trailing edge stays, so the pill spans both
+ * 1. stretch: the leading edge races to the new button while the trailing edge stays, so the pill spans both (it
+ *    keeps its height: no narrowing)
  * 2. settle: the trailing edge catches up and the pill eases to rest on the new button, never passing it
  */
 function stretchAndSettle(thumb, a, b) {
-  const frame = (left, width, sx = 1, sy = 1) =>
-    ({ transform: `translate(${left}px, ${b.top}px) scale(${sx}, ${sy})`, width: `${width}px`, height: `${b.height}px` });
+  const frame = (left, width) =>
+    ({ transform: `translate(${left}px, ${b.top}px)`, width: `${width}px`, height: `${b.height}px` });
   const spanLeft = Math.min(a.left, b.left);
   const spanWidth = Math.max(a.left + a.width, b.left + b.width) - spanLeft;
-  thumb.style.transformOrigin = "center";
   thumb.animate([
     { ...frame(a.left, a.width), easing: "cubic-bezier(.5, 0, .3, 1)" },
-    // 1. stretch: spanning both buttons, thinner
-    { offset: 0.42, ...frame(spanLeft, spanWidth, 1, 0.86), easing: "cubic-bezier(.2, 0, 0, 1)" },
+    // 1. stretch: spanning both buttons, at its full height
+    { offset: 0.42, ...frame(spanLeft, spanWidth), easing: "cubic-bezier(.2, 0, 0, 1)" },
     // 2. settle: the trailing edge catches up and the pill eases onto the new button, no overshoot
     frame(b.left, b.width),
   ], { duration: 460 });

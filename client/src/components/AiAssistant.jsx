@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ENVIRONMENTS } from "@req-2-report/shared";
 import { api } from "../api.js";
 import Sparkle from "./Sparkle.jsx";
 import SqlCode from "./SqlCode.jsx";
@@ -13,8 +15,9 @@ let usedSeed = 0; // the last `seed.n` typed into the box
  * `locked` (the columns are being read) stops new requests and "Use this query" changing the query meanwhile;
  * `onBusy(true|false)` tells the builder while an answer is coming, so it doesn't move on without it.
  * `seed` ({ text, n }, from another page) types a request into the box for the user to check and generate from.
+ * The environment chip (Production, Sandbox, QA) picks where the report runs; `setEnvironment` renames the databases.
  */
-export default function AiAssistant({ environment, sql, setSql, chat, setChat, onAnswer, onBusy, seed, locked = false }) {
+export default function AiAssistant({ environment, setEnvironment, sql, setSql, chat, setChat, onAnswer, onBusy, seed, locked = false }) {
   const [text, setText] = useState("");
   useEffect(() => {
     if (!seed || seed.n <= usedSeed) return; // each seed once, not again when the Query step is revisited
@@ -86,7 +89,7 @@ export default function AiAssistant({ environment, sql, setSql, chat, setChat, o
           placeholder={chat.length ? "Ask for a change…" : "Describe the report you need…"} />
         <div className="ai-composer-foot">
           <span className="ai-chips">
-            <span className="ai-chip"><span className="ai-chip-dot" aria-hidden="true" />{environment}</span>
+            <EnvironmentChip environment={environment} setEnvironment={setEnvironment} disabled={busy || locked} />
           </span>
           <button className="btn ai-send" onClick={send} disabled={busy || locked || !text.trim()} title="Generate (Ctrl+Enter)">
             <Sparkle size={13} />{busy ? "Writing…" : "Generate"}
@@ -95,5 +98,56 @@ export default function AiAssistant({ environment, sql, setSql, chat, setChat, o
       </div>
       {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
     </div>
+  );
+}
+
+/**
+ * The environment chip: looks like the other chips; a click opens the app's own menu (Production, Sandbox, QA) under it.
+ * The menu is drawn at the page's level, so it sits above the SQL box. Escape, a click elsewhere, scrolling or resizing
+ * closes it.
+ */
+function EnvironmentChip({ environment, setEnvironment, disabled }) {
+  const [menu, setMenu] = useState(null); // where the open menu sits (fixed), or null when closed
+  const chip = useRef(null);
+  const pop = useRef(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const away = (e) => { if (!chip.current?.contains(e.target) && !pop.current?.contains(e.target)) close(); };
+    const esc = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc);
+      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
+    };
+  }, [menu]);
+  useEffect(() => { if (disabled) setMenu(null); }, [disabled]);
+  const toggle = () => {
+    if (menu) return setMenu(null);
+    const r = chip.current.getBoundingClientRect();
+    setMenu({ left: r.left, top: r.bottom + 6, transformOrigin: "0 0" });
+  };
+  const label = ENVIRONMENTS.find(([id]) => id === environment)?.[1] || environment;
+  const pick = (id) => { setMenu(null); if (id !== environment) setEnvironment(id); };
+  return (
+    <>
+      <button ref={chip} type="button" className="ai-chip ai-chip-pick" aria-haspopup="menu" aria-expanded={!!menu}
+        disabled={disabled} title="Where the report runs" onClick={toggle}>
+        <span className="ai-chip-dot" aria-hidden="true" />{label}
+      </button>
+      {menu && createPortal(
+        <div className="kn-def-menu ai-env-menu" role="menu" style={menu} ref={pop}>
+          {ENVIRONMENTS.map(([id, name]) => (
+            <button key={id} type="button" role="menuitem" className={id === environment ? "on" : ""} onClick={() => pick(id)}>
+              {name}
+            </button>
+          ))}
+        </div>,
+        chip.current?.closest(".rb") || document.body
+      )}
+    </>
   );
 }

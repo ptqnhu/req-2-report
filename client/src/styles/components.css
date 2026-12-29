@@ -358,6 +358,31 @@
   white-space: nowrap
 }
 
+/* The environment chip: the same chip, as a button; its menu is the app's usual pop-up menu (.kn-def-menu), placed
+   under it at the page's level */
+.ai-chip-pick {
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer
+}
+
+.ai-chip-pick:hover:not(:disabled) {
+  color: var(--ink)
+}
+
+.ai-chip-pick:disabled {
+  cursor: default
+}
+
+.ai-env-menu {
+  min-width: 140px
+}
+
+.ai-env-menu button.on {
+  background: var(--accent-soft);
+  font-weight: 600
+}
+
 .ai-chip-dot {
   width: 6px;
   height: 6px;

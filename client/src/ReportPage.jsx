@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
-import TopBar from "./components/TopBar.jsx";
+import TopBar, { reportTrail } from "./components/TopBar.jsx";
 import SqlEditor from "./components/SqlEditor.jsx";
 import KnowledgeItem, { useKnowledgeLookup } from "./KnowledgeItem.jsx";
 import { READINESS } from "./CoveragePage.jsx";
@@ -162,20 +162,13 @@ export default function ReportPage() {
   return (
     <div className="rb">
       <div className="rb-shell">
-        <TopBar />
+        <TopBar trail={report ? reportTrail(titleOf(report.name)) : undefined} />
         <main className="rb-main">
           {!report && !error && <div className="panel muted">Reading the report…</div>}
           {!report && error && <div className="panel"><p className="error">{error}</p></div>}
           {report && draft && (
             <>
               <div className="page-head">
-                <nav className="rp-crumbs" aria-label="Breadcrumb">
-                  <ol>
-                    <li><a href="#/coverage">Coverage</a></li>
-                    <li><a href="#/coverage/reports">Reports</a></li>
-                    <li aria-current="page">{titleOf(report.name)}</li>
-                  </ol>
-                </nav>
                 <h1>{titleOf(report.name)}</h1>
                 <p className="rp-file">{golden ? "Golden query" : "SSRS sample, from an existing SSRS report"} · <span className="rp-path">{report.file}</span></p>
                 <div className="rp-status">

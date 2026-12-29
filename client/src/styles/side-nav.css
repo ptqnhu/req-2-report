@@ -5,12 +5,13 @@
 .side-nav {
   --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
   position: sticky;
-  top: var(--gutter);
+  --side-top: 16px; /* a little under a gutter, so the logo row lines up with the top bar's search (top-bar.css) */
+  top: var(--side-top);
   flex: none;
   box-sizing: border-box;
-  width: var(--sidebar); /* a 240px panel, one gutter from the window's top and bottom and one window gap from its left; it stays there while the page scrolls */
-  height: calc(100vh - 2 * var(--gutter));
-  margin: var(--gutter) 0 var(--gutter) var(--window-gap);
+  width: var(--sidebar); /* a 240px panel, 16px from the window's top, one gutter from its bottom and one window gap from its left; it stays there while the page scrolls */
+  height: calc(100vh - var(--side-top) - var(--gutter));
+  margin: var(--side-top) 0 var(--gutter) var(--window-gap);
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
@@ -69,7 +70,7 @@
 }
 
 .side-brand-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: 0
 }

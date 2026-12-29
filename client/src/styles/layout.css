@@ -18,8 +18,8 @@
 }
 
 /* Beside the side menu (wide windows), the pill lines up with the menu's Home link: the menu's Home row (44px) starts
-   124px down (24px gap, 1px border, 9px padding, the 44px logo row, the 46px "Create" heading), so its middle is 146px
-   down. The top bar is 91px tall (35px + the 42px search + 14px), so 38px above the 34px pill puts its middle there too */
+   116px down (16px gap, 1px border, 9px padding, the 44px logo row, the 46px "Create" heading), so its middle is 138px
+   down. The top bar is 83px tall (27px + the 42px search + 14px), so 38px above the 34px pill puts its middle there too */
 @media (min-width: 861px) {
   .greet-row {
     padding-top: 38px

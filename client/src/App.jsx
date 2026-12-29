@@ -209,7 +209,7 @@ export default function App() {
         <StepRail ask={step === "query"}>
           {/* The AI box answers the greeting's "What data will you need today?", so it sits straight under it */}
           {step === "query" && database && (
-            <AiAssistant environment={environment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat}
+            <AiAssistant environment={environment} setEnvironment={setEnvironment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat}
               onAnswer={rememberAnswer} onBusy={setAiBusy} locked={busy} />
           )}
         </StepRail>

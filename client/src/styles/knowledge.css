@@ -113,8 +113,10 @@
   outline: none
 }
 
-.kn-search:focus-within {
-  border-color: var(--ink2)
+/* Clicked into, the search keeps its look: no darker edge or outline, like the top bar's search */
+.kn-search input:focus,
+.rb .kn-search input:focus-visible {
+  outline: none
 }
 
 .kn-group {

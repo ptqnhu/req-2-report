@@ -9,11 +9,12 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
  * Every page's sticky top bar: where you are at the left (the menu group, then the page), and at the right the page's
  * own buttons (`children`), a search that jumps to a page or, given a column name, lists the tables that have that
  * column (Ctrl K or ⌘K focuses it), then the grid button.
+ * `trail` replaces the path worked out from the link: each part a name, or [name, link] for one you can go back to.
  */
-export default function TopBar({ children }) {
+export default function TopBar({ children, trail }) {
   return (
     <header className="rb-rail">
-      <Breadcrumb />
+      <Breadcrumb trail={trail} />
       <div className="rail-end">
         {children}
         <PageSearch />
@@ -23,30 +24,40 @@ export default function TopBar({ children }) {
   );
 }
 
-/* The page on show, from the link: [group, page, sub-page]. A golden query or SSRS sample ("#/reports/…") is opened
-   from Coverage. Anything else is the report builder. */
+/* The page on show, from the link: [group, page, ...]. A golden query or SSRS sample ("#/reports/…") is opened from
+   Coverage's report list, so Coverage and Reports link back there. Anything else is the report builder. */
 const hashNow = () => location.hash;
 const onHash = (f) => { window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); };
 function trailOf(hash) {
   const base = hash.split("/").slice(0, 2).join("/");
-  if (base === "#/reports") return [GROUP_OF.coverage, "Coverage", "Report"];
+  if (base === "#/reports") return [GROUP_OF.coverage, ["Coverage", "#/coverage"], ["Reports", "#/coverage/reports"], "Report"];
   const [id, , label] = MENU.find(([, href]) => href === base) || MENU[0];
   return [GROUP_OF[id], label];
 }
 
-/** "Create / Templates": the menu group in full ink, the page in quiet text. */
-function Breadcrumb() {
-  const trail = trailOf(useSyncExternalStore(onHash, hashNow));
+/** "Create / Templates": the menu group in full ink, the page in quiet text; a part with a link goes back there. */
+function Breadcrumb({ trail: given }) {
+  const fromLink = trailOf(useSyncExternalStore(onHash, hashNow));
+  const trail = given || fromLink;
   return (
     <nav className="rail-crumbs" aria-label="You are here">
       <ol>
-        {trail.map((part, i) => (
-          <li key={part} aria-current={i === trail.length - 1 ? "page" : undefined}>{part}</li>
-        ))}
+        {trail.map((part, i) => {
+          const [name, href] = Array.isArray(part) ? part : [part];
+          const last = i === trail.length - 1;
+          return (
+            <li key={i} aria-current={last ? "page" : undefined} title={last ? name : undefined}>
+              {href && !last ? <a href={href}>{name}</a> : name}
+            </li>
+          );
+        })}
       </ol>
     </nav>
   );
 }
+
+/** The trail a golden query or SSRS sample's page shows, ending with its name. */
+export const reportTrail = (name) => [...trailOf("#/reports").slice(0, -1), name];
 
 /* The grid overlay: a class on <html>, kept between visits. Every page's top bar reads the same value. */
 const GRID_KEY = "show-grid";
