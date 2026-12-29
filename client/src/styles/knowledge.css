@@ -25,6 +25,16 @@
 .kn-bar .kn-seen { background: color-mix(in srgb, var(--pos) 35%, transparent) }
 .kn-bar .kn-open { background: var(--warn); opacity: .6 }
 
+/* The four cards each span 3 of the page's 12 columns, one gutter apart; two a row on a narrow screen */
+.kn-summary .kn-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gutter)
+}
+
+@media (max-width: 720px) {
+  .kn-summary .kn-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
 .kn-summary .kn-bar {
   margin: 16px 0 8px
 }
@@ -44,9 +54,13 @@
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border: 1px solid var(--line2);
+  /* Glass, like a panel: frosted over the page's art, a light rim along the top edge */
+  border: 1px solid var(--glass-line, var(--line2));
   border-radius: var(--r-box);
-  background: none;
+  background: var(--glass, var(--surface));
+  box-shadow: var(--glass-rim, 0 0 0 transparent), var(--card-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--ink);
   font: inherit;
   text-align: left
@@ -62,7 +76,7 @@
 
 .kn-tile-btn.on {
   border-color: var(--ink);
-  background: var(--field)
+  background: var(--glass-on, var(--field))
 }
 
 .kn-tile-num {

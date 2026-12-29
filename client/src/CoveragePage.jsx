@@ -119,7 +119,7 @@ export default function CoveragePage() {
 
           {t && t.tables > 0 && (
             <>
-              <div className="panel cv-summary">
+              <div className="cv-summary">
                 <div className="kn-tiles">
                   <div className="kn-tile cv-lead" title="Golden queries and SSRS samples whose tables are all complete">
                     <span className="kn-tile-num">{t.ready}<span className="cv-of">/ {t.reports}</span></span>

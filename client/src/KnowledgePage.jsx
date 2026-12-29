@@ -80,24 +80,7 @@ export default function KnowledgePage() {
 
           {items.length > 0 && (
             <>
-              <div className="kn-controls view-controls">
-                <Segmented label="Group by" value={view} onChange={setView}
-                  options={[["file", "By file"], ["team", "By team to ask"]]} />
-                {view === "file" && (
-                  <Segmented label="Show" value={show} onChange={setShow}
-                    options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
-                )}
-                <label className="kn-search">
-                  <Icon name="search" />
-                  <input type="search" value={query}
-                    placeholder="Search terms, questions, teams…"
-                    onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
-                </label>
-              </div>
-
-              {/* The views share one area that keeps its height, so switching between them doesn't shift the page */}
-              <div className="view-area">
-              <div className="panel kn-summary">
+              <div className="kn-summary">
                 <div className="kn-tiles">
                   <div className="kn-tile">
                     <span className="kn-tile-num">{questionCount}</span>
@@ -117,6 +100,23 @@ export default function KnowledgePage() {
                 </p>
               </div>
 
+              <div className="kn-controls view-controls">
+                <Segmented label="Group by" value={view} onChange={setView}
+                  options={[["file", "By file"], ["team", "By team to ask"]]} />
+                {view === "file" && (
+                  <Segmented label="Show" value={show} onChange={setShow}
+                    options={[["all", "All"], ...STATES.map(([id, name]) => [id, name])]} />
+                )}
+                <label className="kn-search">
+                  <Icon name="search" />
+                  <input type="search" value={query}
+                    placeholder="Search terms, questions, teams…"
+                    onChange={(e) => setQuery(e.target.value)} aria-label="Search the knowledge base" />
+                </label>
+              </div>
+
+              {/* The views share one area that keeps its height, so switching between them doesn't shift the page */}
+              <div className="view-area">
               {view === "file" && <ByFile items={shown} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
               {view === "team" && <ByTeam items={items.filter(matches)} open={open} toggle={toggle} searching={!!q} stageName={stageName} onOpen={select} />}
               </div>

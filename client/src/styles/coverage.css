@@ -1,5 +1,7 @@
 /* ── Coverage page (#/coverage): every table's decision, and whether each report's tables are ready ── */
 .cv-summary { display: grid; gap: 14px }
+/* The four cards each span 3 of the page's 12 columns, one gutter apart */
+.cv-summary .kn-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gutter) }
 .cv-lead { background: var(--deep-sea); border-color: var(--deep-sea); color: var(--on-dark) }
 .cv-lead .kn-tile-label { color: var(--on-dark-2) }
 .cv-of { font-size: var(--fs-small); font-weight: 500; color: var(--on-dark-3); margin-left: 4px }
@@ -228,4 +230,5 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 @media (max-width: 720px) {
   .cv-db-head { grid-template-columns: 1fr auto }
   .cv-db-head .cv-bar { grid-column: 1 / -1; grid-row: 2; max-width: none }
+  .cv-summary .kn-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
