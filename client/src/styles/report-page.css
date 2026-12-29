@@ -32,9 +32,7 @@
 .rp-verify:hover { text-decoration-thickness: 2px }
 
 .rp-layout { row-gap: 16px; align-items: start }
-.rp-form { grid-column: span 9 }
-.rp-side { grid-column: span 3 }
-.rp-form { display: grid; gap: 18px }
+.rp-form { grid-column: span 9; display: grid; gap: 18px }
 .rp-form .fld { display: grid; gap: 4px }
 .rp-form .fld-hint { margin: 0 }
 
@@ -60,7 +58,7 @@
 
 .rp-unsaved { margin-right: auto; font-size: var(--fs-small); color: var(--ink2) }
 
-.rp-side { position: sticky; top: 84px; display: grid; gap: 10px }
+.rp-side { grid-column: span 3; position: sticky; top: 84px; display: grid; gap: 10px }
 .rp-side-head { margin: 0; font-size: var(--fs-body); font-weight: 600 }
 .rp-side-head:not(:first-child) { margin-top: 10px }
 
@@ -77,53 +75,6 @@
   color: var(--ink2)
 }
 
-/* The steps above the SQL: a numbered list, one button per statement, each opening its line in the SQL */
-.rp-steps { display: grid; gap: 2px; margin: 6px 0 10px; padding: 0; list-style: none; counter-reset: none }
-
-.rp-step {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer
-}
-
-.rp-step:hover { background: var(--accent-soft) }
-.rp-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
-
-.rp-step-n {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 1px solid var(--line2);
-  color: var(--ink2);
-  font-size: var(--fs-label);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums
-}
-
-/* The step that returns the report's rows is the one that matters most: filled; the clean-up at the end recedes */
-.rp-step-return .rp-step-n { border-color: var(--accent); background: var(--accent); color: var(--accent-ink) }
-.rp-step-drop { color: var(--ink3) }
-.rp-step-drop .rp-step-n { border-style: dashed; color: var(--ink3) }
-
-.rp-step-body { display: grid; gap: 1px; min-width: 0 }
-.rp-step-title { font-size: var(--fs-body); line-height: 22px }
-.rp-step-meta { font-size: var(--fs-small); color: var(--ink3) }
-.rp-step-meta:empty { display: none }
-
-.rp-step-title code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .9em }
-.rp-step-meta code,
 .rp-param code {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 12px

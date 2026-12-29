@@ -2,13 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import TopBar from "./components/TopBar.jsx";
 import SqlEditor from "./components/SqlEditor.jsx";
-import KnowledgeItem from "./KnowledgeItem.jsx";
-import { outlineOf, parametersOf } from "./utils/ssrsSql.js";
+import KnowledgeItem, { useKnowledgeLookup } from "./KnowledgeItem.jsx";
+import { READINESS } from "./CoveragePage.jsx";
+import { statementCount, parametersOf } from "./utils/ssrsSql.js";
 
-const READINESS = {
-  ready: ["Ready", "Every table it reads is complete"],
-  gaps: ["Incomplete", "It reads a table that's incomplete"],
-};
 const FIELDS = ["request", "database", "sql", "verifiedBy", "must", "notes"];
 // The state dots, as the Coverage and Business terms pages name them
 const TABLE_STATES = [["complete", "Complete"], ["incomplete", "Incomplete"]];
@@ -40,6 +37,8 @@ function byDatabase(tables) {
   for (const t of tables) out.set(t.database, [...(out.get(t.database) || []), t]);
   return [...out];
 }
+
+const scrollBehavior = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /** The nearest ancestor that scrolls, or the page. */
 function scroller(el) {
@@ -117,15 +116,15 @@ export default function ReportPage() {
   // "Not verified" takes you to the field that verifies it
   const verifiedField = useRef(null);
   const toVerified = () => {
-    verifiedField.current?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    verifiedField.current?.scrollIntoView({ block: "center", behavior: scrollBehavior() });
     verifiedField.current?.focus({ preventScroll: true });
   };
 
-  // The steps the SQL runs and the report parameters it filters on, as edited
-  const outline = useMemo(() => outlineOf(draft?.sql || ""), [draft?.sql]);
+  // How many statements the SQL has, and the report parameters it filters on, as edited
+  const statements = useMemo(() => statementCount(draft?.sql || ""), [draft?.sql]);
   const params = useMemo(() => parametersOf(draft?.sql || ""), [draft?.sql]);
 
-  // A step or parameter takes you to its place in the SQL: scrolled to a third of the way down, and selected
+  // A parameter takes you to its place in the SQL: scrolled to a third of the way down, and selected
   const sqlBox = useRef(null);
   const jumpTo = (start, end) => {
     const layer = sqlBox.current?.querySelector(".sql-layer");
@@ -144,7 +143,7 @@ export default function ReportPage() {
       const at = range.getBoundingClientRect().top;
       const box = scroller(layer);
       const top = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-      box.scrollBy({ top: at - top - box.clientHeight / 3, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      box.scrollBy({ top: at - top - box.clientHeight / 3, behavior: scrollBehavior() });
     }
     input.focus({ preventScroll: true });
     input.setSelectionRange(start, end);
@@ -154,8 +153,7 @@ export default function ReportPage() {
   const [meta, setMeta] = useState(null);
   const [kn, setKn] = useState(null);
   const openTerm = (termId) => { if (!kn) api.knowledge().then(setKn).catch(() => setKn({ items: [], stages: [] })); setMeta(termId); };
-  const byId = useMemo(() => Object.fromEntries((kn?.items || []).map((i) => [i.id, i])), [kn]);
-  const stageName = useMemo(() => Object.fromEntries((kn?.stages || []).map((s) => [s.id, s.name])), [kn]);
+  const { byId, stageName } = useKnowledgeLookup(kn);
 
   const golden = report?.kind === "golden";
   // A sample has no database or checks of its own: those fields only show when its file has them
@@ -190,9 +188,9 @@ export default function ReportPage() {
                     ? <span className="rp-verified">Verified by {report.verifiedBy}</span>
                     : <button type="button" className="rp-verify" onClick={toVerified}>Not verified: add who checked it</button>)}
                   <span className="rp-summary">{summaryOf(shown)}</span>
-                  {outline.statements > 1 && (
+                  {statements > 1 && (
                     <span className="rp-runs" title="The app runs a single SELECT or WITH: copy this SQL into SSMS or the SSRS report to run it">
-                      {outline.statements} statements, so it can't run in the app as it is
+                      {statements} statements, so it can't run in the app as it is
                     </span>
                   )}
                 </div>
@@ -216,27 +214,6 @@ export default function ReportPage() {
                   )}
                   <div className="fld">
                     <label className="fld-label" htmlFor="rp-sql">SQL</label>
-                    {outline.steps.length > 1 && (
-                      <>
-                        <span className="fld-hint">What it runs, in order. Pick a step to go to it in the SQL.</span>
-                        <ol className="rp-steps">
-                          {outline.steps.map((st, i) => (
-                            <li key={`${i}-${st.start}`}>
-                              <button type="button" className={`rp-step rp-step-${st.verb}`} onClick={() => jumpTo(st.start, st.line)}>
-                                <span className="rp-step-n" aria-hidden="true">{st.verb === "drop" ? "–" : i + 1}</span>
-                                <span className="rp-step-body">
-                                  <span className="rp-step-title">{st.label || (st.target ? <>{st.summary.replace(st.target, "")}<code>{st.target}</code></> : st.summary)}</span>
-                                  <span className="rp-step-meta">
-                                    {st.label ? <>{st.summary.replace(st.target, "")}{st.target && <code>{st.target}</code>}</> : null}
-                                    {st.reads.length > 0 && <>{st.label ? " · " : ""}{st.verb === "return" ? "from " : "uses "}{st.reads.map((t, k) => <span key={t}>{k ? ", " : ""}<code>{t}</code></span>)}</>}
-                                  </span>
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ol>
-                      </>
-                    )}
                     <div ref={sqlBox}><SqlEditor id="rp-sql" value={draft.sql} onChange={set("sql")} fit /></div>
                   </div>
                   {showChecks && (
