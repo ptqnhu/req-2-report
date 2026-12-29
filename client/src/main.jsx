@@ -41,8 +41,21 @@ function Root() {
       window.scrollTo(0, 0);
       flushSync(() => setPage(pageOf(location.hash)));
     };
-    // Fade the old page out and the new one in, where the browser can; otherwise swap straight away
+    let sinking = null; // the AI box sliding down before the home page is left
+    // Leaving the home page, the AI box pinned to the window's bottom slides down first, slowly at first. Only its
+    // position moves, so its glass keeps its blur (styles/layout.css); then the page changes, with it hidden
     const onHash = () => {
+      if (sinking) return; // it changes to the latest link once it's down
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const box = !pageRef.current && pageOf(location.hash) && !reduce ? document.querySelector(".ai-dock .ai-composer") : null;
+      if (!box?.animate) return change();
+      sinking = box.animate([{ transform: "none" }, { transform: "translateY(calc(100% + 16px))" }],
+        { duration: 160, easing: "cubic-bezier(.5, 0, .9, .4)", fill: "forwards" });
+      const down = () => { const s = sinking; sinking = null; change(); s.cancel(); };
+      sinking.finished.then(down, down);
+    };
+    // Fade the old page out and the new one in, where the browser can; otherwise swap straight away
+    const change = () => {
       const next = pageOf(location.hash);
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!document.startViewTransition || reduce || next === pageRef.current) show();

@@ -4,7 +4,6 @@ import { api } from "./api.js";
 import { STEPS, FLOW } from "./steps/steps.js";
 import StepRail from "./components/StepRail.jsx";
 import AiAssistant from "./components/AiAssistant.jsx";
-import QueryStep from "./steps/QueryStep.jsx";
 import ColumnsStep from "./steps/ColumnsStep.jsx";
 import TemplateStep from "./steps/TemplateStep.jsx";
 import DetailsStep from "./steps/DetailsStep.jsx";
@@ -33,6 +32,7 @@ export default function App() {
   const [environment, setEnvironmentRaw] = useState(DEFAULT_ENVIRONMENT); // production, sandbox or qa: names the database
   const [sql, setSql] = useState("");
   const [aiChat, setAiChat] = useState([]); // the conversation with the AI query assistant
+  const [aiDock, setAiDock] = useState(null); // where the AI box's input sits: pinned to the window's bottom
   const answers = useRef(new Map()); // the columns of each query the AI wrote, by its SQL
   const [analysis, setAnalysis] = useState(EMPTY_ANALYSIS);
   const [tpl, setTpl] = useState(DEFAULT_TPL);
@@ -171,7 +171,7 @@ export default function App() {
     setError("");
     if (step === "query") {
       if (!database) return setError("Pick the database the report connects to.");
-      if (!sql.trim()) return setError("Write a query, or ask AI to write one.");
+      if (!sql.trim()) return setError("Ask AI to write the query first.");
       const query = sql;
       if (query !== analysis.sql) {
         const known = answers.current.get(query);
@@ -210,7 +210,8 @@ export default function App() {
           {/* The AI box answers the greeting's "What data will you need today?", so it sits straight under it */}
           {step === "query" && database && (
             <AiAssistant environment={environment} setEnvironment={setEnvironment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat}
-              onAnswer={rememberAnswer} onBusy={setAiBusy} locked={busy} />
+              dock={aiDock} onAnswer={rememberAnswer} onBusy={setAiBusy} locked={busy}
+              onReadColumns={next} readError={error} />
           )}
         </StepRail>
 
@@ -226,10 +227,6 @@ export default function App() {
             </div>
           )}
 
-          {step === "query" && (
-            <QueryStep environment={environment} sql={sql} setSql={setSql} busy={busy}
-              onSubmit={() => { if (!busy && !aiBusy) next(); }} />
-          )}
 
           {step === "columns" && <ColumnsStep columns={columns} setColumns={setColumns} rows={rows} tpl={tpl} setTpl={setTpl} />}
 
@@ -255,7 +252,8 @@ export default function App() {
             />
           )}
 
-          <nav className="rb-nav" aria-label="Steps">
+          {/* On the Query step with the AI box, Read columns sits on the AI's answer instead */}
+          {!(step === "query" && database) && <nav className="rb-nav" aria-label="Steps">
             <div>{stepNo > 0 && <button className="btn" onClick={() => go(FLOW[stepNo - 1])}>Back</button>}</div>
             <div className="row">
               {error && <span className="error" role="alert">{error}</span>}
@@ -267,8 +265,11 @@ export default function App() {
                 <button className="btn" onClick={() => go("query")}>Start a new query</button>
               )}
             </div>
-          </nav>
+          </nav>}
         </main>
+
+        {/* The AI box's input, pinned to the bottom of the window on the Query step so it's always in reach */}
+        {step === "query" && <div ref={setAiDock} className="ai-dock no-print" />}
       </div>
     </div>
   );

@@ -52,9 +52,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)
 }
 
-/* The largest text on the page: the display size, tight, wrapping into two short lines like a headline */
+/* The largest text on the page: the display size, tight, on one line (it wraps only when the window is too narrow) */
 .greet {
-  max-width: 11em;
   font-family: var(--display);
   font-size: var(--fs-title);
   font-weight: 500;
@@ -71,6 +70,65 @@
 /* The AI box straight under the greeting's question (Query step only), in line with the page's margins */
 .rb-ask {
   padding: 16px var(--page-right) 8px var(--page-left)
+}
+
+/* Empty when the AI box has only its input, which sits in the dock below */
+.rb-ask:empty {
+  display: none
+}
+
+/* The dock: the AI box's input, last in the page and stuck to the window's bottom (Query step), so it's always in
+   reach. Content scrolling under it is blurred and fades out above it, like under the top bar */
+.ai-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  margin-top: auto;
+  padding: 24px var(--page-right) 16px var(--page-left)
+}
+
+.ai-dock:empty {
+  display: none
+}
+
+.ai-dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(transparent, #000 24px);
+  mask-image: linear-gradient(transparent, #000 24px);
+  pointer-events: none
+}
+
+/* Coming to the Query step (the home page), the input rises from below the window's edge, quickly at first and
+   settling gently into place (a smooth end). Leaving, main.jsx slides it back down before the page changes.
+   Only the position moves: fading a backdrop-filter box, or letting a view transition snapshot it, loses the glass's
+   blur until the motion ends. So while a page change is under way the input stays hidden, and its rise starts once
+   the new page is in place (removing .page-moving restarts the animation) */
+.ai-dock .ai-composer {
+  animation: dock-rise .65s cubic-bezier(.22, 1, .36, 1) both
+}
+
+.page-moving .ai-dock .ai-composer {
+  visibility: hidden;
+  animation: none
+}
+
+@keyframes dock-rise {
+  from { transform: translateY(calc(100% + 16px)) }
+  to { transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-dock .ai-composer { animation: none }
+}
+
+/* A shorter input while pinned, so it takes less of the window */
+.ai-dock .ai-input {
+  min-height: 44px
 }
 
 /* Space between the step and its Back / next buttons */

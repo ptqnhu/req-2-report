@@ -3,7 +3,7 @@
  * replicated copy of APM (Repl_APM), QA reads APM itself. A database not listed here has the same name everywhere.
  */
 export const ENVIRONMENTS = [["production", "Production"], ["sandbox", "Sandbox"], ["qa", "QA"]];
-export const DEFAULT_ENVIRONMENT = "production";
+export const DEFAULT_ENVIRONMENT = "sandbox";
 
 const NAMES = {
   apm: { production: "Repl_APM", sandbox: "Repl_APM", qa: "APM" },

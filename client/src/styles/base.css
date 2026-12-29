@@ -18,7 +18,7 @@
   --fs-sub: 24px;     /* Title: a card's or section's title */
   --fs-heading: 24px; /* Title: a panel's or drawer's title, a big number */
   --fs-big: 40px;     /* Heading: the page's own title */
-  --fs-title: 64px;   /* Display: the greeting at the top of every page */
+  --fs-title: 48px;   /* Display: the greeting at the top of every page */
   /* Layout: a 24px window gap between the window's left edge and the 240px side menu (24px above and below it), one 24px gutter between the menu and the page,
      and a 24px gap between the page and the window's right edge; columns stay one 24px gutter apart */
   --sidebar: 240px;
@@ -386,8 +386,8 @@ html {
   .tpl-cards > .tpl-card { animation: none }
 }
 
-/* Moving to another page (main.jsx): the old page fades out as the new one fades and rises in; the menu stays
-   still. Browsers without view transitions keep the simple fade-in above. */
+/* Moving to another page (main.jsx): the old page fades out as the new one fades and rises in; the menu and the
+   top bar stay still. Browsers without view transitions keep the simple fade-in above. */
 @supports (view-transition-name: none) {
   /* Only during the move: a named element hides the page's background from backdrop-filter, so the top bar's blur
      would be drawn over the sharp text instead of replacing it */
@@ -409,6 +409,21 @@ html {
 
   ::view-transition-new(page) {
     animation: page-in .32s cubic-bezier(.2, 0, 0, 1) .06s both
+  }
+
+  /* The top bar (breadcrumb, search, buttons) stays still: lifted out of the page's fade, it swaps to the new page's
+     at once, with no fade or slide */
+  .page-moving .rb-rail {
+    view-transition-name: top-bar
+  }
+
+  ::view-transition-group(top-bar),
+  ::view-transition-new(top-bar) {
+    animation: none
+  }
+
+  ::view-transition-old(top-bar) {
+    display: none
   }
 
   /* The menu only changes its aqua splash pill: a quick cross-fade */

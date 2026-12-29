@@ -54,6 +54,17 @@
   resize: none
 }
 
+/* Like the AI box: a Cuban Sand outline on hover, an Aqua Splash outline when typing in it, no glow */
+.rb .sql-input:hover {
+  border-color: var(--cuban-sand, #C1A68D)
+}
+
+.rb .sql-input:focus,
+.rb .sql-input:focus-visible {
+  border-color: var(--aqua-splash);
+  outline: none
+}
+
 .sql-input::placeholder {
   color: var(--ink3)
 }
@@ -223,13 +234,53 @@
   flex: none
 }
 
-.ai-chat {
+/* Under an answer's query: "Use this query", or for the query in use, a note and Read columns at the right */
+.ai-answer-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px
+}
+
+.ai-answer-foot .btn-primary {
+  margin-left: auto
+}
+
+/* The conversation scrolls with the page, not in a box of its own */
+.ai-chat,
+.ai-turn {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 12px 0;
-  max-height: 420px;
-  overflow-y: auto
+  gap: 10px
+}
+
+.ai-chat {
+  margin: 12px 0
+}
+
+/* The newest message and its answer: at least the window's height between the top bar and the pinned input, so the
+   message can glide up to the top with the answer filling in below it (AiAssistant scrolls it there on sending) */
+.ai-turn {
+  min-height: calc(100dvh - 100px - var(--ai-dock-h, 0px) - 24px)
+}
+
+/* Clear of the sticky top bar (83px) when scrolled to the top */
+.ai-user {
+  scroll-margin-top: 100px
+}
+
+/* A message or answer that has just arrived rises gently into place */
+.ai-in {
+  animation: ai-in .4s cubic-bezier(.22, 1, .36, 1) both
+}
+
+@keyframes ai-in {
+  from { opacity: 0; transform: translateY(8px) }
+  to { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-in { animation: none }
 }
 
 .ai-msg {
@@ -299,13 +350,13 @@
   transition: border-color .15s ease, box-shadow .15s ease
 }
 
+/* Hover: a Cuban Sand outline. Focus: an Aqua Splash outline, no glow */
 .ai-composer:hover {
-  border-color: var(--hover-line)
+  border-color: var(--cuban-sand, #C1A68D)
 }
 
 .ai-composer:focus-within {
-  border-color: color-mix(in srgb, var(--teal) 60%, var(--glass-line));
-  box-shadow: var(--glass-rim), var(--glass-shadow), 0 0 0 3px color-mix(in srgb, var(--teal) 18%, transparent)
+  border-color: var(--aqua-splash)
 }
 
 .ai-input {
@@ -428,6 +479,49 @@
   white-space: pre
 }
 
+/* An answer's query with the copy icon in its top-right corner; room on the right so the first line isn't under it */
+.ai-sql-box {
+  position: relative
+}
+
+.ai-sql-box .ai-sql {
+  padding-right: 44px
+}
+
+.ai-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: inherit;
+  opacity: .6;
+  cursor: pointer;
+  transition: opacity .15s, background-color .15s
+}
+
+.ai-copy:hover,
+.ai-copy:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 12%, transparent)
+}
+
+.ai-copy.is-done {
+  opacity: 1;
+  color: var(--ai)
+}
+
+.ai-copy.is-blocked {
+  opacity: 1;
+  color: var(--danger)
+}
+
 /* The hero card: the screen's single dark deep-sea block, and its focal point. Use it once per screen.
    Inside it the palette flips: light warm text, frosted fields, an aqua splash pill for the main action, aqua splash for AI. */
 .rb .hero {
@@ -517,4 +611,234 @@
 /* One gap between database panels, as between the other views' panels */
 .view-area > .cv-db {
   margin-bottom: 0
+}
+
+/* The pick chips in the AI box (RequestPicks): "+ Time", "+ Store", … each open a pop-up of choices */
+.rq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px
+}
+
+.rq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-pill);
+  background: var(--glass-strong);
+  color: var(--ink2);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease
+}
+
+.rq-chip:hover:not(:disabled) {
+  border-color: var(--cuban-sand, #C1A68D);
+  color: var(--ink)
+}
+
+.rb .rq-chip:focus-visible {
+  outline: none;
+  border-color: var(--aqua-splash)
+}
+
+.rq-chip.on {
+  border-color: var(--aqua-splash);
+  background: color-mix(in srgb, var(--aqua-splash) 18%, transparent);
+  color: var(--ink)
+}
+
+.rq-chip:disabled {
+  opacity: .55;
+  cursor: default
+}
+
+/* A box of more choices under a pop-up's chips */
+.rq-sub {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-box);
+  background: color-mix(in srgb, var(--glass-strong) 50%, transparent)
+}
+
+.rq-sub-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--ink2)
+}
+
+/* A thin divider between a dimension's "which" chips and its "Break down by" chip */
+.rq-gap {
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--glass-line)
+}
+
+/* The 51 state codes: small chips in a tight grid */
+.rq-states {
+  gap: 6px
+}
+
+.rq-chip-sm {
+  justify-content: center;
+  min-width: 46px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums
+}
+
+.rq-chip-sm .lp-icon {
+  display: none
+}
+
+.rq-only {
+  margin-top: 12px
+}
+
+.rq-sub-label .rq-link {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer
+}
+
+.rq-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px
+}
+
+.rq-range label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2)
+}
+
+.rq-range .inp {
+  width: auto;
+  color-scheme: light dark
+}
+
+/* A thin line between the environment chip and the pick chips */
+.rp-sep {
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: var(--glass-on-line)
+}
+
+/* A pick chip, and its × once something is picked */
+.rp-pick {
+  display: inline-flex;
+  align-items: center
+}
+
+.rp-plus {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--ink3)
+}
+
+.rp-pick.on .rp-open {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: color-mix(in srgb, var(--aqua-splash) 70%, transparent);
+  background: color-mix(in srgb, var(--aqua-splash) 16%, transparent);
+  color: var(--ink);
+  border-radius: var(--r-pill) 0 0 var(--r-pill);
+  padding-right: 8px
+}
+
+.rp-x {
+  height: 28px;
+  padding: 0 9px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--aqua-splash) 70%, transparent);
+  border-left: 0;
+  border-radius: 0 var(--r-pill) var(--r-pill) 0;
+  background: color-mix(in srgb, var(--aqua-splash) 16%, transparent);
+  color: var(--ink2);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer
+}
+
+.rp-x:hover:not(:disabled) {
+  color: var(--ink)
+}
+
+.rp-update {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer
+}
+
+/* The pop-up: the app's glass, as wide as the choices need, scrolling when the window is short */
+.rp-pop {
+  position: fixed;
+  z-index: 50;
+  width: min(560px, calc(100vw - 32px));
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-float);
+  background: var(--surface);
+  box-shadow: var(--glass-shadow);
+  animation: rp-pop-in .16s cubic-bezier(.2, 0, 0, 1)
+}
+
+.rp-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink3)
+}
+
+.rp-done {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+  cursor: pointer
+}
+
+@keyframes rp-pop-in {
+  from { opacity: 0; transform: scale(.97) }
+  to { opacity: 1; transform: none }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-pop { animation: none }
 }

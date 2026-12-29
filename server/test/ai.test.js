@@ -28,8 +28,8 @@ test("switching environment renames the database in the query, and nothing else"
   assert.equal(switchDatabase("SELECT * FROM NLS.dbo.acct", "NLS", "production", "qa"), "SELECT * FROM NLS.dbo.acct");
 });
 
-test("environment: production when not given, case ignored, anything else refused", () => {
-  assert.equal(readEnvironment(undefined), "production");
+test("environment: sandbox when not given, case ignored, anything else refused", () => {
+  assert.equal(readEnvironment(undefined), "sandbox");
   assert.equal(readEnvironment(" QA "), "qa");
   assert.throws(() => readEnvironment("staging"), (e) => e.status === 400);
 });

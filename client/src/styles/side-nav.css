@@ -9,9 +9,9 @@
   top: var(--side-top);
   flex: none;
   box-sizing: border-box;
-  width: var(--sidebar); /* a 240px panel, 16px from the window's top, one gutter from its bottom and one window gap from its left; it stays there while the page scrolls */
-  height: calc(100vh - var(--side-top) - var(--gutter));
-  margin: var(--side-top) 0 var(--gutter) var(--window-gap);
+  width: var(--sidebar); /* a 240px panel, 16px from the window's top and bottom (level with the pinned AI box) and one window gap from its left; it stays there while the page scrolls */
+  height: calc(100vh - 2 * var(--side-top));
+  margin: var(--side-top) 0 var(--side-top) var(--window-gap);
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
