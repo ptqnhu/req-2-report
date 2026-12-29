@@ -1,19 +1,21 @@
 /* A glass panel floating over the page's art (the --side- and --glass tokens in themes/): a thin frosted pane the art
-   shows through, a sheen from the top left, and bright edges. Minimizing narrows it to a slim capsule of icons (see "Minimized" below) */
+   shows through, a sheen from the top left, and bright edges. Minimizing narrows it to a slim capsule of icons (see "Minimized" below).
+   Sizes: 240px open, 64px minimized. Its 1px border and 9px padding leave 220px open and 44px minimized, so every
+   44px row (logo, links, picture) has its icon's middle 32px from the panel's left edge either way */
 .side-nav {
   --side-ease: .24s cubic-bezier(.4, 0, .2, 1);
   position: sticky;
-  top: 12px;
+  top: var(--gutter);
   flex: none;
   box-sizing: border-box;
-  width: calc(var(--sidebar) - 12px); /* 228px panel + 12px margin at the left = 240px */
-  height: calc(100vh - 24px);
-  margin: 24px 0px 24px 24px;
+  width: var(--sidebar); /* a 240px panel, one gutter from the window's top and bottom and one window gap from its left; it stays there while the page scrolls */
+  height: calc(100vh - 2 * var(--gutter));
+  margin: var(--gutter) 0 var(--gutter) var(--window-gap);
   overflow-x: hidden;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: 15px 7px 7px; /* the same minimized, so the icons don't move when it opens or closes; the 1px border makes 8px */
+  padding: 9px; /* the same minimized, so the icons don't move when it opens or closes */
   background: var(--side-sheen, none), var(--side-glass, var(--glass-strong));
   border: 1px solid var(--glass-line);
   box-shadow: var(--side-edge, var(--glass-rim)), var(--glass-shadow);
@@ -23,17 +25,14 @@
   transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
 }
 
-/* The app's card: the logo on its own glass tile, the name with a line under it, and the button that minimizes the
-   menu, in a row of lighter glass. Minimized, only the tile shows */
+/* The app's row, 44px like a link: the logo on its own glass tile, the name with a line under it, and the button that
+   minimizes the menu. Minimized, only the tile shows */
 .side-head {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 5px;
-  border: 1px solid var(--glass-line);
-  border-radius: 16px;
-  background: var(--glass-hover);
-  transition: border-radius var(--side-ease)
+  height: 44px;
+  padding: 0 4px
 }
 
 .side-brand {
@@ -81,51 +80,17 @@
   color: var(--ink3)
 }
 
-/* "New report" (NewReportButton): the one solid block in the menu, its plus at the right */
-.side-new {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 42px;
-  margin: 12px 0 2px;
-  padding: 0 12px 0 14px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--solid);
-  color: var(--solid-ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 10px 24px -14px rgba(0, 0, 0, .55);
-  transition: gap var(--side-ease), padding var(--side-ease), border-radius var(--side-ease), transform .15s ease, filter .15s ease
-}
 
-.side-new .lp-icon {
-  flex: none
-}
 
-.side-new:hover {
-  filter: brightness(1.08)
-}
 
-.side-new:active {
-  transform: translateY(1px)
-}
 
-.side-new:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px
-}
 
 .side-collapse {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -293,12 +258,12 @@
 }
 
 /* Minimized: only the icons and the logo show; click the logo to expand. The panel is a capsule: its radius is half
-   its 60px width, so both ends are half circles. 8px of padding leaves 44px, the height of a link, so each
+   its 64px width, so both ends are half circles. Its border and padding leave 44px, the height of a link, so each
    highlight is a circle. */
 @media (min-width: 861px) {
   .side-nav.mini {
-    width: 60px;
-    border-radius: 30px;
+    width: 64px;
+    border-radius: 32px;
     scrollbar-width: none /* on short screens a scrollbar would squeeze the circles */
   }
 
@@ -338,21 +303,13 @@
     pointer-events: none
   }
 
-  /* The card shrinks to the logo's tile; "New report" to a round plus */
+  /* The app's row shrinks to the logo's tile */
   .side-nav.mini .side-head {
-    gap: 0;
-    border-radius: 23px
+    gap: 0
   }
 
   .side-nav.mini .side-logo {
     border-radius: 18px
-  }
-
-  .side-nav.mini .side-new {
-    gap: 0;
-    height: 44px;
-    padding: 0 12px;
-    border-radius: 22px
   }
 
   .side-nav.mini .theme-seg {
@@ -392,28 +349,16 @@
   }
 
   .side-head {
+    height: auto;
     margin: 0;
-    padding: 3px 10px 3px 3px
+    padding: 0 8px 0 2px
   }
 
   .side-brand-sub {
     display: none
   }
 
-  /* In the strip "New report" is a round plus */
-  .side-new {
-    flex: none;
-    width: 40px;
-    height: 40px;
-    margin: 0;
-    padding: 0;
-    justify-content: center;
-    border-radius: 20px
-  }
 
-  .side-new .side-label {
-    display: none
-  }
 
   .side-nav nav,
   .side-section {
@@ -478,7 +423,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
-  margin: 0 0 10px 4px;
+  margin: 0 0 8px;
   padding: 3px;
   border: 1px solid var(--glass-line);
   border-radius: 12px;

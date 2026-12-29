@@ -14,7 +14,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px 24px;
-  padding: 32px var(--page-x) 8px
+  padding: 32px var(--page-right) 8px var(--page-left)
 }
 
 /* The pill: glass, with a warm dot before the words */
@@ -60,7 +60,7 @@
 
 /* The AI box straight under the greeting's question (Query step only), in line with the page's margins */
 .rb-ask {
-  padding: 16px var(--page-x) 8px
+  padding: 16px var(--page-right) 8px var(--page-left)
 }
 
 /* Space between the step and its Back / next buttons */

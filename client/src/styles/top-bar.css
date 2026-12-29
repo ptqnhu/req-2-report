@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 14px var(--page-x);
+  padding: 14px var(--page-right) 14px var(--page-left);
   color: var(--ink2)
 }
 
@@ -26,13 +26,12 @@
   pointer-events: none
 }
 
-/* Beside the side menu (wide windows), the bar's row lines up with the menu's top card: the menu sits 24px down, its
-   1px border and 15px padding put the 48px card's middle 64px down, so 43px above the 42px search and grid button
-   puts theirs there too. Stuck while scrolling, the menu rides up to 12px from the top, so the bar rides up 12px with it. */
+/* Beside the side menu (wide windows), the bar's row lines up with the menu's logo row: the menu sits 24px down, its
+   1px border and 9px padding put the 44px row's middle 56px down, so 35px above the 42px search and grid button
+   puts theirs there too. The menu stays 24px down while scrolling, so the bar stays put with it. */
 @media (min-width: 861px) {
   .rb-rail {
-    top: -12px;
-    padding-top: 43px
+    padding-top: 35px
   }
 }
 

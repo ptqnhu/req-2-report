@@ -3,7 +3,7 @@ import "./styles/index.css";
 import "./themes/base.css";
 import "./themes/coast.css";
 import "./themes/cosmos.css";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
@@ -34,13 +34,6 @@ const TITLES = {
 function Root() {
   const [page, setPage] = useState(pageOf(location.hash));
   const pageRef = useRef(page);
-  // "New report" mounts a fresh builder (a new key) and shows it
-  const [run, setRun] = useState(0);
-  const newReport = useCallback(() => {
-    setRun((r) => r + 1);
-    if (pageOf(location.hash)) location.hash = "#/build";
-    else window.scrollTo(0, 0);
-  }, []);
   pageRef.current = page;
   useEffect(() => {
     let latest = null; // the page change under way
@@ -75,7 +68,7 @@ function Root() {
         {page === "knowledge" && <KnowledgePage />}
         {page === "coverage" && <CoveragePage />}
         {page === "report" && <ReportPage key={location.hash} />}
-        <div hidden={!!page}><App key={run} onNew={newReport} /></div>
+        <div hidden={!!page}><App /></div>
       </div>
     </div>
   );

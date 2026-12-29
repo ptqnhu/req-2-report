@@ -1,5 +1,5 @@
 .rb-main {
-  padding: 32px var(--page-x) 0;
+  padding: 32px var(--page-right) 0 var(--page-left);
   min-width: 0;
   flex: 1;
   display: flex;

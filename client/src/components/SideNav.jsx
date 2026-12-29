@@ -2,16 +2,15 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
-import NewReportButton from "./NewReportButton.jsx";
 import { applyTheme, loadTheme, THEMES, THEME_ICON, THEME_MODE, THEME_NAME } from "../theme.js";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
-  ["Reports", [
+  ["Create", [
     ["build", "#/build", "Home", "home"],
     ["templates", "#/templates", "Templates", "layers"],
   ]],
-  ["Reference", [
+  ["Knowledge", [
     ["knowledge", "#/knowledge", "Business Terms", "book"],
     ["coverage", "#/coverage", "Coverage", "target"],
   ]],
@@ -20,12 +19,12 @@ const GROUPS = [
 /** Every page in the menu, in order (the top bar's search goes through these). */
 export const MENU = GROUPS.flatMap(([, links]) => links);
 
-/** The menu group a page sits in ("Reports", "Reference"), for the top bar's breadcrumb. */
+/** The menu group a page sits in ("Create", "Knowledge"), for the top bar's breadcrumb. */
 export const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([heading, links]) => links.map(([id]) => [id, heading])));
 
 /**
  * The menu on the left of every page: a glass panel with the app's card (logo, name) and a button to minimize it at
- * the top, then "New report", the report tools in groups, and at the bottom the light/dark switch and the signed-in
+ * the top, then the report tools in groups, and at the bottom the light/dark switch and the signed-in
  * person. The page you're on sits on a frosted pill with an aqua icon. Minimized, only the icons show; click the logo
  * to expand it again.
  * `current` is the page on show ("build", "templates", "knowledge" or "coverage").
@@ -84,7 +83,6 @@ export default function SideNav({ current }) {
           <Icon name="chevron" size={18} />
         </button>
       </div>
-      <NewReportButton mini={mini} />
       <nav aria-label="Main menu" ref={navRef}>
         <span className="side-pill" aria-hidden="true" />
         {GROUPS.map(([heading, links]) => (
