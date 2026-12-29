@@ -63,9 +63,6 @@ html[data-theme="cosmos"] .rb {
   --side-sheen: linear-gradient(155deg, rgba(255, 255, 255, .09) 0, rgba(255, 255, 255, .02) 40%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .04) 100%);
   --side-edge: inset 0 1px 0 rgba(255, 255, 255, .16), inset 1px 0 0 rgba(255, 255, 255, .07), inset 0 -1px 0 rgba(255, 255, 255, .04);
   --side-blur: blur(8px) saturate(160%);
-  /* The menu's "New report": the one solid block in it, starlight white */
-  --solid: color-mix(in oklab, var(--cosmic-sky) 8%, #FFF);
-  --solid-ink: #0A0E1F;
 
   /* Accent: Aqua Splash with dark text */
   --aqua-splash-hover: color-mix(in oklab, var(--aqua-splash) 70%, #FFF);
@@ -78,7 +75,6 @@ html[data-theme="cosmos"] .rb {
 
   /* Dark blocks (the hero): a nebula of Galaxy Blue and Striking Purple, with Cosmic Sky text */
   --deep-sea: color-mix(in oklab, color-mix(in oklab, var(--galaxy-blue) 60%, var(--striking-purple)) 45%, #080A1E);
-  --deep-sea-soft: color-mix(in oklab, var(--galaxy-blue) 55%, var(--striking-purple));
   --hero-bg: var(--deep-sea);
   --on-dark: #FFFFFF;
   --on-dark-2: color-mix(in oklab, var(--cosmic-sky) 50%, #FFF);
@@ -98,7 +94,6 @@ html[data-theme="cosmos"] .rb {
   --field-line: color-mix(in oklab, var(--galaxy-blue) 85%, var(--troposphere));
   --btn-line: color-mix(in oklab, var(--galaxy-blue) 60%, var(--troposphere));
   --hover-line: var(--troposphere);
-  --wire: color-mix(in oklab, var(--galaxy-blue) 70%, #0A0F24);
   --seg-on: color-mix(in oklab, var(--galaxy-blue) 60%, #0A0F26);
 
   /* Badges: Galaxy Blue numbers, Aqua Splash dates, a Moonscape ring */
@@ -125,17 +120,7 @@ html[data-theme="cosmos"] .rb {
   --warn-bg: rgba(242, 196, 107, .13);
   --warn-mark: var(--warn);
 
-  /* Charts: base.css's series in the same order, lifted for the night sky (checked with the validator on the dark
-     panels and the sky); Troposphere for "other" */
-  --data-ink: var(--ink);
-  --data-muted: color-mix(in oklab, var(--troposphere) 40%, var(--galaxy-blue));
-  --data-1: #29AEB2;
-  --data-2: #BE3F6F;
-  --data-3: #2178D6;
-  --data-4: #CD8535;
-  --data-5: #AA7EF0;
-  --data-6: #348509;
-  --data-other: color-mix(in oklab, var(--troposphere) 75%, var(--galaxy-blue))
+  --data-4: #CD8535;  /* lifted for the night sky */
 }
 
 
@@ -194,10 +179,6 @@ html[data-theme="cosmos"] .rb a:not([class]):hover { color: var(--aqua-splash-ho
 /* Badges: a Moonscape ring (inset, so the badge keeps its size) */
 html[data-theme="cosmos"] .tb,
 html[data-theme="cosmos"] .lc-badge { box-shadow: inset 0 0 0 1px var(--badge-line) }
-
-/* The few controls that are white in coast */
-html[data-theme="cosmos"] .grid-step-btn,
-html[data-theme="cosmos"] .slicer-rename { background: var(--raised) }
 
 
 /* ── 5. Artwork ─────────────────────────────────────────────────────────────────────────────────────────────── */

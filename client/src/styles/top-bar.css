@@ -35,7 +35,7 @@
   }
 }
 
-/* Breadcrumb at the left: "Reports / Templates", the group in full ink, a faint slash, the page quiet */
+/* Breadcrumb at the left: "Create / Templates", the group in full ink, a faint slash, the page quiet */
 .rail-crumbs {
   flex: none;
   min-width: 0
@@ -82,7 +82,7 @@
   margin-left: auto
 }
 
-/* Search pill: jumps to a page; Ctrl K / ⌘K focuses it */
+/* Search pill: jumps to a page or finds a column's tables; Ctrl K / ⌘K focuses it */
 .top-search {
   position: relative;
   display: flex;
@@ -156,6 +156,8 @@
   box-shadow: var(--glass-rim), var(--pop-shadow);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
   transform-origin: 24px top; /* the search icon */
   animation: menu-grow .32s both
 }
@@ -220,16 +222,6 @@
 .top-search-col {
   flex: none;
   margin-left: auto
-}
-
-.top-search-list {
-  max-height: min(70vh, 520px);
-  overflow-y: auto
-}
-
-/* A column picked in the top bar's search, on the Coverage page */
-.kn-cols-row.is-hit td {
-  background: var(--accent-soft)
 }
 
 @media (max-width: 640px) {

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
-import KnowledgeItem from "./KnowledgeItem.jsx";
+import KnowledgeItem, { useKnowledgeLookup } from "./KnowledgeItem.jsx";
 import SqlCode from "./components/SqlCode.jsx";
 import KnowledgeColumns, { AddColumn, COLUMN_STATUS, DataType, Definition, UndoNotice, Values } from "./KnowledgeColumns.jsx";
 
@@ -17,7 +17,7 @@ const STATE_NAME = Object.fromEntries(STATES.map(([id, name]) => [id, name]));
 const NEEDS_WHY = { missing: "no table file yet", columns: "columns still to define", todo: "has a TODO", unconfirmed: "not confirmed yet" };
 const stateText = (t) => `${STATE_NAME[t.state]}${NEEDS_WHY[t.detail] ? `: ${NEEDS_WHY[t.detail]}` : ""}`;
 const COLUMN_STATES = COLUMN_STATUS.map(([id, , count]) => [id, count]);
-const READINESS = {
+export const READINESS = {
   ready: ["Ready", "Every table it reads is complete"],
   gaps: ["Incomplete", "It reads a table that's incomplete"],
 };
@@ -30,9 +30,9 @@ const tableKey = (db, name) => `${db}.${name}`;
 /**
  * How complete the knowledge base is (#/coverage). Each table is complete or incomplete (tables in
  * tables/out-of-scope.yaml are left out); the knowledge base is complete when no table is incomplete and every report
- * we test against reads only complete tables. Tables shows every table we know of, from the schema files, the table files and the reports' SQL, as cards or as a list; Columns shows
- * every described column, filtered by database, table and status; Reports shows each golden query and SSRS sample with
- * the state of the tables it reads.
+ * we test against reads only complete tables. Tables shows every table we know of, from the schema files, the table
+ * files and the reports' SQL, as cards or as a list; Columns shows every described column, filtered by database, table
+ * and status; Reports shows each golden query and SSRS sample with the state of the tables it reads.
  */
 export default function CoveragePage() {
   const [data, setData] = useState(null);
@@ -64,10 +64,8 @@ export default function CoveragePage() {
   const [kn, setKn] = useState(null); // the knowledge index, for the panel's related items and stages
   const loadKn = () => api.knowledge().then(setKn).catch(() => setKn({ items: [], stages: [] }));
   const openMeta = (id) => { if (!kn) loadKn(); setMeta(id); };
-  const byId = useMemo(() => Object.fromEntries((kn?.items || []).map((i) => [i.id, i])), [kn]);
-  const stageName = useMemo(() => Object.fromEntries((kn?.stages || []).map((s) => [s.id, s.name])), [kn]);
+  const { byId, stageName } = useKnowledgeLookup(kn);
 
-  const reportName = useMemo(() => Object.fromEntries((data?.reports || []).map((r) => [r.id, r.name])), [data]);
   const t = data?.totals;
   // Every described column (knowledge/tables), read when a table is first opened
   const open = (db, name, toggle) => {
@@ -107,7 +105,6 @@ export default function CoveragePage() {
 
         <main className="rb-main">
           <div className="page-head">
-            <p className="stepno">Coverage</p>
             <h1>How complete the knowledge base is</h1>
             <p className="help">
               To close the gaps, open a table below to answer its questions and confirm it, and define the <a href="#/knowledge">business terms</a>.
@@ -155,9 +152,11 @@ export default function CoveragePage() {
                 <Legend />
               </div>
 
-              <div className="kn-controls view-controls">
-                <Segmented label="View" value={view} onChange={setView}
-                  options={[["tables", "Tables"], ["columns", "Columns"], ["reports", `Reports (${t.reports})`]]} />
+              <div className="kn-controls view-controls cv-controls">
+                <span className="cv-view">
+                  <Segmented label="View" value={view} onChange={setView}
+                    options={[["tables", "Tables"], ["columns", "Columns"], ["reports", `Reports (${t.reports})`]]} />
+                </span>
                 {view === "tables" && (
                   <>
                     <Segmented label="Show" value={show} onChange={setShow}
@@ -318,8 +317,8 @@ function ColumnBar({ columns, total }) {
   );
 }
 
-/** A table's metadata: each defined column, its data type, its definition and what its values mean, and a link to its item in
- *  the table's metadata in a side panel when it has a table file. Incomplete columns (in the schema, not in the table file) and
+/** A table's metadata: each defined column, its data type, its definition and what its values mean, and a button that
+ *  opens the table file's item in the side panel. Incomplete columns (in the schema, not in the table file) and
  *  not-used ones (under not_used: in the file) are hidden until asked for, each on its own; every column showing is
  *  in one A–Z list, whatever its status. */
 function TableMeta({ db, table: t, columns, focus, onSaved, onMeta }) {

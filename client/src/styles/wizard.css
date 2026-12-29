@@ -6,40 +6,6 @@
   flex-direction: column
 }
 
-.col-list {
-  list-style: none;
-  margin: 0;
-  padding: 0
-}
-
-.col-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
-  border-top: 1px solid var(--line2)
-}
-
-.col-item:first-child {
-  border-top: none
-}
-
-.col-item label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-  cursor: pointer
-}
-
-.col-item input[type=checkbox] {
-  width: 17px;
-  height: 17px;
-  accent-color: var(--teal);
-  flex: none
-}
-
 .col-name {
   font-weight: 600
 }
@@ -54,7 +20,7 @@
   white-space: nowrap
 }
 
-/* Columns step: one row per column (include, name, type, why, sample values) */
+/* Columns step: one row per column (include, name, type, display as, preview) */
 .cols-bar {
   padding: 14px 16px;
   border-bottom: 1px solid var(--line)
@@ -126,10 +92,8 @@
   align-items: start
 }
 
-.tpl-side { grid-column: span 4 }
-.tpl-preview { grid-column: span 8 }
-
 .tpl-side {
+  grid-column: span 4;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -143,6 +107,7 @@
 }
 
 .tpl-preview {
+  grid-column: span 8;
   position: sticky;
   top: 72px; /* below the sticky top bar */
   min-width: 0
@@ -205,16 +170,6 @@
   color: var(--ink3)
 }
 
-.match {
-  font-size: 14px;
-  color: var(--ink2);
-  margin-top: 12px
-}
-
-.match strong {
-  color: var(--ink)
-}
-
 .rb-nav {
   /* Back and the next step, at the end of the page */
   padding: 24px 0;
@@ -225,26 +180,15 @@
   flex-wrap: wrap
 }
 
+.connect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 16px
+}
+
 /* Side-by-side fields (SQL Server, Database) start level */
 .export-grid .connect-grid .fld+.fld {
   margin-top: 0
-}
-
-/* Ad hoc export: file name, format and style on one row; wraps only on narrow screens */
-.export-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 16px 20px;
-  margin-top: 16px
-}
-
-.export-row .fld:first-child {
-  flex: 1 1 260px
-}
-
-.export-row .fld {
-  flex: 0 0 auto
 }
 
 .warn-list {
@@ -270,26 +214,10 @@
   border-top: 1px solid var(--line2)
 }
 
-/* Ad hoc export: the way across to an SSRS report, below the download button */
-.convert-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line2)
-}
-
-.convert-row .muted {
-  flex: 1 1 320px
-}
-
 .rdl-xml {
   margin-top: 10px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-variant-ligatures: none; /* show SQL exactly as written: >= stays >= */
+  font-variant-ligatures: none;
   font-size: 12px;
   background: var(--field)
 }
@@ -317,530 +245,4 @@
   .types-row > :nth-child(n+3) {
     grid-column: 2
   }
-}
-
-.conn-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap
-}
-
-/* "Connected": the good-news colour, with a soft ring of it; the text says it too */
-.conn-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--pos);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pos) 18%, transparent);
-  flex: none
-}
-
-.conn-title {
-  font-weight: 600;
-  font-size: var(--fs-body)
-}
-
-.connect-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px 16px
-}
-
-/* Saved connections: one card per connection at the top of the Connect form */
-.saved {
-  margin-bottom: 20px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--card-line)
-}
-
-.saved-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px
-}
-
-.saved-list li {
-  position: relative;
-  display: flex;
-  border: 1px solid var(--field-line);
-  border-radius: 12px;
-  background: var(--field);
-  transition: border-color .15s, background .15s
-}
-
-.saved-list li:hover {
-  border-color: var(--teal);
-  background: var(--raised)
-}
-
-.saved-list li.on {
-  border-color: var(--accent-strong, var(--accent));
-  background: var(--accent-soft)
-}
-
-.saved-item {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-  padding: 10px 4px 10px 14px;
-  border: none;
-  background: none;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  border-radius: 12px
-}
-
-.saved-item:disabled {
-  cursor: default;
-  opacity: .6
-}
-
-.saved-name {
-  font-size: 14px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap
-}
-
-.saved-meta {
-  font-size: 12px;
-  color: var(--ink3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap
-}
-
-.saved-del {
-  flex: none;
-  width: 32px;
-  border: none;
-  background: none;
-  color: var(--ink3);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-  border-radius: 0 12px 12px 0
-}
-
-.saved-del:hover {
-  color: var(--danger)
-}
-
-.save-name {
-  width: 240px
-}
-
-/* Charts step: headline tiles, then the suggested charts in a two-column grid (trend lines take the full width).
-   Marks carry the series colour; every label and value stays in the ink tokens. */
-.ch-results {
-  margin-top: 24px
-}
-
-.ch-results .ch-results-title {
-  font-size: var(--fs-sub);
-  font-weight: 600;
-  letter-spacing: 0;
-  margin: 28px 0 12px
-}
-
-.ch-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px
-}
-
-.ch-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px
-}
-
-/* Tiles and chart cards: a flat card a step lighter than the page, with large rounded corners */
-.ch-card {
-  margin: 0;
-  min-width: 0;
-  background: var(--surface);
-  border: 0;
-  border-radius: 28px;
-  padding: 24px 26px 26px
-}
-
-/* Headline tile: label, big number, note, spaced by the grid rather than margins */
-.ch-card.ch-tile {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  min-height: 150px;
-  padding: 22px 24px
-}
-
-.ch-tile-label {
-  font-size: var(--fs-label);
-  color: var(--ink)
-}
-
-.ch-tile-value {
-  margin-top: 10px;
-  font-size: 44px;
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.1;
-  font-variant-numeric: proportional-nums
-}
-
-.ch-tile-note {
-  font-size: 12.5px;
-  color: var(--ink2)
-}
-
-/* The first tile, the number the view leads with: white on near-black; the change in aqua splash or a light coral */
-.ch-card.ch-tile-lead {
-  background: var(--deep-sea);
-  color: var(--on-dark)
-}
-
-.ch-tile-lead .ch-tile-label {
-  color: var(--on-dark)
-}
-
-.ch-tile-lead .ch-tile-note {
-  color: var(--on-dark-2)
-}
-
-.ch-tile-lead .ch-change.up {
-  color: var(--aqua-splash)
-}
-
-.ch-tile-lead .ch-change.down {
-  color: var(--on-dark-neg)
-}
-
-.ch-card.wide {
-  grid-column: 1 / -1
-}
-
-.ch-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px
-}
-
-.ch-head h3 {
-  font-size: var(--fs-sub);
-  font-weight: 500;
-  letter-spacing: 0
-}
-
-.ch-head .muted {
-  font-size: 13px
-}
-
-.ch-head .seg {
-  flex: none
-}
-
-/* Ranked bars: name, then the bar with its value at the tip. Bars are 20px, square at zero, rounded at the end. */
-.ch-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 2px
-}
-
-.ch-bar-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 34%) 1fr;
-  align-items: center;
-  gap: 12px;
-  padding: 3px 6px;
-  border-radius: 6px
-}
-
-.ch-bar-row.on {
-  background: var(--accent-soft)
-}
-
-.ch-bar-name {
-  font-size: 13px;
-  color: var(--ink2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis
-}
-
-.ch-bar-track {
-  display: flex;
-  align-items: center;
-  min-width: 0
-}
-
-.ch-bar-gap {
-  flex: none
-}
-
-.ch-bar {
-  flex: none;
-  height: 22px;
-  min-width: 2px;
-  border-radius: 0 11px 11px 0;
-  background: var(--data-muted)
-}
-
-.ch-bar.neg {
-  border-radius: 11px 0 0 11px
-}
-
-/* The largest bar */
-.ch-bar.top {
-  background: var(--aqua-splash)
-}
-
-.ch-bar-value {
-  flex: none;
-  padding-left: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap
-}
-
-/* The largest bar's value */
-.ch-bar-value.top {
-  font-weight: 600
-}
-
-/* Shares: a row per part, name | rounded bar (share inside, or just after when short) | value */
-.ch-parts {
-  display: grid;
-  gap: 10px
-}
-
-.ch-part-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 30%) minmax(0, 1fr) 64px;
-  align-items: center;
-  gap: 12px
-}
-
-.ch-part-name {
-  font-size: 13px;
-  color: var(--ink2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis
-}
-
-.ch-part-track {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0
-}
-
-.ch-part-fill {
-  flex: none;
-  display: flex;
-  align-items: center;
-  height: 32px;
-  min-width: 6px;
-  border-radius: 999px;
-  background: var(--data-muted)
-}
-
-/* Only a bar with its share inside is padded, so a short one stays as short as its share */
-.ch-part-fill.labelled {
-  padding: 0 12px
-}
-
-/* The largest part */
-.ch-part-fill.top {
-  background: var(--aqua-splash)
-}
-
-.ch-part-pct {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums
-}
-
-.ch-part-fill .ch-part-pct {
-  color: var(--aqua-splash-ink)
-}
-
-.ch-part-value {
-  text-align: right;
-  font-size: 13px;
-  color: var(--ink2);
-  font-variant-numeric: tabular-nums
-}
-
-.ch-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  color: var(--ink2)
-}
-
-.ch-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0
-}
-
-.ch-legend-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 220px
-}
-
-.ch-key {
-  display: inline-block;
-  flex: none;
-  width: 14px;
-  height: 3px;
-  border-radius: 2px
-}
-
-/* Trend lines: hairline grid, 2px lines, crosshair and tooltip on hover */
-.ch-line {
-  position: relative;
-  min-width: 0
-}
-
-.ch-line svg {
-  display: block;
-  overflow: visible
-}
-
-.ch-gridline {
-  stroke: var(--line2);
-  stroke-width: 1
-}
-
-.ch-zero {
-  stroke: var(--hover-line);
-  stroke-width: 1
-}
-
-.ch-cross {
-  stroke: var(--ink3);
-  stroke-width: 1
-}
-
-.ch-tick {
-  fill: var(--ink3);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums
-}
-
-.ch-end {
-  fill: var(--aqua-splash-ink);
-  font-size: 12.5px;
-  font-weight: 600
-}
-
-.ch-end-pill {
-  fill: var(--aqua-splash)
-}
-
-.ch-tip {
-  position: absolute;
-  pointer-events: none;
-  min-width: 170px;
-  max-width: 260px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .3);
-  padding: 8px 12px;
-  font-size: 12.5px
-}
-
-.ch-tip p {
-  display: flex;
-  align-items: center;
-  gap: 6px
-}
-
-.ch-tip strong {
-  margin-left: auto;
-  padding-left: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums
-}
-
-.ch-tip .ch-tip-head {
-  color: var(--ink2);
-  margin-bottom: 4px
-}
-
-/* Table view of a chart */
-.ch-table-wrap {
-  max-height: 320px;
-  overflow: auto
-}
-
-.ch-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums
-}
-
-.ch-table th,
-.ch-table td {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--line2);
-  text-align: right;
-  white-space: nowrap
-}
-
-.ch-table th:first-child,
-.ch-table td:first-child {
-  text-align: left
-}
-
-.ch-table th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  font-weight: 600;
-  color: var(--ink2)
-}
-
-@media (max-width: 860px) {
-  .ch-grid {
-    grid-template-columns: minmax(0, 1fr)
-  }
-}
-
-/* A tile's change on the period before: arrow and word carry the direction, the colour only backs them up */
-.ch-change {
-  font-weight: 600
-}
-
-.ch-change.up {
-  color: var(--pos)
-}
-
-.ch-change.down {
-  color: var(--neg)
 }

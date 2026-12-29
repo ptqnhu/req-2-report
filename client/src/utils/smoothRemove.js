@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { reducedMotion } from "./motion.js";
 
 /**
  * Deleting from a list without the jump: the item fades out (`leave`), then, once it's gone, the items after it
@@ -6,11 +7,10 @@ import { useLayoutEffect, useRef } from "react";
  * either.
  */
 
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
 
 /** Fades and shrinks `el` (the item being deleted) a little; resolves when it's done, so the caller can remove it. */
-export function leave(el) {
+function leave(el) {
   if (!el || reducedMotion()) return Promise.resolve();
   const anim = el.animate(
     [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }],

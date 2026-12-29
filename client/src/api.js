@@ -49,7 +49,7 @@ export const api = {
   aiColumns: (environment, sql) => request("/ai/columns", { method: "POST", body: { environment, sql } }),
   /** Every knowledge item, how sure we are of it, and its open questions: { items, stages }. */
   knowledge: () => request("/knowledge"),
-  /** Every column of every table file, with its data type and definition: { rows }. */
+  /** Every column of every table file, with its data type and definition, and every table file: { rows, tables }. */
   knowledgeColumns: () => request("/knowledge/columns"),
   /** How complete the knowledge base is: { databases, reports, totals, outOfScopeFile, warnings }. */
   coverage: () => request("/coverage"),

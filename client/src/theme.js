@@ -8,6 +8,8 @@ export const THEMES = ["coast", "cosmos"];
 export const THEME_NAME = { coast: "Coast", cosmos: "Cosmos" };
 export const THEME_MODE = { coast: "light mode", cosmos: "dark mode" };
 export const THEME_ICON = { coast: "coast", cosmos: "planet" };
+/** The menu switch's names for the two looks: what they are, not their theme names */
+export const THEME_LABEL = { coast: "Light", cosmos: "Dark" };
 
 export function loadTheme() {
   try {

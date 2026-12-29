@@ -6,7 +6,7 @@
 }
 
 /* The greeting row under every page's top bar (Greeting): a small pill "Good afternoon, <name>", then the question
-   at display size */
+   at display size (home page only) */
 /* Spacing on an 8px grid: 32px above (a little under the greeting's size), 8px below to the steps */
 .greet-row {
   display: flex;
@@ -17,12 +17,22 @@
   padding: 32px var(--page-right) 8px var(--page-left)
 }
 
+/* Beside the side menu (wide windows), the pill lines up with the menu's Home link: the menu's Home row (44px) starts
+   124px down (24px gap, 1px border, 9px padding, the 44px logo row, the 46px "Create" heading), so its middle is 146px
+   down. The top bar is 91px tall (35px + the 42px search + 14px), so 38px above the 34px pill puts its middle there too */
+@media (min-width: 861px) {
+  .greet-row {
+    padding-top: 38px
+  }
+}
+
 /* The pill: glass, with a warm dot before the words */
 .greet-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
+  line-height: 20px; /* with its padding and border, 34px tall */
   border-radius: 999px;
   font-size: var(--fs-small);
   font-weight: 500;
@@ -73,15 +83,6 @@
   margin-bottom: 32px
 }
 
-.page-head .stepno {
-  font-size: var(--fs-label);
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--ink3);
-  margin-bottom: 8px
-}
-
 /* The page's own title: one step under the greeting, so the greeting leads */
 .page-head h1 {
   font-family: var(--display);
@@ -90,23 +91,6 @@
   letter-spacing: -0.01em;
   color: var(--ink);
   line-height: 1.2
-}
-
-/* The one serif italic moment on a screen: a single word or phrase, never a whole heading */
-.rb .serif {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0
-}
-
-/* Aqua splash highlighter: a marker stroke across the lower part of a word. */
-.rb .hl {
-  padding: 0 .08em;
-  margin: 0 -.04em;
-  background: linear-gradient(transparent 56%, var(--aqua-splash) 56%, var(--aqua-splash) 92%, transparent 92%);
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone
 }
 
 .page-head p.help {

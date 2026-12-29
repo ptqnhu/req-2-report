@@ -25,8 +25,8 @@
   transition: width var(--side-ease), padding var(--side-ease), border-radius var(--side-ease)
 }
 
-/* The app's row, 44px like a link: the logo on its own glass tile, the name with a line under it, and the button that
-   minimizes the menu. Minimized, only the tile shows */
+/* The app's row, 44px like a link: the logo on its own glass tile, the name, and the button that minimizes the menu.
+   Minimized, only the tile shows */
 .side-head {
   display: flex;
   align-items: center;
@@ -74,17 +74,6 @@
   letter-spacing: 0
 }
 
-.side-brand-sub {
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--ink3)
-}
-
-
-
-
-
-
 .side-collapse {
   flex: none;
   display: grid;
@@ -115,10 +104,11 @@
   transition: max-width var(--side-ease), opacity .16s ease
 }
 
-/* Group headings: REPORTS, REFERENCE */
+/* Group headings: CREATE, KNOWLEDGE */
 .side-group {
   padding: 18px 12px 8px;
   font-size: var(--fs-label);
+  line-height: 20px; /* with its padding, 46px tall, so the first link lines up with the greeting's pill (layout.css) */
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -148,10 +138,12 @@
 }
 
 /* Each link is a 44px row in a quiet grey, a breath of glass on hover. The page you're on sits on a frosted pill
-   with an aqua icon: clear, but quieter than the page's own aqua buttons */
+   with an aqua icon: clear, but quieter than the page's own aqua buttons. The links sit above the pill; only the links
+   are positioned, not their groups, so SideNav measures each link from the top of the whole menu */
 .side-link {
   --side-on: var(--accent-strong, var(--aqua-splash));
   --side-tint: var(--glass-on);
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -168,6 +160,7 @@
 }
 
 .side-link .lp-icon {
+  flex: none;
   color: var(--ink3);
   transition: color .15s ease
 }
@@ -212,23 +205,12 @@
   box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 6px 16px -10px rgba(0, 0, 0, .35);
   transform: translateY(var(--pill-y, 0));
   opacity: 0;
-  pointer-events: none
+  pointer-events: none;
+  transition: background .15s ease /* its stretch-and-settle move between links is animated in SideNav.jsx */
 }
 
 .has-pill > .side-pill {
   opacity: 1
-}
-
-/* Its stretch-and-settle move between links is animated in SideNav.jsx (and skipped there with reduced motion) */
-.side-pill {
-  transition: background .15s ease
-}
-
-
-/* The links sit above the pill. Only the links are positioned, not their groups, so SideNav measures each link
-   from the top of the whole menu */
-.side-link {
-  position: relative
 }
 
 .has-pill .side-link.current,
@@ -253,8 +235,73 @@
   animation: none
 }
 
-.side-link .lp-icon {
-  flex: none
+/* The light/dark switch in the menu's foot: two halves in a sunken track, the look on show raised */
+.theme-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 3px;
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  background: var(--glass-hover)
+}
+
+.theme-seg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--ink3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease
+}
+
+.theme-seg button:hover {
+  color: var(--ink)
+}
+
+.theme-seg button[aria-pressed=true] {
+  background: var(--glass-on);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 2px 6px -3px rgba(0, 0, 0, .3);
+  cursor: default
+}
+
+.theme-seg button:focus-visible,
+.theme-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px
+}
+
+/* Minimized and in the narrow strip: one round icon button that switches to the other look */
+.theme-switch {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease
+}
+
+.theme-switch:hover {
+  background: var(--glass-hover);
+  color: var(--ink)
 }
 
 /* Minimized: only the icons and the logo show; click the logo to expand. The panel is a capsule: its radius is half
@@ -354,12 +401,6 @@
     padding: 0 8px 0 2px
   }
 
-  .side-brand-sub {
-    display: none
-  }
-
-
-
   .side-nav nav,
   .side-section {
     display: flex;
@@ -416,73 +457,4 @@
     display: grid;
     margin: 0
   }
-}
-
-/* The light/dark switch in the menu's foot: two halves in a sunken track, the look on show raised */
-.theme-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  margin: 0 0 8px;
-  padding: 3px;
-  border: 1px solid var(--glass-line);
-  border-radius: 12px;
-  background: var(--glass-hover)
-}
-
-.theme-seg button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  font: inherit;
-  font-size: var(--fs-small);
-  font-weight: 500;
-  color: var(--ink3);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease, box-shadow .15s ease
-}
-
-.theme-seg button:hover {
-  color: var(--ink)
-}
-
-.theme-seg button[aria-pressed=true] {
-  background: var(--glass-on);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--glass-on-line), var(--glass-rim), 0 2px 6px -3px rgba(0, 0, 0, .3);
-  cursor: default
-}
-
-.theme-seg button:focus-visible,
-.theme-switch:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px
-}
-
-/* Minimized and in the narrow strip: one round icon button that switches to the other look */
-.theme-switch {
-  display: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0 0 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 22px;
-  background: none;
-  color: var(--ink3);
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease
-}
-
-.theme-switch:hover {
-  background: var(--glass-hover);
-  color: var(--ink)
 }

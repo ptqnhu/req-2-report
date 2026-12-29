@@ -1,37 +1,6 @@
-/* ══ Base: shared by every theme ═════════════════════════════════════════════════════════════════════════════════
-   Loaded before the themes (main.jsx), so coast.css and cosmos.css can override any of these. Same section order
-   as the themes:
-     1. Accent roles   what the main accent and the meaning colours also stand for
-     2. Logo           the logo's data dots
-     3. Charts         the chart series and their greys
-   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* Shared by every theme. Loaded before the themes (main.jsx), so coast.css and cosmos.css can override these. */
 
 .rb {
-  /* ── 1. Accent roles ─────────────────────────────────────────────────────────────────────────────────────── */
-
   --ai: var(--aqua-splash);  /* the AI sparkle */
   --danger: var(--neg);      /* error messages and delete buttons */
-
-
-  /* ── 2. Logo (components/Logo.jsx) ───────────────────────────────────────────────────────────────────────── */
-
-  /* The main accent's data dots; both themes set their own */
-  --logo-dot-a: var(--aqua-splash);
-  --logo-dot-b: var(--aqua-splash-deep);
-
-
-  /* ── 3. Charts ───────────────────────────────────────────────────────────────────────────────────────────── */
-
-  /* Near-black for a single series or the one highlighted mark, grey for the rest, grey for "other" */
-  --data-ink: #1C1C1C;
-  --data-muted: #CFCFCF;
-  --data-other: #BDBDBD;
-
-  /* The series, in order; cosmos lifts them for the dark */
-  --data-1: #009A97;
-  --data-2: #932451;
-  --data-3: #3E8CCC;
-  --data-4: #BB7C1E;
-  --data-5: #8B5ECB;
-  --data-6: #3A7C22;
 }

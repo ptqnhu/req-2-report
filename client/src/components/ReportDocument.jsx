@@ -1,7 +1,7 @@
-import { filterActive, describeFilter, fmtDate, LOANMART_LOGO_PNG, BAND_LINES_SIZE, BAND_LINES_RIGHT, BAND_LINES_PATHS, BAND_LINES_STROKE } from "@req-2-report/shared";
+import { filterActive, describeFilter, fmtDate, LOANMART_LOGO_PNG, BAND_LINES_SIZE, BAND_LINES_RIGHT, BAND_LINES_PATHS, BAND_LINES_STROKE, lookPart } from "@req-2-report/shared";
 import ReportTable from "./ReportTable.jsx";
 import PreviewNote from "./PreviewNote.jsx";
-import { textStyle, part } from "../utils/look.js";
+import { textStyle } from "../utils/look.js";
 
 const LOGO_SRC = `data:image/png;base64,${LOANMART_LOGO_PNG}`;
 
@@ -17,37 +17,44 @@ function BandLines() {
   );
 }
 
-/**
- * LoanMart header band, matching the exported .rdl: logo, organisation, title, description and date on a green
- * panel across the full width of the report, then a gold stripe.
- */
 /** "1,234 rows", or "200+ rows" when the preview only loaded the first rows of a bigger result */
 const rowCount = (n, more) => `${n.toLocaleString("en-US")}${more ? "+" : ""} ${n === 1 && !more ? "row" : "rows"}`;
 
-function Band({ cols, count, tpl, title, desc, loading }) {
-  const band = part(tpl, "band");
+/** Organisation, title, description and the "Generated" line, in the band or the plain header. */
+function Titles({ cols, count, tpl, title, desc, loading, loadingClass }) {
+  return (
+    <>
+      {tpl.org && <p className="doc-org" data-part="org" style={textStyle(lookPart(tpl, "org"))}>{tpl.org}</p>}
+      <h2 className={`doc-title ${title ? "" : "placeholder"}`} data-part="title" style={textStyle(lookPart(tpl, "title"))}>{title || "Report title"}</h2>
+      {desc && <p className="doc-desc" data-part="desc" style={textStyle(lookPart(tpl, "desc"))}>{desc}</p>}
+      <p className="doc-meta" data-part="meta" style={textStyle(lookPart(tpl, "meta"))}>
+        <span>Generated {fmtDate(new Date(), tpl.dateFormat)}</span>
+        <span>{cols.length} {cols.length === 1 ? "column" : "columns"}</span>
+        <span>{count}</span>
+        {loading && <span className={loadingClass}>Updating preview…</span>}
+      </p>
+    </>
+  );
+}
+
+/**
+ * LoanMart header band, matching the exported .rdl: logo and titles on a green panel across the full width of the
+ * report, then a gold stripe.
+ */
+function Band({ tpl, ...titles }) {
+  const band = lookPart(tpl, "band");
   return (
     <header className={`doc-band${tpl.logo ? " has-logo" : ""}`} data-part="band"
       style={{ ...(band.bg && { background: band.bg }), ...(band.stripe && { borderBottomColor: band.stripe }) }}>
       <BandLines />
       {tpl.logo && <img className="doc-logo" src={LOGO_SRC} alt="LoanMart" />}
-      <div className="doc-band-main">
-        {tpl.org && <p className="doc-org" data-part="org" style={textStyle(part(tpl, "org"))}>{tpl.org}</p>}
-        <h2 className={`doc-title ${title ? "" : "placeholder"}`} data-part="title" style={textStyle(part(tpl, "title"))}>{title || "Report title"}</h2>
-        {desc && <p className="doc-desc" data-part="desc" style={textStyle(part(tpl, "desc"))}>{desc}</p>}
-        <p className="doc-meta" data-part="meta" style={textStyle(part(tpl, "meta"))}>
-          <span>Generated {fmtDate(new Date(), tpl.dateFormat)}</span>
-          <span>{cols.length} {cols.length === 1 ? "column" : "columns"}</span>
-          <span>{count}</span>
-          {loading && <span>Updating preview…</span>}
-        </p>
-      </div>
+      <div className="doc-band-main"><Titles tpl={tpl} {...titles} /></div>
     </header>
   );
 }
 
-/** The report as readers see it: header, table, footer. Used for previews and the final report. */
 /**
+ * The report as readers see it: header, table, footer. Used for previews and the final report.
  * showing: the readers' slicer choices, as the exported report prints them under the header.
  * filterBar: the readers' filters, drawn as part of the page (a strip across the top, like SSRS's parameter bar).
  * limit: show only this many rows, with a "*Preview 10 of N rows" footnote below the report.
@@ -62,33 +69,27 @@ export default function ReportDocument({ cols, rows, totalRows, tpl, title, desc
       {active.map((f) => <li key={f.id}>{describeFilter(f, colsByKey[f.col], tpl)}</li>)}
     </ul>
   );
+  const titles = { cols, count, tpl, title, desc, loading };
+  const shownLine = showing && <p className="doc-showing">Showing:&nbsp; {showing}</p>;
   return (
     <>
     <article className={`doc doc-${tpl.theme}${filterBar ? " has-filterbar" : ""}`}>
       {filterBar}
       {tpl.theme === "loanmart" ? (
         <>
-          <Band cols={cols} count={count} tpl={tpl} title={title} desc={desc} loading={loading} />
+          <Band {...titles} />
           {chips && <div className="doc-filters">{chips}</div>}
-          {showing && <p className="doc-showing">Showing:&nbsp; {showing}</p>}
+          {shownLine}
         </>
       ) : (
         <header className="doc-head">
-          {tpl.org && <p className="doc-org" data-part="org" style={textStyle(part(tpl, "org"))}>{tpl.org}</p>}
-          <h2 className={`doc-title ${title ? "" : "placeholder"}`} data-part="title" style={textStyle(part(tpl, "title"))}>{title || "Report title"}</h2>
-          {desc && <p className="doc-desc" data-part="desc" style={textStyle(part(tpl, "desc"))}>{desc}</p>}
-          <p className="doc-meta" data-part="meta" style={textStyle(part(tpl, "meta"))}>
-            <span>Generated {fmtDate(new Date(), tpl.dateFormat)}</span>
-            <span>{cols.length} {cols.length === 1 ? "column" : "columns"}</span>
-            <span>{count}</span>
-            {loading && <span className="loading">Updating preview…</span>}
-          </p>
+          <Titles {...titles} loadingClass="loading" />
           {chips}
-          {showing && <p className="doc-showing">Showing:&nbsp; {showing}</p>}
+          {shownLine}
         </header>
       )}
       <ReportTable cols={cols} rows={rows} tpl={tpl} sort={sort} onSort={onSort} onMove={onMove} limit={limit} />
-      {tpl.footer && <footer className="doc-foot" data-part="footer" style={textStyle(part(tpl, "footer"))}>{tpl.footer}</footer>}
+      {tpl.footer && <footer className="doc-foot" data-part="footer" style={textStyle(lookPart(tpl, "footer"))}>{tpl.footer}</footer>}
     </article>
     {limit && <PreviewNote rows={rows} limit={limit} totalRows={totalRows} moreRows={moreRows} rowTotal={rowTotal} counting={counting} />}
     </>

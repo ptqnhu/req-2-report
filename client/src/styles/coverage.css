@@ -19,17 +19,18 @@
 .cv-bar,
 .cv-colbar {
   display: flex;
-  height: 8px;
   border-radius: 4px;
   overflow: hidden;
   background: var(--line2)
 }
 
+.cv-bar { height: 8px }
+.cv-colbar { height: 4px }
+
 .cv-bar > span,
 .cv-colbar > span { background: var(--k) }
 
-.cv-legend,
-.cv-cols-head {
+.cv-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -39,8 +40,7 @@
   color: var(--ink2)
 }
 
-.cv-legend span,
-.cv-cols-head span { display: inline-flex; align-items: center; gap: 6px }
+.cv-legend span { display: inline-flex; align-items: center; gap: 6px }
 
 .cv-db { margin-bottom: 16px }
 .cv-db-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; margin-bottom: 16px }
@@ -94,8 +94,6 @@
 }
 
 .cv-used { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums }
-.cv-colbar { height: 4px }
-
 
 .cv-detail {
   margin-top: 16px;
@@ -116,23 +114,6 @@
   font: 500 15px 'JetBrains Mono', ui-monospace, monospace
 }
 
-.cv-next,
-.cv-reads { margin: 0; font-size: var(--fs-small); color: var(--ink2) }
-.cv-reads { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
-
-.cv-cols { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none }
-.cv-col {
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line2);
-  border-left: 3px solid var(--k);
-  font: 12px 'JetBrains Mono', ui-monospace, monospace;
-  color: var(--ink)
-}
-
-.cv-col.cv-col-undefined { color: var(--ink3) }
-.cv-col.cv-col-not_used { text-decoration: line-through; color: var(--ink3) }
-
 .cv-chip {
   display: inline-flex;
   align-items: center;
@@ -152,14 +133,14 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 
 .cv-reports ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none }
 .cv-reports-note { margin: 0 0 8px; font-size: var(--fs-small) }
-.cv-report { display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line2) }
+.cv-report { position: relative; display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line2) }
 .cv-report-head {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   margin: -6px -8px;
-  padding: 6px 8px;
+  padding: 6px 96px 6px 8px;
   border: 0;
   border-radius: 10px;
   background: none;
@@ -171,8 +152,6 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 .cv-report-head:hover { background: var(--accent-soft) }
 .cv-report-head .lp-icon { flex: none; color: var(--ink3); transition: transform .2s ease }
 .cv-report-head[aria-expanded=true] .lp-icon { transform: rotate(180deg) }
-.cv-report { position: relative }
-.cv-report-head { padding-right: 96px }
 /* Open sits at the right of the report's heading, outside its button */
 .cv-report-open { position: absolute; top: 13px; right: 0 }
 .cv-report-sql { margin: 0; padding: 10px 12px; max-height: 360px; overflow: auto; white-space: pre; overflow-wrap: normal }
@@ -192,6 +171,18 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 
 .cv-ready-ready { background: var(--aqua-splash); color: var(--aqua-splash-ink) }
 .cv-ready-gaps { background: var(--warn-bg); color: var(--warn) }
+
+/* The view switch (Tables, Columns, Reports) spans 3 of the page's 12 columns, its buttons sharing the width equally;
+   it never gets narrower than its labels */
+.cv-view {
+  flex: none;
+  width: calc((100% - (var(--cols) - 1) * var(--gutter)) / var(--cols) * 3 + 2 * var(--gutter));
+  min-width: max-content
+}
+.cv-view .seg { display: flex; width: 100%; box-sizing: border-box }
+.cv-view .seg button { flex: 1 1 0; white-space: nowrap }
+/* One gutter between the controls, so the one after the view switch starts on column 4 */
+.cv-controls { column-gap: var(--gutter) }
 
 .cv-layout { margin-left: auto }
 .cv-layout .seg button { display: inline-flex; align-items: center; gap: 6px }
@@ -230,6 +221,9 @@ button.cv-chip:hover { border-color: var(--hover-line) }
 .cv-list-cols .cv-colbar { width: 96px; height: 6px }
 .cv-list-meta > td { padding: 0 0 12px }
 .cv-list-meta .cv-detail { margin-top: 8px }
+
+/* A column picked in the top bar's search */
+.kn-cols-row.is-hit td { background: var(--accent-soft) }
 
 @media (max-width: 720px) {
   .cv-db-head { grid-template-columns: 1fr auto }

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Icon } from "./components/Icon.jsx";
 import RichText from "./components/RichText.jsx";
@@ -67,6 +67,14 @@ function Folded({ children, limit = 10, noun = "more" }) {
     <button key="more" type="button" className="kn-answer kn-more" onClick={() => setAll(true)}>Show {list.length - limit} {noun}</button>];
 }
 
+/** What the side panel needs from the knowledge index ({ items, stages }): items by id, and stage names by id. */
+export function useKnowledgeLookup(index) {
+  return useMemo(() => ({
+    byId: Object.fromEntries((index?.items || []).map((i) => [i.id, i])),
+    stageName: Object.fromEntries((index?.stages || []).map((s) => [s.id, s.name])),
+  }), [index]);
+}
+
 /**
  * One knowledge item in a side panel: its open questions, its definition, everything it's connected to, and an editor
  * that saves back to its file, with the AI to help write the answer. `byId` resolves related item ids to names.
@@ -75,7 +83,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
   const [detail, setDetail] = useState(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [start, setStart] = useState({ mode: "answers", focus: null, prompt: "" }); // how the editor opens
+  const [start, setStart] = useState({ mode: "answers", focus: null }); // how the editor opens
   const [confirming, setConfirming] = useState(false);
   const [unconfirming, setUnconfirming] = useState(false);
   // Wide panel: remembered between items and visits
@@ -117,7 +125,6 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
 
   useEffect(() => {
     let live = true;
-    setDetail(null); setError(""); setEditing(false); setConfirming(false);
     api.knowledgeItem(id).then((d) => live && setDetail(d)).catch((e) => live && setError(e.message));
     return () => { live = false; };
   }, [id]);
@@ -133,7 +140,7 @@ export default function KnowledgeItem({ id, byId, stageName, onOpen, onClose, on
     return () => window.removeEventListener("keydown", onKey);
   }, [editing, confirming, onClose]);
 
-  const open = (mode, focus = null) => { setStart({ mode, focus, prompt: "" }); setEditing(true); };
+  const open = (mode, focus = null) => { setStart({ mode, focus }); setEditing(true); };
 
   return (
     <div className="kn-drawer-wrap" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !editing) onClose(); }}>
@@ -386,7 +393,7 @@ function Editor({ detail, start, onCancel, onSaved }) {
   const [draft, setDraft] = useState(detail.text);
   // "answers" (fill in the open questions), "refine" (no questions left: tighten the definition) or "request"
   const [mode, setMode] = useState(start.mode === "request" ? "request" : hasQuestions ? "answers" : "refine");
-  const [request, setRequest] = useState(start.prompt || "");
+  const [request, setRequest] = useState("");
   const [answers, setAnswers] = useState(() => detail.questions.map(() => ""));
   const [notes, setNotes] = useState("");
   const [concise, setConcise] = useState(true);

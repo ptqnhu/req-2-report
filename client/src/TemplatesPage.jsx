@@ -45,7 +45,6 @@ export default function TemplatesPage() {
 
         <main className="rb-main">
           <div className="page-head">
-            <p className="stepno">Template designer</p>
             <h1>{designing ? (designing.name ? `Edit “${designing.name}”` : "New template") : "Report templates"}</h1>
             <p className="help">
               Design a template once on sample data: layout, style, header, footer and formats. Then apply it to any

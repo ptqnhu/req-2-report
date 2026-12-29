@@ -1,11 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 /* The look's colours (the --ink, --bg, --accent … tokens) are in themes/: coast.css (light mode) and cosmos.css
    (dark mode), with the few they share in base.css. The rules here use those tokens, apart from a few colours still written in. The
    exported reports and the report preview keep their own colours (.doc, in report-preview.css). */
 .rb {
   --display: 'Urbanist', system-ui, sans-serif;
-  --serif: 'Instrument Serif', Georgia, serif;
   font-family: 'Urbanist', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   color-scheme: light;
@@ -58,9 +57,8 @@ html,
   line-height: 1.5
 }
 
-/* 12-column grid for page content: put it inside the main area and span items with grid-column: span N.
-   Pages that split into side-by-side parts (template step, template designer, report page) use it. */
-.grid-12,
+/* 12-column grid for pages that split into side-by-side parts (template step, template designer, report page):
+   items span it with grid-column: span N */
 .tpl-grid,
 .dz-body,
 .rp-layout {
@@ -99,8 +97,7 @@ html,
   backdrop-filter: var(--glass-blur)
 }
 
-.rb-shell,
-.lp-page {
+.rb-shell {
   position: relative
 }
 
@@ -249,24 +246,6 @@ html,
   text-underline-offset: 3px
 }
 
-.icon-btn {
-  font: inherit;
-  border: 1px solid var(--field-line);
-  background: var(--field);
-  border-radius: 999px;
-  width: 30px;
-  height: 30px;
-  cursor: pointer;
-  color: var(--ink2);
-  display: inline-grid;
-  place-items: center
-}
-
-.icon-btn:disabled {
-  opacity: .35;
-  cursor: default
-}
-
 .rb button:focus-visible,
 .rb input:focus-visible,
 .rb select:focus-visible,
@@ -328,17 +307,6 @@ details.opt[open] summary {
   margin-left: 6px;
   padding-left: 14px;
   border-left: 1px solid var(--line)
-}
-
-/* A keyboard shortcut beside the button it triggers: small, so it reads as a hint */
-.kbd-hint {
-  font-size: 12px;
-  white-space: nowrap
-}
-
-/* The step heading takes focus when the step changes; it isn't a control, so no focus ring */
-.page-head h1:focus {
-  outline: none
 }
 
 .loading {

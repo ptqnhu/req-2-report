@@ -14,7 +14,7 @@
           : window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "cosmos" : "coast";
       })();
     </script>
-    <!-- Loading screen: shown from the first paint, before the app's scripts and styles load (colours from .rb in styles.css). -->
+    <!-- Loading screen: shown from the first paint, before the app's scripts and styles load (colours from themes/). -->
     <style>
       #boot {
         position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -35,14 +35,12 @@
         background: #FBC85F;
       }
       body { margin: 0; background: #FFFBF3 }
-      /* Above: light mode (Coast), the LA beach palette in coast.css. */
-      /* Dark mode (Cosmos): the night sky, Aqua Splash on the bar, a nebula-indigo wipe */
+      /* Dark mode (Cosmos): the night sky, a nebula-indigo wipe */
       html[data-theme="cosmos"] body { background: #070B1A }
       html[data-theme="cosmos"] #boot { background: radial-gradient(900px 560px at 85% -10%, rgba(133, 206, 209, .18), transparent 62%), #070B1A; color: #B4C3D3 }
       html[data-theme="cosmos"] #boot.open { background: transparent }
       html[data-theme="cosmos"] #boot-brand { color: #E8F1F7 }
       html[data-theme="cosmos"] #boot-track { background: #233056 }
-      html[data-theme="cosmos"] #boot-bar { background: #85CED1 }
       html[data-theme="cosmos"] #boot-pct { color: #8E9FB5 }
       html[data-theme="cosmos"] #boot-wipe { background: #1C1F4E }
       html[data-theme="cosmos"] #boot-g stop:first-child { stop-color: #A6DEE0 }
@@ -70,8 +68,8 @@
       <div id="boot-wipe"></div>
     </div>
     <script>
-      // The percentage counts up towards 90% while the page loads, then runs to 100% once it has. Then a choco panel rises from the bottom to cover the page, and carries on up off the
-      // top, showing the page under it.
+      // The percentage counts up towards 90% while the page loads, then runs to 100% once it has. Then the wipe panel
+      // rises from the bottom to cover the page, and carries on up off the top, showing the page under it.
       (function () {
         var boot = document.getElementById("boot"), bar = document.getElementById("boot-bar"), pct = document.getElementById("boot-pct");
         var shown = 0, target = 0, loaded = false, start = performance.now();

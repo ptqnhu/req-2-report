@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { alignOf, formatValue } from "@req-2-report/shared";
+import { alignOf, formatValue, lookPart } from "@req-2-report/shared";
 import { WIDTHS, computeTotals } from "../utils/table.js";
-import { textStyle, part } from "../utils/look.js";
+import { textStyle } from "../utils/look.js";
 
 /**
  * The report's table. With onMove(fromKey, toKey, after), the column headings can be dragged to reorder the
@@ -14,7 +14,7 @@ export default function ReportTable({ cols, rows, tpl, sort, onSort, onMove, lim
   const shown = limit ? rows.slice(0, limit) : rows;
   const totals = tpl.totals ? computeTotals(cols, rows) : null;
   const firstText = cols.findIndex((c) => !totals || !totals[c.key]);
-  const head = part(tpl, "head"), body = part(tpl, "rows"), foot = part(tpl, "totals");
+  const head = lookPart(tpl, "head"), body = lookPart(tpl, "rows"), foot = lookPart(tpl, "totals");
   const headStyle = { ...textStyle(head), ...(head.bg && { background: head.bg }) };
   // Row cells: the rows' size, colour and line colour, the data type's colour and bold, the alternate row colour
   const cellStyle = (c, i) => ({
@@ -23,14 +23,14 @@ export default function ReportTable({ cols, rows, tpl, sort, onSort, onMove, lim
     ...(tpl.zebra && body.zebra && i % 2 === 1 && { background: body.zebra }),
   });
   const footStyle = { ...textStyle({ size: body.size, color: foot.color }), ...(foot.bg && { background: foot.bg }), ...(foot.line && { borderTopColor: foot.line }) };
-  const cls = ["rt", `rt-${tpl.theme}`, `rt-${tpl.density}`, tpl.zebra && "rt-zebra", tpl.layout === "expand" && tpl.stickyFirst && "rt-sticky"]
+  const tableCls = ["rt", `rt-${tpl.theme}`, `rt-${tpl.density}`, tpl.zebra && "rt-zebra", tpl.layout === "expand" && tpl.stickyFirst && "rt-sticky"]
     .filter(Boolean).join(" ");
 
   if (!cols.length) return <div className="rt-wrap"><p className="empty">Select at least one column to see the report.</p></div>;
 
   return (
     <div className={`rt-wrap ${tpl.layout === "expand" ? "rt-expand" : "rt-fit"}`}>
-      <table className={cls}>
+      <table className={tableCls}>
         <thead>
           <tr>
             {tpl.rowNumbers && <th className="rt-rn" data-part="head" style={headStyle}>#</th>}

@@ -9,6 +9,3 @@ export function textStyle(o = {}) {
   if (o.bold !== undefined) s.fontWeight = o.bold ? 700 : 400;
   return s;
 }
-
-/** The template's settings for one part of the report, or {}. */
-export const part = (tpl, name) => tpl.look?.[name] || {};

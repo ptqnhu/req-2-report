@@ -3,7 +3,7 @@ import { api } from "./api.js";
 import TopBar from "./components/TopBar.jsx";
 import { Icon } from "./components/Icon.jsx";
 import Segmented from "./components/Segmented.jsx";
-import KnowledgeItem from "./KnowledgeItem.jsx";
+import KnowledgeItem, { useKnowledgeLookup } from "./KnowledgeItem.jsx";
 import Greeting from "./components/Greeting.jsx";
 
 const STATES = [
@@ -19,10 +19,9 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /**
  * The business terms (#/knowledge): each glossary term, whether it's confirmed, only seen in data, or still has open
- * questions. Only the glossary is listed (tables are on the Coverage page, loan stages on their own page), though a
- * link to any other item ("#/knowledge/<id>") still opens it here. Grouped by file, or by the
- * team who can answer the questions (`ask:` in the files). Clicking an item opens it in a side panel to read, edit and
- * refine with the AI; "#/knowledge/<id>" opens one directly.
+ * questions. Only the glossary is listed (tables are on the Coverage page, loan stages on their own page), grouped by
+ * file or by the team who can answer the questions (`ask:` in the files). Clicking an item opens it in a side panel to
+ * read, edit and refine with the AI; "#/knowledge/<id>" opens any item, glossary or not, directly.
  */
 export default function KnowledgePage() {
   const [data, setData] = useState(null);
@@ -49,9 +48,8 @@ export default function KnowledgePage() {
     history.replaceState(null, "", id ? `#/knowledge/${encodeURIComponent(id)}` : "#/knowledge");
   };
 
-  const stageName = useMemo(() => Object.fromEntries((data?.stages || []).map((s) => [s.id, s.name])), [data]);
-  const byId = useMemo(() => Object.fromEntries((data?.items || []).map((i) => [i.id, i])), [data]);
   // byId keeps every item, so a related table or stage still opens by name from a term's panel
+  const { byId, stageName } = useKnowledgeLookup(data);
   const items = useMemo(() => (data?.items || []).filter((i) => i.section === "Glossary"), [data]);
   const counts = Object.fromEntries(STATES.map(([id]) => [id, items.filter((i) => i.state === id).length]));
   const questionCount = items.reduce((n, i) => n + i.questions.length, 0);
@@ -71,7 +69,6 @@ export default function KnowledgePage() {
 
         <main className="rb-main">
           <div className="page-head">
-            <p className="stepno">Business terms</p>
             <h1>Teach the app how LoanMart's data and workflow work</h1>
           </div>
 
@@ -169,7 +166,7 @@ function ByFile({ items, open, toggle, searching, stageName, onOpen }) {
             <button type="button" className="kn-group-row" aria-expanded={isOpen} onClick={() => toggle(key)}>
               <span className="kn-group-name">
                 {g.name}
-                {g.section !== g.name && g.section !== "Other" && <span className="kn-group-kind">{g.section}</span>}
+                {g.section !== g.name && <span className="kn-group-kind">{g.section}</span>}
               </span>
               <StateBar counts={counts} total={g.items.length} />
               <span className="kn-group-count">{counts.confirmed}/{g.items.length} confirmed</span>
@@ -201,14 +198,19 @@ function Item({ item, stageName, onOpen }) {
           <span className={`kn-item-note kn-${item.state}`}>{note}</span>
         </button>
         {item.ask && <span className="kn-ask">Ask {item.ask}</span>}
-        {item.stages.length > 0 && item.section !== "Loan stages" && (
-          <span className="kn-stages">
-            {item.stages.map((id) => <a key={id} className="kn-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
-          </span>
-        )}
+        <StageChips ids={item.stages} stageName={stageName} />
         <span className="kn-file">{item.file}</span>
       </div>
     </li>
+  );
+}
+
+function StageChips({ ids, stageName }) {
+  if (!ids.length) return null;
+  return (
+    <span className="kn-stages">
+      {ids.map((id) => <a key={id} className="kn-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
+    </span>
   );
 }
 
@@ -252,11 +254,7 @@ function ByTeam({ items, open, toggle, searching, stageName, onOpen }) {
                     </span>
                     {x.where && <code className="kn-where">{x.where}</code>}
                     <span>{x.text}</span>
-                    {x.item.stages.length > 0 && x.item.section !== "Loan stages" && (
-                      <span className="kn-stages">
-                        {x.item.stages.map((id) => <a key={id} className="kn-chip" href={`#/stages/${id}`}>{stageName[id] ?? id}</a>)}
-                      </span>
-                    )}
+                    <StageChips ids={x.item.stages} stageName={stageName} />
                   </li>
                 ))}
               </ul>

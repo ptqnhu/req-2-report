@@ -264,10 +264,6 @@
   border-radius: 0
 }
 
-.doc .slicer-label {
-  color: var(--ink2)
-}
-
 .doc .slicer-bar .inp,
 .doc .slicer-bar .sel {
   background-color: #fff;

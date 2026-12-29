@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_TPL, DEFAULT_EXPORT, DEFAULT_ENVIRONMENT, databaseName, switchEnvironment, effectiveColumns, keyBy, applyFilters, prettify, liveSlicers, suggestSlicers, applySlicers, describeSlices } from "@req-2-report/shared";
+import { DEFAULT_TPL, DEFAULT_EXPORT, DEFAULT_ENVIRONMENT, databaseName, switchEnvironment, effectiveColumns, keyBy, applyFilters, prettify, liveSlicers, suggestSlicers, applySlicers, describeSlices, sortRows } from "@req-2-report/shared";
 import { api } from "./api.js";
 import { STEPS, FLOW } from "./steps/steps.js";
 import StepRail from "./components/StepRail.jsx";
@@ -10,11 +10,10 @@ import TemplateStep from "./steps/TemplateStep.jsx";
 import DetailsStep from "./steps/DetailsStep.jsx";
 import ReportStep from "./steps/ReportStep.jsx";
 import { useRdlExport } from "./hooks/useRdlExport.js";
-import { sortRows } from "./utils/table.js";
 import { sampleRows } from "./utils/sampleRows.js";
 
 /** `sql` is the query the columns were read from: the report is built from it, not from whatever is in the editor now. */
-const EMPTY_ANALYSIS = { columns: [], table: null, key: null, sql: "", note: "" };
+const EMPTY_ANALYSIS = { columns: [], sql: "", note: "" };
 
 /**
  * The SSRS report builder. The app never connects to a database: the AI writes the query from the databases' schema
@@ -56,14 +55,11 @@ export default function App() {
 
   const go = (id) => { setError(""); setStep(id); };
 
-  // A new step opens at the top of the page. When the user moved on with the Back/Next buttons, focus
-  // goes to the step's heading, so keyboard and screen reader users start reading the new step.
-  const heading = useRef(null);
+  // A new step opens at the top of the page
   const firstStep = useRef(true);
   useEffect(() => {
     if (firstStep.current) { firstStep.current = false; return; }
     window.scrollTo(0, 0);
-    if (document.activeElement?.closest(".rb-nav")) heading.current?.focus({ preventScroll: true });
   }, [step]);
 
   // Leaving or reloading the page loses the report, so the browser asks first once there's a query.
@@ -119,9 +115,9 @@ export default function App() {
   const slicedRows = useMemo(() => applySlicers(filteredRows, activeSlicers, sliceValues, colsByKey), [filteredRows, activeSlicers, sliceValues, colsByKey]);
 
   useEffect(() => {
-    if (!slicersEdited.current && analysis.key && rows.length) setSlicersRaw(suggestSlicers(effectiveColumns(columns, tpl), rows));
+    if (!slicersEdited.current && analysis.sql && rows.length) setSlicersRaw(suggestSlicers(effectiveColumns(columns, tpl), rows));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis.key]);
+  }, [analysis.sql]);
 
   const rdlResult = useRdlExport(
     {
@@ -146,7 +142,7 @@ export default function App() {
 
   /** New columns for the query, so filters and sort start over. */
   function applyAnalysis(res, query) {
-    setAnalysis({ columns: res.columns, table: res.table, key: query, sql: query, note: res.note || "" });
+    setAnalysis({ columns: res.columns, sql: query, note: res.note || "" });
     setFilters([]);
     setSlicersRaw([]);
     setSliceValues({});
@@ -177,7 +173,7 @@ export default function App() {
       if (!database) return setError("Pick the database the report connects to.");
       if (!sql.trim()) return setError("Write a query, or ask AI to write one.");
       const query = sql;
-      if (query !== analysis.key) {
+      if (query !== analysis.sql) {
         const known = answers.current.get(query);
         if (known) applyAnalysis(known, query);
         else {
@@ -201,18 +197,16 @@ export default function App() {
     go(FLOW[at(step) + 1]);
   }
 
-  const previewProps = {
-    cols: effCols, totalRows: rows.length, moreRows: false, rowTotal: null, counting: false, tpl, title, desc, colsByKey, sort, onSort: toggleSort, onMove: moveColumn, loading: false,
-  };
+  const previewProps = { cols: effCols, totalRows: rows.length, tpl, title, desc, colsByKey, sort, onSort: toggleSort, onMove: moveColumn };
   const S = STEPS[step];
   const stepNo = at(step);
-  const showPreviewBar = S.previewBar && analysis.key;
-  const edited = step !== "query" && analysis.key && sql !== analysis.sql;
+  const showPreviewBar = S.previewBar && analysis.sql;
+  const edited = step !== "query" && analysis.sql && sql !== analysis.sql;
 
   return (
     <div className="rb">
       <div className="rb-shell">
-        <StepRail>
+        <StepRail ask={step === "query"}>
           {/* The AI box answers the greeting's "What data will you need today?", so it sits straight under it */}
           {step === "query" && database && (
             <AiAssistant environment={environment} sql={sql} setSql={setSql} chat={aiChat} setChat={setAiChat}
@@ -246,8 +240,7 @@ export default function App() {
           {step === "details" && (
             <DetailsStep
               title={title} setTitle={setTitle} desc={desc} setDesc={setDesc}
-              filters={filters} setFilters={setFilters} effCols={effCols} colsByKey={colsByKey} tpl={tpl}
-              matchCount={filteredRows.length} totalRows={rows.length}
+              effCols={effCols} colsByKey={colsByKey} tpl={tpl}
               previewProps={{ ...previewProps, rows: slicedRows, filters, showing }}
               slicers={activeSlicers} setSlicers={setSlicers} sliceValues={sliceValues} setSliceValues={setSliceValues} filteredRows={filteredRows}
               paramLayout={paramLayout} setParamLayout={setParamLayout} onRename={renameSlicer}
@@ -259,7 +252,6 @@ export default function App() {
               exp={exp} setExp={setExp} rdlResult={rdlResult}
               previewProps={{ ...previewProps, rows: slicedRows, filters, showing }}
               slicerProps={{ slicers: activeSlicers, values: sliceValues, setValues: setSliceValues, colsByKey, rows: filteredRows, tpl, layout: paramLayout, setLayout: setParamLayout, onRename: renameSlicer }}
-              onEditTemplate={() => go("template")} onEditFilters={() => go("details")}
             />
           )}
 

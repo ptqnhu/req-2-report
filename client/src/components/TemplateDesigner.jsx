@@ -3,11 +3,9 @@ import { DEFAULT_TPL, effectiveColumns, keyBy } from "@req-2-report/shared";
 import TemplateSettings from "./TemplateSettings.jsx";
 import ReportDocument from "./ReportDocument.jsx";
 import ElementEditor, { pickName, pickOptions } from "./ElementEditor.jsx";
-import { SAMPLE_COLUMNS, SAMPLE_ROWS } from "../utils/sampleData.js";
+import { SAMPLE_COLUMNS, SAMPLE_ROWS } from "../utils/sampleRows.js";
 
 const SAMPLE_TYPES = [...new Set(SAMPLE_COLUMNS.map((c) => c.type))];
-// A few rows are enough to show alternate shading, and keep the totals row and footer in view while designing
-const DESIGN_ROWS = SAMPLE_ROWS.slice(0, 5);
 const pickKey = (p) => (p ? `${p.kind}:${p.name}` : "");
 
 /** Sets or clears (value undefined) one setting in tpl.look / tpl.types, dropping groups left empty. */
@@ -98,8 +96,8 @@ export default function TemplateDesigner({ start, names, onSave, onCancel, messa
       </div>
 
       <div className={`dz-body${sideOpen ? "" : " closed"}`}>
-        <div className="dz-canvas tpl-canvas" ref={canvas} onClick={onCanvasClick}>
-          <ReportDocument cols={cols} rows={DESIGN_ROWS} totalRows={DESIGN_ROWS.length} tpl={shown} colsByKey={colsByKey}
+        <div className="dz-canvas" ref={canvas} onClick={onCanvasClick}>
+          <ReportDocument cols={cols} rows={SAMPLE_ROWS} totalRows={SAMPLE_ROWS.length} tpl={shown} colsByKey={colsByKey}
             title="Sample report" desc="Example loans, to show how the template looks" />
           <p className="dz-tip">Click any part of the sample report to change it.</p>
         </div>

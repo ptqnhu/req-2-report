@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Logo from "./Logo.jsx";
 import { Icon } from "./Icon.jsx";
 import UserBadge from "./UserBadge.jsx";
-import { applyTheme, loadTheme, THEMES, THEME_ICON, THEME_MODE, THEME_NAME } from "../theme.js";
+import { applyTheme, loadTheme, THEMES, THEME_ICON, THEME_LABEL, THEME_MODE, THEME_NAME } from "../theme.js";
+import { reducedMotion } from "../utils/motion.js";
 
 /** The main menu, in groups: [heading, [[id, link, label, icon], …]]. `id` matches what SideNav's `current` gets. */
 const GROUPS = [
@@ -31,8 +32,8 @@ export const GROUP_OF = Object.fromEntries(GROUPS.flatMap(([heading, links]) => 
  */
 export default function SideNav({ current }) {
   const here = (on) => (on ? { className: "side-link current", "aria-current": "page" } : { className: "side-link" });
-  const [mini, setMini] = useState(() => loadFlag(MINI_KEY));
-  const toggle = () => setMini((m) => { saveFlag(MINI_KEY, !m); return !m; });
+  const [mini, setMini] = useState(loadMini);
+  const toggle = () => setMini((m) => { saveMini(!m); return !m; });
   // Light mode (Coast) or dark mode (Cosmos)
   const [theme, setTheme] = useState(loadTheme);
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
@@ -75,7 +76,6 @@ export default function SideNav({ current }) {
           <span className="side-logo"><Logo size={24} /></span>
           <span className="side-label side-brand-text">
             <span className="side-brand-name">LoanMart Insights</span>
-            <span className="side-brand-sub">SSRS report studio</span>
           </span>
         </button>
         <button type="button" className="side-collapse" onClick={toggle} aria-expanded={!mini} title="Minimize the menu"
@@ -117,13 +117,8 @@ export default function SideNav({ current }) {
   );
 }
 
-/** The switch's names for the two looks: what they are, not their theme names */
-const THEME_LABEL = { coast: "Light", cosmos: "Dark" };
-
 /** Where the pill sat last ({ x, y, w, h }), kept outside the component so it still animates if the menu remounts. */
 let lastPill = null;
-
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Moves the pill from `a` to `b` like the Segmented thumb: it stretches along the move until it spans both links
@@ -159,9 +154,9 @@ function stretchAndSettle(pill, a, b) {
 
 /** Whether the menu is minimized, kept in this browser. */
 const MINI_KEY = "req-2-report.menuMinimized";
-function loadFlag(key) {
-  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+function loadMini() {
+  try { return localStorage.getItem(MINI_KEY) === "1"; } catch { return false; }
 }
-function saveFlag(key, on) {
-  try { localStorage.setItem(key, on ? "1" : "0"); } catch { /* storage unavailable */ }
+function saveMini(on) {
+  try { localStorage.setItem(MINI_KEY, on ? "1" : "0"); } catch { /* storage unavailable */ }
 }

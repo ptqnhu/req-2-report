@@ -4,13 +4,18 @@ import TypeBadge from "../components/TypeBadge.jsx";
 // Used to show the display options when a column has no values in the preview rows
 const EXAMPLE = { Text: "Sample text", Integer: 12345, Decimal: 1234.5678, Currency: -1234.5, Percentage: 0.1234, Boolean: true };
 
+/** The column's first value that isn't empty, as an example of what it holds; undefined when there's none. */
+function firstValue(rows, key) {
+  const found = rows.find((r) => r[key] !== null && r[key] !== undefined && r[key] !== "");
+  return found?.[key];
+}
+
 /**
  * The display options for a column, each shown as an example value from the column's own data. Options that would
  * look exactly like one above them are left out (distinctDisplays), except the one already chosen.
  */
 function displayChoices(c, rows, tpl) {
-  const found = rows.find((r) => r[c.key] !== null && r[c.key] !== undefined && r[c.key] !== "");
-  const sample = found ? found[c.key] : EXAMPLE[c.type] ?? new Date(2026, 2, 14, 15, 30);
+  const sample = firstValue(rows, c.key) ?? EXAMPLE[c.type] ?? new Date(2026, 2, 14, 15, 30);
   const options = distinctDisplays(c, tpl);
   const chosen = displayOf(c);
   if (!options.some(([id]) => id === chosen)) options.push([chosen]);
@@ -47,6 +52,7 @@ export default function ColumnsStep({ columns, setColumns, rows, tpl, setTpl }) 
         // With its display choice, for the examples: the column's own, else its data type's from the template
         const own = tpl.cols[raw.name]?.display;
         const c = { ...raw, display: own && own !== "auto" ? own : tpl.types?.[raw.type]?.display };
+        const sample = firstValue(rows, c.key);
         return (
         <div className={`types-row${c.selected ? "" : " off"}`} key={c.key}>
           <input type="checkbox" className="types-check" checked={c.selected} onChange={() => toggle(c.key)} aria-label={`Include ${c.name}`} />
@@ -66,13 +72,9 @@ export default function ColumnsStep({ columns, setColumns, rows, tpl, setTpl }) 
             {displayChoices(c, rows, tpl).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
           <div className="samples">
-            {(() => {
-              // The first value that isn't empty, as an example of what the column holds
-              const found = rows.find((r) => r[c.key] !== null && r[c.key] !== undefined && r[c.key] !== "");
-              return found
-                ? <span>{formatValue(found[c.key], c, tpl)}</span>
-                : rows.length > 0 && <span className="rt-null">All blank in the preview rows</span>;
-            })()}
+            {sample !== undefined
+              ? <span>{formatValue(sample, c, tpl)}</span>
+              : rows.length > 0 && <span className="rt-null">All blank in the preview rows</span>}
           </div>
         </div>
         );

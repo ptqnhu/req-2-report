@@ -12,7 +12,6 @@ export const COLUMN_STATUS = [
   ["undefined", "Incomplete", "incomplete"],
   ["not_used", "Not used", "not used"],
 ];
-const STATUS = COLUMN_STATUS;
 const STATUS_COUNT = Object.fromEntries(COLUMN_STATUS.map(([id, , count]) => [id, count]));
 
 /** A not-used column's cell: a neutral tag, a decision rather than a gap, and why, when the file says. */
@@ -53,11 +52,10 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
     // A not-used column keeps its type and the reason it isn't used, but not its values
     const hide = (r) => (r.status === "not_used" ? { ...r, values: [] } : r);
     api.knowledgeColumns().then((d) => {
-      const all = d.tables || d.rows;
       setRows(d.rows.map(hide));
-      setFiles(d.tables || []);
-      setTable((t) => (t === DEFAULT_TABLE && !all.some((r) => `${r.database}.${r.table}` === t) ? "" : t));
-      setDatabase((db) => (db === DEFAULT_DB && !all.some((r) => r.database === db) ? "" : db));
+      setFiles(d.tables);
+      setTable((t) => (t === DEFAULT_TABLE && !d.tables.some((f) => `${f.database}.${f.table}` === t) ? "" : t));
+      setDatabase((db) => (db === DEFAULT_DB && !d.tables.some((f) => f.database === db) ? "" : db));
     }).catch((e) => setError(e.message));
   }, [reload, saved]);
   const afterSave = (c) => { setSaved((n) => n + 1); if (c?.undo) setChange(c); onSaved?.(); };
@@ -146,7 +144,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
           {types.map((t) => <option key={t} value={t}>{t === NO_TYPE ? "No data type" : t}</option>)}
         </select>
         <div className="kn-cols-status" role="group" aria-label="Status">
-          {[["used", "Used", scoped.length - (counts.not_used || 0)], ...STATUS.map(([id, name]) => [id, name, counts[id] || 0]), ["", "All", scoped.length]].map(([id, name, n]) => (
+          {[["used", "Used", scoped.length - (counts.not_used || 0)], ...COLUMN_STATUS.map(([id, name]) => [id, name, counts[id] || 0]), ["", "All", scoped.length]].map(([id, name, n]) => (
             <button key={id || "all"} type="button" aria-pressed={status === id} onClick={() => setStatus(id)}>
               {id && id !== "used" && <i className={`kn-cs-dot kn-cs-${id}`} />}{name}<span className="kn-cs-n">{n.toLocaleString()}</span>
             </button>
@@ -206,7 +204,7 @@ export default function KnowledgeColumns({ query, reload, onSaved }) {
 
 /** A table's band: its name, database and how much of it is defined. */
 function TableHead({ g, total, adding, onAdd }) {
-  const all = STATUS.reduce((n, [id]) => n + (total[id] || 0), 0) || 1;
+  const all = COLUMN_STATUS.reduce((n, [id]) => n + (total[id] || 0), 0) || 1;
   return (
     <div className="kn-cols-ghead">
       <span className="kn-cols-gname">{g.table}</span>
@@ -217,7 +215,7 @@ function TableHead({ g, total, adding, onAdd }) {
         {total.undefined > 0 && <span>{total.undefined} {STATUS_COUNT.undefined}</span>}
         <span>{total.not_used || 0} {STATUS_COUNT.not_used}</span>
         <span className="kn-cols-gbar" aria-hidden="true">
-          {STATUS.map(([id]) => total[id] > 0 && (
+          {COLUMN_STATUS.map(([id]) => total[id] > 0 && (
             <span key={id} className={`kn-cs-${id}`} style={{ width: `${(total[id] / all) * 100}%` }} />
           ))}
         </span>
@@ -281,31 +279,22 @@ export function AddColumn({ table, cols, choices = [], taken, onCancel, onSaved 
   );
 }
 
-/** The usual SQL Server types, offered for a column whose table isn't in the schema file. */
-const COMMON_TYPES = ["int", "bigint", "smallint", "tinyint", "bit", "decimal(18,2)", "money", "float", "date", "datetime",
-  "datetime2", "char(1)", "varchar(50)", "varchar(255)", "varchar(max)", "nvarchar(50)", "nvarchar(255)", "nvarchar(max)",
-  "uniqueidentifier"];
-
 /**
- * A column's data type, from the schema file, or read from its definition (marked *) when the table isn't in one.
- * When the schema file doesn't give it and `onSaved` is passed, clicking it opens a menu that sets it in the table
- * file, as the column's type: (`choices` are offered first, then the usual types; the box at the top filters them or takes any type).
+ * A menu placed on the window with a corner at the click, so a table's scroll area doesn't cut it off; it grows out of
+ * that point, upwards near the bottom of the window. It closes on a click elsewhere, Escape, resize, or a scroll
+ * outside it (it would drift). `toggle(e)` opens it at the click, or closes it, and says whether it opened.
+ * It goes on the app's root (which holds the theme colours), not in the cell: inside a dialog or an animated panel,
+ * a transform there would move a fixed menu.
  */
-export function DataType({ r, choices = [], onSaved }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [menu, setMenu] = useState(null); // where the open menu goes, or null
-  const [find, setFind] = useState(""); // what's typed in the menu: filters the list, or a type of its own
-  const [own, setOwn] = useState(false); // typing a type of one's own: the list goes, Enter saves what's typed
-  const findRef = useRef(null);
+function usePopMenu(width, height) {
+  const [menu, setMenu] = useState(null);
   const cellRef = useRef(null);
   const popRef = useRef(null);
-  // The menu closes on a click anywhere else, Escape, scroll or resize, like a definition's
   useEffect(() => {
     if (!menu) return undefined;
     const away = (e) => { if (!cellRef.current?.contains(e.target) && !popRef.current?.contains(e.target)) setMenu(null); };
     const esc = (e) => { if (e.key === "Escape") setMenu(null); };
-    const close = (e) => { if (!popRef.current?.contains(e.target)) setMenu(null); }; // its own list scrolls
+    const close = (e) => { if (!popRef.current?.contains(e.target)) setMenu(null); };
     document.addEventListener("mousedown", away);
     document.addEventListener("keydown", esc);
     window.addEventListener("scroll", close, true);
@@ -315,6 +304,35 @@ export function DataType({ r, choices = [], onSaved }) {
       window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
     };
   }, [menu]);
+  const toggle = (e) => {
+    if (menu) { setMenu(null); return false; }
+    const x = e.clientX, y = e.clientY;
+    const left = Math.max(4, Math.min(x, window.innerWidth - width));
+    const up = y + height > window.innerHeight;
+    setMenu({ left, ...(up ? { bottom: window.innerHeight - y } : { top: y }), transformOrigin: `${x - left}px ${up ? "100%" : "0"}` });
+    return true;
+  };
+  const portalRoot = () => cellRef.current?.closest(".rb") || document.body;
+  return { menu, setMenu, cellRef, popRef, toggle, portalRoot };
+}
+
+/** The usual SQL Server types, offered for a column whose table isn't in the schema file. */
+const COMMON_TYPES = ["int", "bigint", "smallint", "tinyint", "bit", "decimal(18,2)", "money", "float", "date", "datetime",
+  "datetime2", "char(1)", "varchar(50)", "varchar(255)", "varchar(max)", "nvarchar(50)", "nvarchar(255)", "nvarchar(max)",
+  "uniqueidentifier"];
+
+/**
+ * A column's data type, from the schema file, or read from its definition (marked *) when the table isn't in one.
+ * When the schema file doesn't give it and `onSaved` is passed, clicking it opens a menu that sets it in the table
+ * file: `choices` are offered first, then the usual types; the box at the top filters them or takes any type.
+ */
+export function DataType({ r, choices = [], onSaved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const { menu, setMenu, cellRef, popRef, toggle, portalRoot } = usePopMenu(200, 320);
+  const [find, setFind] = useState(""); // what's typed in the menu: filters the list, or a type of its own
+  const [own, setOwn] = useState(false); // typing a type of one's own: the list goes, Enter saves what's typed
+  const findRef = useRef(null);
 
   if (r.typeEditable && onSaved) {
     const set = r.typeFromText ? "" : r.type.toLowerCase(); // a type read from the definition isn't saved yet
@@ -332,15 +350,7 @@ export function DataType({ r, choices = [], onSaved }) {
       catch (e) { setError(e.message); }
       finally { setBusy(false); }
     };
-    const open = (e) => {
-      if (menu) { setMenu(null); return; }
-      // Placed on the window with a corner at the click, growing out of it; upwards near the bottom of the window
-      const x = e.clientX, y = e.clientY;
-      const left = Math.max(4, Math.min(x, window.innerWidth - 200));
-      const up = y + 320 > window.innerHeight;
-      setFind(""); setOwn(false); setError("");
-      setMenu({ left, ...(up ? { bottom: window.innerHeight - y } : { top: y }), transformOrigin: `${x - left}px ${up ? "100%" : "0"}` });
-    };
+    const open = (e) => { if (toggle(e)) { setFind(""); setOwn(false); setError(""); } };
     return (
       <span className="kn-type-edit" ref={cellRef}>
         <button type="button" className="kn-type-quiet" aria-haspopup="menu" aria-expanded={!!menu} disabled={busy}
@@ -378,7 +388,7 @@ export function DataType({ r, choices = [], onSaved }) {
             )}
             {set && <button type="button" role="menuitem" className="kn-type-clear" onClick={() => save("")}>Remove type</button>}
           </div>,
-          cellRef.current?.closest(".rb") || document.body
+          portalRoot()
         )}
       </span>
     );
@@ -421,9 +431,7 @@ export function Definition({ row, onSaved, menuOnly = false }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [menu, setMenu] = useState(null); // where the open menu goes, { left, top }, or null
-  const menuRef = useRef(null); // the cell
-  const popRef = useRef(null); // the menu, which sits on the app's root
+  const { menu, setMenu, cellRef, popRef, toggle, portalRoot } = usePopMenu(190, 130);
   // No dropdown showing for an incomplete column, a defined one in a confirmed table, or anywhere with menuOnly:
   // a click opens the choices
   const quiet = menuOnly || current === "undefined" || (current === "defined" && row.confirmed);
@@ -432,23 +440,6 @@ export function Definition({ row, onSaved, menuOnly = false }) {
     not_used: [["defined", "Add definition…"], ["undefined", "Incomplete"]],
     defined: [["undefined", "Incomplete"], ["not_used", "Not used"], ["edit", "Edit definition…"]],
   }[current];
-  // The menu closes on a click anywhere else, or Escape
-  useEffect(() => {
-    if (!menu) return undefined;
-    const away = (e) => {
-      if (!menuRef.current?.contains(e.target) && !popRef.current?.contains(e.target)) setMenu(null);
-    };
-    const esc = (e) => { if (e.key === "Escape") setMenu(null); };
-    const close = () => setMenu(null); // it's placed on the window, so it would drift on scroll
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc);
-      window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close);
-    };
-  }, [menu]);
   const save = async (status, definition) => {
     setBusy(true); setError("");
     try { const c = await api.setColumnStatus(row, status, definition); setEditing(false); onSaved?.(c); }
@@ -486,30 +477,20 @@ export function Definition({ row, onSaved, menuOnly = false }) {
   }
   if (quiet) {
     return (
-      <div className="kn-def" ref={menuRef}>
+      <div className="kn-def" ref={cellRef}>
         <button type="button" className="kn-def-text kn-def-quiet" aria-haspopup="menu" aria-expanded={!!menu}
-          title={current === "undefined" ? "Define this column, or mark it not used" : "Change this column"} disabled={busy} onClick={(e) => {
-            // Placed on the window, with a corner at the click, so the table's scroll area doesn't cut it off; it grows
-            // out of that point, and opens upwards near the bottom of the window
-            if (menu) { setMenu(null); return; }
-            const x = e.clientX, y = e.clientY;
-            const left = Math.max(4, Math.min(x, window.innerWidth - 190));
-            const up = y + 130 > window.innerHeight;
-            setMenu({ left, ...(up ? { bottom: window.innerHeight - y } : { top: y }), transformOrigin: `${x - left}px ${up ? "100%" : "0"}` });
-          }}>
+          title={current === "undefined" ? "Define this column, or mark it not used" : "Change this column"} disabled={busy} onClick={toggle}>
           {current === "undefined" ? <span className="kn-cols-pending">Incomplete</span>
             : current === "not_used" ? <NotUsed reason={row.definition} /> : row.definition}
           {error && <span className="error"> {error}</span>}
         </button>
-        {/* On the app's root (which holds the theme colours), not in the cell: inside a dialog or an animated panel, a
-            transform there would move a fixed menu */}
         {menu && createPortal(
           <div className="kn-def-menu" role="menu" style={menu} ref={popRef}>
             {choices.map(([id, name]) => (
               <button key={id} type="button" role="menuitem" onClick={() => pick(id)}>{name}</button>
             ))}
           </div>,
-          menuRef.current?.closest(".rb") || document.body
+          portalRoot()
         )}
       </div>
     );

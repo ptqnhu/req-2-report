@@ -185,7 +185,7 @@
   font-size: 14px
 }
 
-/* AI query assistant (Query step): label row, conversation, text box, then the note beside Generate */
+/* AI query assistant (Query step): New conversation, the conversation, then the composer */
 .ai-head {
   display: flex;
   align-items: center;
@@ -193,10 +193,6 @@
   gap: 12px;
   min-height: 28px;
   margin-bottom: 6px
-}
-
-.ai-head .fld-label {
-  margin: 0
 }
 
 /* AI features carry the sparkle, in pale aqua splash */
@@ -395,7 +391,6 @@
   margin: 0
 }
 
-
 .ai-sql {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-variant-ligatures: none; /* show SQL exactly as written: >= stays >= */
@@ -498,5 +493,3 @@
 .view-area > .cv-db {
   margin-bottom: 0
 }
-
-.doc .slicer-rename { background: #fff }

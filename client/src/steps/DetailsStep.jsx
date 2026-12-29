@@ -1,7 +1,7 @@
+import { useRef } from "react";
 import { family, slicerKinds, defaultSlicerKind, DATE_PRESETS, presetRange } from "@req-2-report/shared";
 import ReportDocument from "../components/ReportDocument.jsx";
 import SlicerBar from "../components/SlicerBar.jsx";
-import { useRef } from "react";
 import { useFlip } from "../utils/smoothRemove.js";
 
 /**

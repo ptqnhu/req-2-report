@@ -53,31 +53,30 @@ export default function AiAssistant({ environment, sql, setSql, chat, setChat, o
   return (
     <div className="panel ai hero">
       {chat.length > 0 && (
-        <div className="ai-head">
-          <button className="btn btn-quiet btn-sm" onClick={() => { setChat([]); setError(""); }} disabled={busy}>New conversation</button>
-        </div>
-      )}
-
-      {chat.length > 0 && (
-        <div className="ai-chat">
-          {chat.map((m, i) => m.role === "user" ? (
-            <div key={i} className="ai-msg ai-user">{m.content}</div>
-          ) : (
-            <div key={i} className="ai-msg ai-answer">
-              <span className="ai-tag"><Sparkle size={12} />AI-generated{m.databases?.length > 0 && ` · reads ${m.databases.join(" + ")}`}</span>
-              {m.explanation && <p>{m.explanation}</p>}
-              {m.sql && (
-                <>
-                  <pre className="ai-sql"><SqlCode sql={m.sql} /></pre>
-                  {m.sql !== sql
-                    ? <button className="btn btn-quiet btn-sm" onClick={() => { onAnswer(m); setSql(m.sql); }} disabled={busy || locked}>Use this query</button>
-                    : <span className="muted">In the editor below.</span>}
-                </>
-              )}
-            </div>
-          ))}
-          {busy && <div className="ai-msg ai-answer muted">Writing the query…</div>}
-        </div>
+        <>
+          <div className="ai-head">
+            <button className="btn btn-quiet btn-sm" onClick={() => { setChat([]); setError(""); }} disabled={busy}>New conversation</button>
+          </div>
+          <div className="ai-chat">
+            {chat.map((m, i) => m.role === "user" ? (
+              <div key={i} className="ai-msg ai-user">{m.content}</div>
+            ) : (
+              <div key={i} className="ai-msg ai-answer">
+                <span className="ai-tag"><Sparkle size={12} />AI-generated{m.databases?.length > 0 && ` · reads ${m.databases.join(" + ")}`}</span>
+                {m.explanation && <p>{m.explanation}</p>}
+                {m.sql && (
+                  <>
+                    <pre className="ai-sql"><SqlCode sql={m.sql} /></pre>
+                    {m.sql !== sql
+                      ? <button className="btn btn-quiet btn-sm" onClick={() => { onAnswer(m); setSql(m.sql); }} disabled={busy || locked}>Use this query</button>
+                      : <span className="muted">In the editor below.</span>}
+                  </>
+                )}
+              </div>
+            ))}
+            {busy && <div className="ai-msg ai-answer muted">Writing the query…</div>}
+          </div>
+        </>
       )}
 
       <div className="ai-composer" onClick={(e) => { if (e.target === e.currentTarget) document.getElementById("ai-ask")?.focus(); }}>
@@ -93,7 +92,8 @@ export default function AiAssistant({ environment, sql, setSql, chat, setChat, o
             <Sparkle size={13} />{busy ? "Writing…" : "Generate"}
           </button>
         </div>
-      </div>      {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
+      </div>
+      {error && <p className="error" style={{ marginTop: 8 }}>{error}</p>}
     </div>
   );
 }

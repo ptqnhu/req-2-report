@@ -66,9 +66,6 @@ html[data-theme="coast"] .rb {
   --side-sheen: linear-gradient(155deg, rgba(255, 255, 255, .4) 0, rgba(255, 255, 255, .08) 38%, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .12) 100%);
   --side-edge: inset 0 1px 0 rgba(255, 255, 255, .95), inset 1px 0 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .3);
   --side-blur: blur(8px) saturate(170%);
-  /* The menu's "New report": the one solid block in it, deep-sea ink on the frosted Shell */
-  --solid: var(--ink);
-  --solid-ink: var(--shell);
 
   /* Accent: Aqua Splash with dark text, a touch of Niagara on hover. Hovered and selected rows take a soft
      Surf Spray fill */
@@ -83,7 +80,6 @@ html[data-theme="coast"] .rb {
 
   /* The deep sea: Niagara, for shadows, the drawer's veil and the logo */
   --deep-sea: var(--niagara);
-  --deep-sea-soft: color-mix(in oklab, var(--niagara) 70%, var(--surf-spray));
 
   /* The blocks other themes make dark (the hero, the lead tiles) are a soft Aqua Splash wash here, edged in Aqua
      Splash, so their "on dark" text is the usual dark ink */
@@ -107,7 +103,6 @@ html[data-theme="coast"] .rb {
   --field-line: color-mix(in oklab, var(--cuban-sand) 50%, var(--seed-pearl));
   --btn-line: color-mix(in oklab, var(--cuban-sand) 75%, var(--seed-pearl));
   --hover-line: var(--dolphin);
-  --wire: var(--field-line);
   --seg-on: #FFFFFF;
 
   /* Badges: Aspen Gold numbers, Aqua Splash dates */
@@ -134,19 +129,7 @@ html[data-theme="coast"] .rb {
   --warn-bg: color-mix(in oklab, var(--aspen-gold) 28%, #FFF);
   --warn-mark: var(--aspen-gold);  /* pending as a bar, swatch or edge marker, the same weight as Aqua Splash */
 
-  /* Charts: deep-sea ink, Cuban Sand for the muted series, Dolphin for "other". The series are base.css's, each
-     turned to its palette colour's hue (Aqua Splash, Niagara, Cuban Sand, Dolphin, Foam Green; the palette itself is
-     too grey to chart), checked with the validator on the panels and the page. Slot 2 stays base's wine:
-     Deep Sea Coral means "bad" */
-  --data-ink: var(--ink);
-  --data-muted: var(--field-line);
-  --data-1: #00999E;  /* Aqua Splash */
-  --data-2: #932451;  /* wine */
-  --data-3: #397EC0;  /* Niagara */
   --data-4: #BF7927;  /* Cuban Sand */
-  --data-5: #9A4BAC;  /* Dolphin */
-  --data-6: #547800;  /* Foam Green */
-  --data-other: var(--dolphin)
 }
 
 /* Blocks that set their own accent (the report tables, the Loanmart slicer bar) use it as is */
@@ -236,11 +219,8 @@ html[data-theme="coast"] .rb .hero .ta:hover { border-color: var(--hover-line) }
 
 html[data-theme="coast"] .rb .hero .ai-sql { background: var(--code-preview); color: var(--ink) }
 
-/* The lead tiles on the charts and coverage pages: the same soft wash, with a rise in the deep teal */
-html[data-theme="coast"] .ch-card.ch-tile-lead,
+/* The coverage page's lead tile: the same soft wash */
 html[data-theme="coast"] .cv-lead { background: var(--hero-bg); border-color: var(--hero-line) }
-
-html[data-theme="coast"] .ch-tile-lead .ch-change.up { color: var(--accent-strong) }
 
 /* Plain text links: Niagara a shade deeper, so they read at WCAG AA on the page and the cards */
 html[data-theme="coast"] .rb a:not([class]) { color: color-mix(in oklab, var(--niagara) 70%, #0A1E2A); text-underline-offset: 3px }

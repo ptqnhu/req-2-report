@@ -268,10 +268,6 @@
   color: var(--ink3)
 }
 
-.kn-file a {
-  color: var(--ink2)
-}
-
 .kn-questions {
   margin: 0 2px 10px 19px
 }
@@ -855,7 +851,8 @@
   border-left: 1px solid var(--card-line);
   box-shadow: -12px 0 32px rgba(0, 0, 0, .14);
   padding: 24px 28px 40px;
-  animation: kn-slide .18s ease-out
+  animation: kn-slide .18s ease-out;
+  transition: width .2s ease
 }
 
 @keyframes kn-slide {
@@ -958,13 +955,14 @@
   color: var(--ink)
 }
 
+.kn-close:disabled {
+  opacity: .35;
+  cursor: default
+}
+
 .kn-wide-btn {
   display: inline-grid;
   place-items: center
-}
-
-.kn-drawer {
-  transition: width .2s ease
 }
 
 .kn-drawer-wide {
@@ -1009,11 +1007,6 @@
 @media (max-width: 820px) {
   .kn-wide-btn,
   .kn-resize { display: none }
-}
-
-.kn-close:disabled {
-  opacity: .35;
-  cursor: default
 }
 
 .kn-sec {
@@ -1325,18 +1318,6 @@
   margin-bottom: 4px;
   font-weight: 500;
   color: var(--warn)
-}
-
-.kn-ai-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px
-}
-
-.kn-ai-chips .kn-chip {
-  font-size: 12px;
-  text-align: left
 }
 
 .kn-ai-input,

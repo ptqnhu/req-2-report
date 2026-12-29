@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+import { reducedMotion } from "../utils/motion.js";
 
 /** A row of mutually exclusive buttons. options: [[value, label], ...]
  *  A white pill slides behind the chosen button when the choice changes: it stretches toward the new button first

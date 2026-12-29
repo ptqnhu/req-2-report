@@ -8,7 +8,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 /**
  * Every page's sticky top bar: where you are at the left (the menu group, then the page), and at the right the page's
  * own buttons (`children`), a search that jumps to a page or, given a column name, lists the tables that have that
- * column (Ctrl K or ⌘K focuses it), then the grid button. "New report" and the signed-in person are in the side menu.
+ * column (Ctrl K or ⌘K focuses it), then the grid button.
  */
 export default function TopBar({ children }) {
   return (
@@ -34,7 +34,7 @@ function trailOf(hash) {
   return [GROUP_OF[id], label];
 }
 
-/** "Reports / Templates": the menu group in full ink, the page in quiet text. */
+/** "Create / Templates": the menu group in full ink, the page in quiet text. */
 function Breadcrumb() {
   const trail = trailOf(useSyncExternalStore(onHash, hashNow));
   return (

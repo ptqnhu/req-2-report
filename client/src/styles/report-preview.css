@@ -98,8 +98,7 @@
   color: #DDC9B4;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: proper
+  letter-spacing: .12em
 }
 
 .doc-band .doc-title {
@@ -246,12 +245,6 @@
   color: var(--ink2)
 }
 
-.doc-note {
-  font-size: 13px;
-  color: var(--ink3);
-  margin-top: 10px
-}
-
 .rt-wrap {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -330,10 +323,7 @@
   box-shadow: 1px 0 0 var(--line2)
 }
 
-.rt-sticky th:first-child {
-  z-index: 3
-}
-
+.rt-sticky th:first-child,
 .rt-sticky tfoot td:first-child {
   z-index: 3
 }
@@ -441,13 +431,6 @@
   padding: 28px;
   text-align: center;
   color: var(--ink2)
-}
-
-.report-bar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px
 }
 
 .export {
