@@ -11,7 +11,7 @@ export function filterActive(f, col) {
   return f.value !== "";
 }
 
-export function testFilter(v, f, col) {
+function testFilter(v, f, col) {
   const type = col.type;
   if (f.op === "empty") return v === null || v === "";
   if (f.op === "notempty") return !(v === null || v === "");

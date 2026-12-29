@@ -19,3 +19,6 @@ export const settings = {
   aiRouting: !/^(off|false|0|no)$/i.test((process.env.AI_ROUTING || "on").trim()),
   aiRouterModel: process.env.AI_ROUTER_MODEL || "claude-haiku-5-5",
 };
+
+/** What the AI backends are called with to write a query or refine a knowledge item. */
+export const aiOptions = () => ({ backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs });

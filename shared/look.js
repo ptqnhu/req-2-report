@@ -20,7 +20,7 @@ export const LOOK_PARTS = {
 };
 
 /** Settings each data type can have. display: one of DISPLAY_OPTIONS[type]. */
-export const TYPE_PROPS = ["align", "color", "bold", "display"];
+const TYPE_PROPS = ["align", "color", "bold", "display"];
 
 export const PROP_NAMES = {
   bg: "Background", color: "Text colour", size: "Text size", bold: "Bold", stripe: "Stripe colour",
@@ -39,7 +39,7 @@ export const THEME_COLORS = {
 };
 
 /** Table text size (points) per row height. */
-export const DENSITY_SIZE = { compact: 9, normal: 10, comfortable: 10 };
+const DENSITY_SIZE = { compact: 9, normal: 10, comfortable: 10 };
 
 /**
  * What every part looks like when the template doesn't change it, for the designer to show as the starting values.
@@ -61,6 +61,9 @@ export function lookDefaults(tpl) {
     footer: { color: "#4A566E", size: 8 },
   };
 }
+
+/** The template's changes to one part of the report (tpl.look), or {}. */
+export const lookPart = (tpl, part) => tpl?.look?.[part] || {};
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const ALIGNS = ["left", "center", "right"];
@@ -103,6 +106,3 @@ export function cleanTypes(types) {
   }
   return out;
 }
-
-/** The template's change to one part's setting, or undefined when it keeps the style's own. */
-export const lookOf = (tpl, part, prop) => tpl?.look?.[part]?.[prop];

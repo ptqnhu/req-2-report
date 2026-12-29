@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { listSchemas, loadSchema } from "../src/services/ai/schema.js";
-import { loadKnowledge } from "../src/services/ai/knowledge.js";
+import { listSchemas, loadSchema } from "../src/services/schemaFiles.js";
+import { loadIndex, buildContext, EVERYTHING } from "../src/services/ai/context.js";
 import { writeQuery } from "../src/services/ai/queryWriter.js";
 import { toColumns } from "../src/services/columns.js";
 import { databaseContext } from "../src/services/ai/prompt.js";
@@ -122,6 +122,9 @@ test("knowledge: shared files and the database's tables, without YAML comments o
     await mkdir(dirname(join(dir, name)), { recursive: true });
     await writeFile(join(dir, name), text, "utf8");
   }
+  // Everything the AI can be sent from the knowledge base, for these databases
+  const loadKnowledge = async (dbs, from) =>
+    buildContext(await loadIndex([].concat(dbs).map((database) => ({ database, schema: "" })), from), EVERYTHING).knowledge;
   const text = await loadKnowledge("apm", dir);
   assert.match(text, /^### glossary\/customer\.yaml\n- term: Borrowers\n\n### glossary\/funding\.yaml\n- term: funded\n  sql: x  # inline note stays\n\n### gotchas\.md\n# Gotchas/);
   assert.match(text, /### tables\/APM\/loan\.yaml\nname: APM\.dbo\.loan$/);

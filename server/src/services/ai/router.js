@@ -1,10 +1,10 @@
-import { askJson } from "./queryWriter.js";
-import { toSelection } from "./context.js";
+import { askJson } from "./askJson.js";
+import { toSelection, EVERYTHING } from "./context.js";
 
 // Before the query is written, a small, fast model reads a map of the knowledge base (topic names with their terms and
 // synonyms, table names with what a row means) and picks what the request needs. Only that is sent to write the query.
 
-export const ROUTER_INSTRUCTIONS = `You pick what a SQL-writing assistant at LoanMart needs to answer a report request.
+const ROUTER_INSTRUCTIONS = `You pick what a SQL-writing assistant at LoanMart needs to answer a report request.
 Below is a map: how the databases link, the business-term topics (each with every term and synonym it defines), and the
 tables. You don't write SQL; you return the ids of what to send the assistant, exactly as the map writes them.
 
@@ -17,7 +17,7 @@ tables. You don't write SQL; you return the ids of what to send the assistant, e
 Pick generously: leaving out something the query needs costs far more than sending something extra.
 The conversation so far may come first; pick for the latest request, including what the earlier answers relied on.`;
 
-export const ROUTE_SCHEMA = {
+const ROUTE_SCHEMA = {
   type: "object",
   properties: {
     topics: { type: "array", items: { type: "string" }, description: "Topic ids from the map." },
@@ -44,6 +44,6 @@ export async function routeRequest(index, messages, options) {
   const system = [{ text: ROUTER_INSTRUCTIONS }, { text: routerMap(index), cache: true }];
   const out = await askJson({ system, schema: ROUTE_SCHEMA, messages }, options);
   const selection = toSelection(index, out || {});
-  if (selection.everything || (!selection.topics.size && !selection.tables.size)) return toSelection(index, { everything: true });
+  if (selection.everything || (!selection.topics.size && !selection.tables.size)) return EVERYTHING;
   return selection;
 }

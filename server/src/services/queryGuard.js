@@ -1,16 +1,14 @@
 // Report queries must only read data: one SELECT, optionally after SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED.
-// This check runs before anything reaches SQL Server;
-// previews also run inside a transaction that is always rolled back (see db/preview.js).
-// For real protection, connect with a login that only has read access (e.g. db_datareader).
+// The app never runs them; SSRS does. For real protection, its data source should use a read-only login (db_datareader).
 import { mask } from "./sqlMask.js";
 
-// T-SQL needs no ";" between statements, so any keyword that starts a write or ends the preview's transaction is blocked.
+// T-SQL needs no ";" between statements, so any keyword that starts a write or a transaction is blocked.
 const BLOCKED = /\b(insert|update|delete|merge|drop|alter|create|truncate|exec|execute|grant|revoke|deny|backup|restore|shutdown|dbcc|bulk|openrowset|opendatasource|openquery|into|waitfor|use|kill|reconfigure|begin|commit|rollback|save|enable|disable|writetext|updatetext|checkpoint|setuser|revert|sp_\w+|xp_\w+)\b/i;
 const NEXT_VALUE = /\bnext\s+value\s+for\b/i; // advances a sequence, which a rollback doesn't undo
 const READ_UNCOMMITTED = /^[\s;]*set\s+transaction\s+isolation\s+level\s+read\s+uncommitted\b\s*;?/i;
 
 /** The one statement allowed before the SELECT, written the same way every time. */
-export const ISOLATION = "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;";
+const ISOLATION = "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;";
 
 /**
  * Splits off a leading SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED, so the rest can be checked or wrapped

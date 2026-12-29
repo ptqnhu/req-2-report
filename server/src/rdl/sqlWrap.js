@@ -10,7 +10,7 @@ function topLevel(masked, re) {
   return [...masked.matchAll(re)].filter((m) => depth[m.index] === 0);
 }
 
-export const quoteName = (name) => `[${String(name).replace(/]/g, "]]")}]`;
+const quoteName = (name) => `[${String(name).replace(/]/g, "]]")}]`;
 
 /**
  * Splits the report query so it can become a derived table: [prefix]SELECT … FROM (<body>) AS src[option].
@@ -54,11 +54,4 @@ export function distinctValuesQuery(sql, column) {
   if (!t) return null;
   const value = `ISNULL(NULLIF(RTRIM(CONVERT(nvarchar(4000), src.${quoteName(column)})), N''), N'${BLANK}')`;
   return `${t.prefix}SELECT DISTINCT ${value} AS Value\nFROM (\n${t.body}\n) AS src\nORDER BY Value${t.option}`;
-}
-
-/** SQL counting the rows of the report query: [WITH …] SELECT COUNT_BIG(*) FROM (<query>) AS src. null if it can't be wrapped. */
-export function countQuery(sql) {
-  const t = derivedTable(sql);
-  if (!t) return null;
-  return `${t.prefix}SELECT COUNT_BIG(*) AS n\nFROM (\n${t.body}\n) AS src${t.option}`;
 }

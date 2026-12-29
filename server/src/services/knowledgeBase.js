@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Business meaning the schema doesn't show (glossary, joins, gotchas, table notes), written by analysts. */
-export const KNOWLEDGE_DIR = fileURLToPath(new URL("../../../../knowledge/", import.meta.url));
+export const KNOWLEDGE_DIR = fileURLToPath(new URL("../../../knowledge/", import.meta.url));
 
 // golden/ is left out on purpose: those verified queries test the assistant, so it mustn't see them.
 // glossary/ holds one YAML file per topic (customer, collection...). Every other .yaml or .md file at the top of
@@ -39,17 +39,4 @@ export async function knowledgeFiles(databases, dir = KNOWLEDGE_DIR) {
     files.push(...tables.map((f) => ({ path: `tables/${tablesDir}/${f}`, kind: "table", database })));
   }
   return files;
-}
-
-/**
- * The whole knowledge base for these databases as plain text for the AI, one `### <path>` section per file, in the
- * order of knowledgeFiles. "" when there's none.
- */
-export async function loadKnowledge(databases, dir = KNOWLEDGE_DIR) {
-  const sections = [];
-  for (const { path } of await knowledgeFiles(databases, dir)) {
-    const text = await readText(join(dir, path));
-    if (text) sections.push(`### ${path}\n${text}`);
-  }
-  return sections.join("\n\n");
 }

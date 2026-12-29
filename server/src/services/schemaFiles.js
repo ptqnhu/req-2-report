@@ -1,14 +1,28 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HttpError } from "../../lib/errors.js";
+import { HttpError } from "../lib/errors.js";
 
 /** Saved schema descriptions, one `<database>.txt` per database. The app never connects to a database. */
-export const SCHEMA_DIR = fileURLToPath(new URL("../../../schemas/", import.meta.url));
+export const SCHEMA_DIR = fileURLToPath(new URL("../../schemas/", import.meta.url));
 
 /** A schema file's text without its `#` comment lines; "" for a template that has nothing else. */
 const contentOf = (raw) => raw.split(/\r?\n/).filter((l) => !l.startsWith("#")).join("\n").trim();
 const tableCount = (text) => text.split("\n").filter((l) => / \((table|view)\): /.test(l)).length;
+const TABLE_LINE = /^(?:\w+\.)?(\w+) \((?:table|view)\):\s*(.*)$/;
+
+/** A schema file's tables, without their schema (dbo.): [{ table, columns: [{ name, type }] }], in file order. */
+export function schemaTables(text) {
+  const out = [];
+  for (const line of String(text || "").split(/\r?\n/)) {
+    const m = line.match(TABLE_LINE);
+    if (!m) continue;
+    const columns = m[2].split(",").map((p) => p.trim().split(/\s+/)).filter(([name]) => name)
+      .map(([name, ...type]) => ({ name, type: type.join(" ") }));
+    out.push({ table: m[1], columns });
+  }
+  return out;
+}
 
 /** The databases that have a filled-in schema file: [{ name, tables }], by name. */
 export async function listSchemas(dir = SCHEMA_DIR) {

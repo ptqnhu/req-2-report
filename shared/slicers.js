@@ -7,7 +7,7 @@ import { parseLocalDate, startOfDay, fmtDate } from "./dates.js";
  * A slicer is { col, kind, def? }; the kinds a column offers depend on its type. Date ranges can start on a
  * default instead of All: def = { preset, from, to } (see DATE_PRESETS).
  */
-export const SLICER_KINDS = {
+const SLICER_KINDS = {
   Text: [["list", "Pick from a list"], ["search", "Type to search"]],
   Number: [["range", "From / to"]],
   Date: [["range", "From / to"]],
@@ -140,7 +140,7 @@ export function slicerDefaults(slicers, today = new Date()) {
 }
 
 /** How a value appears in a pick list. Matches the SQL that builds the list in SSRS (trimmed, blanks grouped). */
-export function sliceKey(v) {
+function sliceKey(v) {
   const s = v === null || v === undefined ? "" : String(v).trimEnd();
   return s === "" ? BLANK : s;
 }
@@ -174,7 +174,7 @@ export function defaultSlicerKind(col, rows) {
 }
 
 /** Whether a reader's choice for a slicer narrows anything. values: list -> [keys], search -> text, range -> {from,to}, yesno -> "Yes"/"No". */
-export function sliceActive(s, v) {
+function sliceActive(s, v) {
   if (v === undefined || v === null) return false;
   if (s.kind === "list") return Array.isArray(v);
   if (s.kind === "search") return String(v).trim() !== "";

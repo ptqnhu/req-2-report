@@ -1,8 +1,8 @@
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Document, parseDocument, Scalar } from "yaml";
-import { KNOWLEDGE_DIR } from "./ai/knowledge.js";
-import { versionOf, writeWithBackup } from "./knowledgeEditor.js";
+import { KNOWLEDGE_DIR } from "./knowledgeBase.js";
+import { readEditable, versionOf, writeWithBackup } from "./editableFile.js";
 import { HttpError } from "../lib/errors.js";
 
 // Reading and editing one golden query (knowledge/golden/) or SSRS sample (knowledge/ssrs-samples/) for its page.
@@ -20,13 +20,6 @@ async function locate(id, dir) {
   return { file: `${m[1]}/${m[2]}`, kind: FOLDERS[m[1]], name: m[2].replace(/\.ya?ml$/i, "") };
 }
 
-async function readRaw(path) {
-  const raw = await readFile(path, "utf8");
-  const bom = raw.startsWith("\uFEFF");
-  const crlf = raw.includes("\r\n");
-  return { raw, body: raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n"), restore: (s) => (bom ? "\uFEFF" : "") + (crlf ? s.replace(/\n/g, "\r\n") : s) };
-}
-
 /**
  * One report for its page: { id, file, kind, name, request, database, sql, verifiedBy, must, notes, version }. `must`
  * is the list of checks a correct answer has to pass; `notes` where it came from and what to know about it (an SSRS
@@ -34,7 +27,7 @@ async function readRaw(path) {
  */
 export async function readReport(id, dir = KNOWLEDGE_DIR) {
   const { file, kind, name } = await locate(id, dir);
-  const { body } = await readRaw(join(dir, file));
+  const { body } = await readEditable(join(dir, file));
   const doc = parseDocument(body);
   if (doc.errors.length) throw new HttpError(422, `${file} isn't valid YAML, so it can't be edited here: ${doc.errors[0].message.split("\n")[0]}`);
   const v = doc.toJS() || {};
@@ -75,7 +68,7 @@ function splice(body, key, lines) {
 export async function saveReport(id, edited, version, dir = KNOWLEDGE_DIR) {
   const { file } = await locate(id, dir);
   const path = join(dir, file);
-  const { raw, body, restore } = await readRaw(path);
+  const { raw, body, restore } = await readEditable(path);
   if (versionOf(body) !== version) {
     throw new HttpError(409, "Someone changed this file since you opened it. Copy your edit, reload, and try again.");
   }

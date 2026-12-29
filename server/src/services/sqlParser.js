@@ -1,8 +1,7 @@
-// Light SQL reading. Column names and types come from SQL Server itself (db/describe.js);
-// this file only finds the main table so the report can get a sensible default title.
+// Light SQL reading: finds the main table so the report can get a sensible default title.
 
 /** Finds a keyword at parenthesis depth 0, skipping quoted text and [bracketed] names. */
-export function findTopLevel(str, regex, from = 0) {
+function findTopLevel(str, regex, from = 0) {
   let depth = 0, quote = null;
   for (let i = from; i < str.length; i++) {
     const ch = str[i];

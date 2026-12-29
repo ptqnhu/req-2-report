@@ -8,7 +8,6 @@ export const BRAND = {
   greenLine: "#D6E4DA",
   gold: "#F5C518",
   ink: "#1C2A22",
-  muted: "#5E7166",
 };
 
 /**

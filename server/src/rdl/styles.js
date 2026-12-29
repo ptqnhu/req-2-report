@@ -1,4 +1,4 @@
-import { NUMERIC, numberSpec, dateSpec, THEME_COLORS } from "@req-2-report/shared";
+import { NUMERIC, numberSpec, dateSpec } from "@req-2-report/shared";
 
 export const NET_TYPE = {
   Text: "System.String", Integer: "System.Int32", Decimal: "System.Decimal", Currency: "System.Decimal",
@@ -6,8 +6,6 @@ export const NET_TYPE = {
 };
 export const NET_DATE = { "D MMM YYYY": "d MMM yyyy", "YYYY-MM-DD": "yyyy-MM-dd", "MM/DD/YYYY": "MM'/'dd'/'yyyy", "DD/MM/YYYY": "dd'/'MM'/'yyyy", "MMM YYYY": "MMM yyyy" };
 
-/** Table colours per style (shared/look.js, so the template designer starts from the same values). */
-export const THEME_RDL = THEME_COLORS;
 export const DENSITY_RDL = {
   compact: { pad: 2, size: 9, h: 0.22 },
   normal: { pad: 4, size: 10, h: 0.28 },

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString } from "../lib/validate.js";
-import { settings } from "../lib/config.js";
+import { aiOptions } from "../lib/config.js";
 import { loadKnowledgeTracker } from "../services/knowledgeTracker.js";
 import { readItem, saveItem, refineItem, confirmItem, unconfirmItem, setColumnStatus, setColumnType, addColumn, createTableFile, undoColumnChange } from "../services/knowledgeEditor.js";
 import { loadColumnDictionary } from "../services/columnDictionary.js";
@@ -143,9 +143,7 @@ router.post("/knowledge/refine", asyncHandler(async (req, res) => {
   if (!request && !notes && !concise && !answers.some((a) => a.answer.trim())) {
     throw new HttpError(400, "Answer at least one question, add a note, or say what to change.");
   }
-  const options = { backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs };
-  const input = { request, answers, notes, concise };
-  res.json(await refineItem(readId(req.body?.id), draft, input, options));
+  res.json(await refineItem(readId(req.body?.id), draft, { request, answers, notes, concise }, aiOptions()));
 }));
 
 export default router;

@@ -45,7 +45,7 @@ export const DEFAULT_TPL = {
  * The report-wide settings a saved template carries: layout, look, header and footer, formats.
  * Not `order` or `cols`, which belong to one query's columns.
  */
-export const STYLE_KEYS = Object.keys(DEFAULT_TPL).filter((k) => !["name", "order", "cols"].includes(k));
+const STYLE_KEYS = Object.keys(DEFAULT_TPL).filter((k) => !["name", "order", "cols"].includes(k));
 
 /** A template's report-wide settings, with defaults for any it doesn't have (or a date format no longer offered). */
 export const templateStyle = (tpl) => {

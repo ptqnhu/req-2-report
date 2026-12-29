@@ -1,6 +1,6 @@
-import { NUMERIC, idLike, alignOf, BRAND, LOANMART_LOGO_PNG, LOGO_SIZE, slicerItems, layoutGrid, booleanLabels, displayOf } from "@req-2-report/shared";
+import { alignOf, BRAND, THEME_COLORS, lookPart, totalKind, LOANMART_LOGO_PNG, LOGO_SIZE, slicerItems, layoutGrid, booleanLabels, displayOf } from "@req-2-report/shared";
 import { xesc, lit, inch, guid, rdlIdent, vbStr } from "./xml.js";
-import { NET_TYPE, NET_DATE, THEME_RDL, DENSITY_RDL, netFormat, colWidth } from "./styles.js";
+import { NET_TYPE, NET_DATE, DENSITY_RDL, netFormat, colWidth } from "./styles.js";
 import { textbox } from "./textbox.js";
 import { buildFilters } from "./filters.js";
 import { bandBackgroundPng } from "./bandImage.js";
@@ -35,9 +35,6 @@ export function exportWarnings(columns) {
 
 const LOGO_IMAGE = "LoanMartLogo";
 const BAND_IMAGE = "LoanMartBand";
-
-/** The template's changes to one part of the report (tpl.look, see shared/look.js), or {} */
-const lookPart = (tpl, part) => tpl.look?.[part] || {};
 
 /**
  * A line of header text with the template's changes to its part applied. A bigger text size makes the line taller;
@@ -99,7 +96,7 @@ function headerBand({ tpl, title, desc, width, nm, generated }) {
 
 /**
  * Builds the complete .rdl XML.
- * @param {object} a { sql, columns, effCols, tpl, title, desc, filters, colsByKey, sort, exp, slicers }
+ * @param {object} a { sql, columns, effCols, tpl, title, desc, filters, colsByKey, sort, exp, slicers, paramLayout }
  *   slicers: from planSlicers(), the filters readers change in SSRS.
  *   paramLayout: where the user arranged them on the parameter bar ({ cols, rows, cells }, see layoutGrid).
  */
@@ -111,7 +108,7 @@ export function buildRdl({ sql, columns, effCols, tpl, title, desc, filters, col
   const itemNames = new Set();
   const nm = (s) => rdlIdent(s, itemNames);
 
-  const th = THEME_RDL[tpl.theme] || THEME_RDL.ledger;
+  const th = THEME_COLORS[tpl.theme] || THEME_COLORS.ledger;
   const dn = DENSITY_RDL[tpl.density] || DENSITY_RDL.normal;
   const portrait = exp.orientation === "portrait";
   const pageW = portrait ? 8.5 : 11, pageH = portrait ? 11 : 8.5, usable = pageW - 1;
@@ -137,7 +134,7 @@ export function buildRdl({ sql, columns, effCols, tpl, title, desc, filters, col
 
   // ----- totals
   const totals = tpl.totals
-    ? Object.fromEntries(effCols.filter((c) => NUMERIC.has(c.type) && !idLike(c.name)).map((c) => [c.key, c.type === "Percentage" ? "Avg" : "Sum"]))
+    ? Object.fromEntries(effCols.filter(totalKind).map((c) => [c.key, totalKind(c) === "avg" ? "Avg" : "Sum"]))
     : {};
   const hasTotals = Object.keys(totals).length > 0;
   const labelIdx = tcols.findIndex((t) => !t.rn && !totals[t.c.key]);

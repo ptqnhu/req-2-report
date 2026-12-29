@@ -1,8 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { KNOWLEDGE_DIR } from "./ai/knowledge.js";
-import { readSchemaFile, SCHEMA_DIR } from "./ai/schema.js";
+import { KNOWLEDGE_DIR } from "./knowledgeBase.js";
+import { readSchemaFile, schemaTables, SCHEMA_DIR } from "./schemaFiles.js";
 import { loadKnowledgeTracker } from "./knowledgeTracker.js";
 import { loadColumnDictionary } from "./columnDictionary.js";
 
@@ -15,7 +15,7 @@ import { loadColumnDictionary } from "./columnDictionary.js";
 //   reports  every golden query and SSRS sample, and whether the tables its SQL reads are all complete.
 
 /** Tables we've decided reports don't need: tables/out-of-scope.yaml, { <database>: [table] or { table: why } }. */
-export const OUT_OF_SCOPE_FILE = "tables/out-of-scope.yaml";
+const OUT_OF_SCOPE_FILE = "tables/out-of-scope.yaml";
 
 const isYaml = (f) => /\.ya?ml$/i.test(f);
 const text = (v) => (v == null ? "" : String(v).replace(/\s+/g, " ").trim());
@@ -125,14 +125,10 @@ export async function loadCoverage(dir = KNOWLEDGE_DIR, schemaDir = SCHEMA_DIR, 
 
   // From the schema files: every table and its columns
   for (const db of databases) {
-    const raw = (await readSchemaFile(db, schemaDir)) || "";
-    for (const line of raw.split(/\r?\n/)) {
-      const m = line.match(/^(?:\w+\.)?(\w+) \((?:table|view)\):\s*(.*)$/);
-      if (!m) continue;
-      const t = tableOf(db, m[1]);
+    for (const { table, columns } of schemaTables(await readSchemaFile(db, schemaDir))) {
+      const t = tableOf(db, table);
       t.inSchema = true;
-      t.columnList = m[2].split(",").map((p) => p.trim().split(/\s+/)[0]).filter(Boolean)
-        .map((column) => ({ column, status: "undefined" }));
+      t.columnList = columns.map((c) => ({ column: c.name, status: "undefined" }));
     }
   }
   // From the table files: their state, and each column's status

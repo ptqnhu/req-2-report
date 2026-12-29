@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { parse } from "yaml";
-import { KNOWLEDGE_DIR, knowledgeFiles, readText } from "./knowledge.js";
+import { KNOWLEDGE_DIR, knowledgeFiles, readText } from "../knowledgeBase.js";
 
 // The schemas and knowledge base split into pieces, so a request can be sent only the ones it needs:
 // - always: joins.yaml and gotchas.md, small and needed by almost every query
@@ -9,7 +9,7 @@ import { KNOWLEDGE_DIR, knowledgeFiles, readText } from "./knowledge.js";
 // - tables: each table or view, its line from the schema file plus its notes file under knowledge/tables/ if any
 // A selection is { everything: true } or { topics: Set, tables: Set } of lowercased ids.
 
-export const ALWAYS = new Set(["joins.yaml", "gotchas.md"]);
+const ALWAYS = new Set(["joins.yaml", "gotchas.md"]);
 export const EVERYTHING = Object.freeze({ everything: true });
 
 const lower = (s) => String(s).toLowerCase();

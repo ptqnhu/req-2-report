@@ -1,6 +1,6 @@
 import { pad } from "./text.js";
 
-export const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Parses YYYY-MM-DD as a local date (not UTC), anything else via Date. */
 export function parseLocalDate(s) {

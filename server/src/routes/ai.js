@@ -2,8 +2,8 @@ import { Router } from "express";
 import { ENVIRONMENTS, DEFAULT_ENVIRONMENT, databaseName, databasesIn } from "@req-2-report/shared";
 import { asyncHandler, HttpError } from "../lib/errors.js";
 import { requireString, optionalString } from "../lib/validate.js";
-import { settings } from "../lib/config.js";
-import { listSchemas, loadSchema } from "../services/ai/schema.js";
+import { settings, aiOptions } from "../lib/config.js";
+import { listSchemas, loadSchema } from "../services/schemaFiles.js";
 import { loadIndex, buildContext, toSelection, mergeSelections, expandSelection, tablesNamed, selectionToJson, EVERYTHING } from "../services/ai/context.js";
 import { routeRequest } from "../services/ai/router.js";
 import { writeQuery } from "../services/ai/queryWriter.js";
@@ -61,8 +61,6 @@ async function loadAll(environment) {
   return { names, index: await loadIndex(databases) };
 }
 
-const aiOptions = () => ({ backend: settings.aiBackend, model: settings.aiModel, effort: settings.aiEffort, timeoutMs: settings.aiTimeoutMs });
-
 /**
  * Asks the AI with the picked part of the schemas and knowledge base. When that turns out not to be enough (the AI
  * says something it needs is missing), asks once more with everything. Returns { answer, selection }.
@@ -93,54 +91,52 @@ async function pickFor(index, messages, carried) {
   return expandSelection(index, mergeSelections(carried, picked), messages.map((m) => m.content));
 }
 
-export default function aiRoutes() {
-  const router = Router();
+const router = Router();
 
-  /** GET /api/databases -> { databases: [{ name, tables }] }: the databases with a schema file to write queries for. */
-  router.get("/databases", asyncHandler(async (req, res) => {
-    res.json({ databases: await listSchemas() });
-  }));
+/** GET /api/databases -> { databases: [{ name, tables }] }: the databases with a schema file to write queries for. */
+router.get("/databases", asyncHandler(async (req, res) => {
+  res.json({ databases: await listSchemas() });
+}));
 
-  /**
-   * POST /api/ai/query { environment?, messages: [{role: "user", content} | {role: "assistant", sql, explanation, context}], sql? }
-   * -> { sql, explanation, columns, table, databases, context }. `sql` is what's in the editor now, so "add a filter for…" works on it.
-   * `columns` are the report's columns, worked out by the AI since the query is never run. The AI picks the databases
-   * itself; `databases` are the ones the query reads, the one it names first (its main database) first. `context` is
-   * what the AI was sent ({ topics, tables } or { everything: true }); the client keeps it with the answer, so the next
-   * request in the conversation starts from it.
-   */
-  router.post("/ai/query", asyncHandler(async (req, res) => {
-    const environment = readEnvironment(req.body?.environment);
-    const messages = readMessages(req.body?.messages);
-    if (messages.at(-1).role !== "user") throw new HttpError(400, "The conversation is out of order.");
-    const current = optionalString(req.body?.sql, "sql", 200_000).trim();
-    if (current) messages.at(-1).content += `\n\nThe query in the editor right now:\n\`\`\`sql\n${current}\n\`\`\``;
+/**
+ * POST /api/ai/query { environment?, messages: [{role: "user", content} | {role: "assistant", sql, explanation, context}], sql? }
+ * -> { sql, explanation, columns, table, databases, context }. `sql` is what's in the editor now, so "add a filter for…" works on it.
+ * `columns` are the report's columns, worked out by the AI since the query is never run. The AI picks the databases
+ * itself; `databases` are the ones the query reads, the one it names first (its main database) first. `context` is
+ * what the AI was sent ({ topics, tables } or { everything: true }); the client keeps it with the answer, so the next
+ * request in the conversation starts from it.
+ */
+router.post("/ai/query", asyncHandler(async (req, res) => {
+  const environment = readEnvironment(req.body?.environment);
+  const messages = readMessages(req.body?.messages);
+  if (messages.at(-1).role !== "user") throw new HttpError(400, "The conversation is out of order.");
+  const current = optionalString(req.body?.sql, "sql", 200_000).trim();
+  if (current) messages.at(-1).content += `\n\nThe query in the editor right now:\n\`\`\`sql\n${current}\n\`\`\``;
 
-    const { names, index } = await loadAll(environment);
-    const picked = await pickFor(index, messages, readContext(req.body.messages, index));
-    const { answer, selection } = await answerWith(index, picked, messages);
-    const columns = answer.sql && answer.columns.length ? toColumns(answer.columns) : [];
-    res.json({ sql: answer.sql, explanation: answer.explanation, columns, table: firstTableName(answer.sql),
-      databases: databasesIn(answer.sql, names, environment), context: selectionToJson(index, selection) });
-  }));
+  const { names, index } = await loadAll(environment);
+  const picked = await pickFor(index, messages, readContext(req.body.messages, index));
+  const { answer, selection } = await answerWith(index, picked, messages);
+  const columns = answer.sql && answer.columns.length ? toColumns(answer.columns) : [];
+  res.json({ sql: answer.sql, explanation: answer.explanation, columns, table: firstTableName(answer.sql),
+    databases: databasesIn(answer.sql, names, environment), context: selectionToJson(index, selection) });
+}));
 
-  /**
-   * POST /api/ai/columns { environment?, sql } -> { columns, table, note, databases }: the columns of a query the user
-   * wrote themselves. `note` is the AI's warning when the query uses names that aren't in the schemas. Only the tables
-   * the query names in full (APM.dbo.loan) are sent; everything when it names none that way.
-   */
-  router.post("/ai/columns", asyncHandler(async (req, res) => {
-    const environment = readEnvironment(req.body?.environment);
-    const sql = requireString(req.body?.sql, "sql", { allowEmpty: false });
-    const problem = checkReadOnly(sql);
-    if (problem) throw new HttpError(422, problem);
-    const { names, index } = await loadAll(environment);
-    const tables = tablesNamed(index, sql);
-    const picked = tables.size ? { topics: new Set(), tables } : EVERYTHING;
-    const { answer } = await answerWith(index, picked, [{ role: "user", content: describeRequest(sql) }]);
-    res.json({ columns: toColumns(answer.columns), table: firstTableName(sql), note: answer.explanation,
-      databases: databasesIn(sql, names, environment) });
-  }));
+/**
+ * POST /api/ai/columns { environment?, sql } -> { columns, table, note, databases }: the columns of a query the user
+ * wrote themselves. `note` is the AI's warning when the query uses names that aren't in the schemas. Only the tables
+ * the query names in full (APM.dbo.loan) are sent; everything when it names none that way.
+ */
+router.post("/ai/columns", asyncHandler(async (req, res) => {
+  const environment = readEnvironment(req.body?.environment);
+  const sql = requireString(req.body?.sql, "sql", { allowEmpty: false });
+  const problem = checkReadOnly(sql);
+  if (problem) throw new HttpError(422, problem);
+  const { names, index } = await loadAll(environment);
+  const tables = tablesNamed(index, sql);
+  const picked = tables.size ? { topics: new Set(), tables } : EVERYTHING;
+  const { answer } = await answerWith(index, picked, [{ role: "user", content: describeRequest(sql) }]);
+  res.json({ columns: toColumns(answer.columns), table: firstTableName(sql), note: answer.explanation,
+    databases: databasesIn(sql, names, environment) });
+}));
 
-  return router;
-}
+export default router;

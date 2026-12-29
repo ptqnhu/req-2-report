@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { KNOWLEDGE_DIR } from "./ai/knowledge.js";
+import { KNOWLEDGE_DIR } from "./knowledgeBase.js";
 
 // What the knowledge base knows and what it doesn't, for the Knowledge page. Every glossary term, table file, loan
 // stage and the joins and gotchas files is one item, in one of three states:

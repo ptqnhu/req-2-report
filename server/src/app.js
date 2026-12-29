@@ -25,7 +25,7 @@ export function createApp() {
   app.get("/api/health", (req, res) => res.json({ ok: true }));
   app.use("/api", templateRoutes);
   app.use("/api", rdlRoutes);
-  app.use("/api", aiRoutes());
+  app.use("/api", aiRoutes);
   app.use("/api", knowledgeRoutes);
   app.use("/api", coverageRoutes);
   app.use("/api", notFound);

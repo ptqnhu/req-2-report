@@ -1,12 +1,12 @@
-import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { isMap, isScalar, Pair, parse, parseDocument, Scalar, stringify, YAMLMap } from "yaml";
-import { KNOWLEDGE_DIR } from "./ai/knowledge.js";
-import { readSchemaFile, SCHEMA_DIR } from "./ai/schema.js";
+import { KNOWLEDGE_DIR } from "./knowledgeBase.js";
+import { readSchemaFile, schemaTables, SCHEMA_DIR } from "./schemaFiles.js";
 import { splitSchema } from "./ai/context.js";
-import { askJson } from "./ai/queryWriter.js";
+import { askJson } from "./ai/askJson.js";
 import { loadKnowledgeTracker } from "./knowledgeTracker.js";
+import { backupPrefix, readEditable, versionOf, writeWithBackup } from "./editableFile.js";
 import { HttpError } from "../lib/errors.js";
 
 // Reading, editing and AI-refining one item of the knowledge base for the Knowledge page. An item is a glossary term
@@ -15,17 +15,7 @@ import { HttpError } from "../lib/errors.js";
 // the old file in knowledge/.history/, since these files aren't in git.
 
 const text = (v) => (v == null ? "" : String(v).trim());
-const hash = (s) => createHash("sha1").update(s).digest("hex");
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** A file's text with LF line endings and no BOM, and how to put them back. */
-async function readRaw(path) {
-  let raw;
-  try { raw = await readFile(path, "utf8"); } catch { throw new HttpError(404, "That knowledge file is missing. Reload the page."); }
-  const bom = raw.startsWith("﻿");
-  const crlf = raw.includes("\r\n");
-  return { raw, body: raw.replace(/^﻿/, "").replace(/\r\n/g, "\n"), restore: (s) => (bom ? "﻿" : "") + (crlf ? s.replace(/\n/g, "\r\n") : s) };
-}
 
 /**
  * Where an item lives: { file, entry } where entry is { list: [...path to the YAML list], match } for one list entry,
@@ -73,11 +63,7 @@ function ordered(v) {
 const isMd = (file) => /\.md$/i.test(file);
 
 /** Words to look for when finding what mentions an item: a term's name, or a table's full name. */
-function namesOf(item) {
-  if (item.section === "Glossary") return [item.name];
-  if (item.section === "Tables") return [item.name];
-  return [];
-}
+const namesOf = (item) => (item.section === "Glossary" || item.section === "Tables" ? [item.name] : []);
 
 /** A matcher for a name in text: whole words; a term with capitals matches case-sensitively, a table name never. */
 function matcher(name, { table } = {}) {
@@ -117,7 +103,7 @@ function relatedTo(item, items, gotchas) {
 export async function readItem(id, dir = KNOWLEDGE_DIR) {
   const { items } = await loadKnowledgeTracker(dir, { withText: true });
   const { item, file, entry } = locate(id, items);
-  const { body } = await readRaw(join(dir, file));
+  const { body } = await readEditable(join(dir, file));
   let editable = body;
   if (entry) {
     const doc = parseDocument(body);
@@ -127,7 +113,7 @@ export async function readItem(id, dir = KNOWLEDGE_DIR) {
   if (!isMd(file)) { try { value = ordered(parse(editable, { mapAsMap: true })); } catch { value = null; } }
   const gotchas = await readFile(join(dir, "gotchas.md"), "utf8").catch(() => "");
   const { text: _t, ...shown } = item;
-  return { ...shown, format: isMd(file) ? "markdown" : "yaml", text: editable, version: hash(body), value,
+  return { ...shown, format: isMd(file) ? "markdown" : "yaml", text: editable, version: versionOf(body), value,
     related: relatedTo(item, items, gotchas) };
 }
 
@@ -158,8 +144,8 @@ export async function saveItem(id, edited, version, dir = KNOWLEDGE_DIR) {
   const { items } = await loadKnowledgeTracker(dir);
   const { file, entry } = locate(id, items);
   const path = join(dir, file);
-  const { raw, body, restore } = await readRaw(path);
-  if (hash(body) !== version) {
+  const { raw, body, restore } = await readEditable(path);
+  if (versionOf(body) !== version) {
     throw new HttpError(409, "Someone changed this file since you opened it. Copy your edit, reload, and try again.");
   }
   const clean = String(edited).replace(/\r\n/g, "\n").replace(/\s+$/, "");
@@ -191,23 +177,7 @@ export async function saveItem(id, edited, version, dir = KNOWLEDGE_DIR) {
   return { id: newId, changed: true };
 }
 
-const backupPrefix = (file) => `${file.replace(/[\\/]/g, "__")}.`;
-
-/** Copies the old file to knowledge/.history/, then writes the new one. Returns the copy's file name. */
-export async function writeWithBackup(dir, file, raw, next) {
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const name = `${backupPrefix(file)}${stamp}.bak`;
-  const backup = join(dir, ".history", name);
-  await mkdir(dirname(backup), { recursive: true });
-  await writeFile(backup, raw, "utf8");
-  await writeFile(join(dir, file), next, "utf8");
-  return name;
-}
-
-/** The version a file's text has, as readItem and the column dictionary give it: the hash of it with LF and no BOM. */
-export const versionOf = (raw) => hash(String(raw).replace(/^﻿/, "").replace(/\r\n/g, "\n"));
-
-export const COLUMN_STATUSES = ["undefined", "not_used", "defined"];
+const COLUMN_STATUSES = ["undefined", "not_used", "defined"];
 
 /**
  * The schema file's data type for a column of the table file's table (tables/<db>/<table>.yaml): its type ("" when
@@ -216,17 +186,9 @@ export const COLUMN_STATUSES = ["undefined", "not_used", "defined"];
 async function schemaColumn(file, column, schemaDir) {
   const [, db, f] = file.split("/");
   const table = f.replace(/\.ya?ml$/i, "").toLowerCase();
-  for (const line of String((await readSchemaFile(db, schemaDir)) || "").split(/\r?\n/)) {
-    const m = line.match(/^(?:\w+\.)?(\w+) \((?:table|view)\):\s*(.*)$/);
-    if (m && m[1].toLowerCase() === table) {
-      for (const p of m[2].split(",")) {
-        const [name, ...type] = p.trim().split(/\s+/);
-        if (name && name.toLowerCase() === column.toLowerCase()) return type.join(" ");
-      }
-      return null;
-    }
-  }
-  return null;
+  const t = schemaTables(await readSchemaFile(db, schemaDir)).find((x) => x.table.toLowerCase() === table);
+  const c = t?.columns.find((x) => x.name.toLowerCase() === column.toLowerCase());
+  return c ? c.type : null;
 }
 
 /** The sections of a table file whose keys are column names. */
@@ -269,7 +231,7 @@ const typeIn = (value) => (isMap(value) ? text(value.get("type")) : "");
  * meaning:, or taken out when `t` is blank. A one-line definition becomes meaning: and type:, and goes back to one
  * line when its type is taken out.
  */
-export function withType(block, name, t) {
+function withType(block, name, t) {
   const one = parseDocument(block.join("\n"));
   const pair = one.contents?.items?.[0];
   const node = pair?.value;
@@ -331,7 +293,7 @@ async function openTable(file, column, version, dir) {
   const { item } = locate(file, items);
   if (item.section !== "Tables" || !/\.ya?ml$/i.test(file)) throw new HttpError(422, "Only a table file's columns can be changed.");
   if (!/^\w+$/.test(column)) throw new HttpError(422, "That isn't a column name.");
-  const { raw, body, restore } = await readRaw(join(dir, file));
+  const { raw, body, restore } = await readEditable(join(dir, file));
   if (versionOf(raw) !== version) {
     throw new HttpError(409, "Someone changed this table file since the page read it. Reload, and try again.");
   }
@@ -444,7 +406,7 @@ export async function addColumn(file, column, definition, type, version, dir = K
   const { items } = await loadKnowledgeTracker(dir);
   const { item } = locate(file, items);
   if (item.section !== "Tables" || !/\.ya?ml$/i.test(file)) throw new HttpError(422, "Columns can only be added to a table file.");
-  const { raw } = await readRaw(join(dir, file));
+  const { raw } = await readEditable(join(dir, file));
   if (versionOf(raw) !== version) {
     throw new HttpError(409, "Someone changed this table file since the page read it. Reload, and try again.");
   }
@@ -495,7 +457,7 @@ export async function undoColumnChange(file, backup, version, dir = KNOWLEDGE_DI
   if (item.section !== "Tables") throw new HttpError(422, "Only a table file's column changes can be undone.");
   // Only that file's own copies, by name: a request can't name another path
   if (!backup.startsWith(backupPrefix(file)) || !/^[\w.-]+\.bak$/.test(backup)) throw new HttpError(422, "That isn't a copy of this table file.");
-  const { raw } = await readRaw(join(dir, file));
+  const { raw } = await readEditable(join(dir, file));
   if (versionOf(raw) !== version) {
     throw new HttpError(409, "The table file changed again since, so it can't be undone here. Its earlier copies are in knowledge/.history/.");
   }
@@ -546,7 +508,7 @@ export async function unconfirmItem(id, version, dir = KNOWLEDGE_DIR) {
   return saveItem(id, withConfirmed(detail.text, null), version, dir);
 }
 
-export const REFINE_INSTRUCTIONS =`You help analysts at LoanMart keep up the knowledge base that a SQL-writing assistant
+const REFINE_INSTRUCTIONS = `You help analysts at LoanMart keep up the knowledge base that a SQL-writing assistant
 reads: business terms, loan stages and table notes, written in YAML (Markdown for gotchas.md). You edit ONE item at a
 time and return the whole item, edited, in the same format.
 
@@ -567,7 +529,7 @@ time and return the whole item, edited, in the same format.
 - still_open: the item's questions that are still unanswered after your edit, as they now read in the item.`;
 
 /** Added when the analyst asks for a refined, concise definition (the "Answer questions" and "Refine definition" forms). */
-export const CONCISE_INSTRUCTIONS = `Make the definition refined and concise (after folding in anything the analyst gave):
+const CONCISE_INSTRUCTIONS = `Make the definition refined and concise (after folding in anything the analyst gave):
 - The meaning opens with one plain sentence saying what it is in business terms, then the rule a report needs (the
   SQL condition, the codes and what they mean, which date to use), then only the caveats that change a query.
 - Merge overlapping sentences, cut repetition, filler and history that doesn't affect a query. Prefer short bullets
@@ -575,7 +537,7 @@ export const CONCISE_INSTRUCTIONS = `Make the definition refined and concise (af
 - Keep every fact, code, value and caveat that matters; never drop one to save words. Never shorten SQL.
 - Keep the other fields (synonyms, sql, date_column...) and their order; tidy their wording only if it's unclear.`;
 
-export const REFINE_SCHEMA = {
+const REFINE_SCHEMA = {
   type: "object",
   properties: {
     text: { type: "string", description: "The whole item, edited, in the same format." },
@@ -597,7 +559,7 @@ async function refineContext(detail, dir, max = 80_000) {
   const parts = [];
   const readme = await readFile(join(dir, "README.md"), "utf8").catch(() => "");
   if (readme) parts.push(`## How the knowledge base is written (knowledge/README.md)\n${readme}`);
-  const { body } = await readRaw(join(dir, detail.file)).catch(() => ({ body: "" }));
+  const { body } = await readEditable(join(dir, detail.file)).catch(() => ({ body: "" }));
   const header = headerOf(body);
   if (header) parts.push(`## The header of ${detail.file}\n${header}`);
 

@@ -1,7 +1,7 @@
 import { tokens } from "@req-2-report/shared";
 
 /** Guesses a type from a column name. Returns [type, reason] or null. Rule order matters. */
-export function nameType(name) {
+function nameType(name) {
   const t = tokens(name);
   if (!t.length) return null;
   const last = t[t.length - 1];
@@ -23,7 +23,7 @@ const DECIMAL = new Set(["decimal", "numeric", "float", "real"]);
 const DATETIME = new Set(["datetime", "datetime2", "smalldatetime", "datetimeoffset"]);
 
 /**
- * Maps a SQL Server type (as reported by sp_describe_first_result_set, e.g. "decimal(10,2)")
+ * Maps a SQL Server type (e.g. "decimal(10,2)", as the AI reports the query's columns)
  * to one of the app's types. The SQL type decides the family; for plain decimals the column
  * name can refine it to Currency or Percentage. Returns [type, reason].
  */

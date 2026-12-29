@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { HttpError } from "../lib/errors.js";
 import { fromSqlServerType } from "./typeInference.js";
 
-export const newKey = () => "c" + randomUUID().slice(0, 8);
+const newKey = () => "c" + randomUUID().slice(0, 8);
 
 /**
  * The report's columns from the AI's list of what the query returns ([{ name, type }], type a SQL Server type).

@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readItem, saveItem, refineItem, confirmItem, unconfirmItem } from "../src/services/knowledgeEditor.js";
+import { versionOf } from "../src/services/editableFile.js";
 
 const GLOSSARY = `# ══ Funding ══
 
@@ -82,8 +83,6 @@ test("knowledge editor: refine sends the draft, the request and related items, a
   const dir = await setup();
   let sent;
   const fake = { backend: "cli", run: undefined };
-  const { askJson } = await import("../src/services/ai/queryWriter.js");
-  assert.ok(askJson);
   // A backend stand-in: the CLI backend's `run` hook returns what the CLI would print.
   fake.cliPath = "claude";
   fake.run = async (cli, args, input) => {
@@ -194,7 +193,7 @@ test("knowledge editor: unconfirm removes confirmed and confirmed_by and leaves 
 });
 
 test("knowledge editor: sets a column to not defined yet, not used or defined, changing only its lines, with its type", async () => {
-  const { setColumnStatus, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { setColumnStatus } = await import("../src/services/knowledgeEditor.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
   const { tmpdir: td } = await import("node:os");
   const { join: j } = await import("node:path");
@@ -268,7 +267,7 @@ test("knowledge editor: sets a column to not defined yet, not used or defined, c
 });
 
 test("knowledge editor: a column change can be undone, but not after the file changed again", async () => {
-  const { setColumnStatus, undoColumnChange, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { setColumnStatus, undoColumnChange } = await import("../src/services/knowledgeEditor.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
   const { tmpdir: td } = await import("node:os");
   const { join: j } = await import("node:path");
@@ -289,7 +288,7 @@ test("knowledge editor: a column change can be undone, but not after the file ch
 });
 
 test("knowledge editor: sets, changes and takes out a column's data type, as type: under the column", async () => {
-  const { setColumnType, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { setColumnType } = await import("../src/services/knowledgeEditor.js");
   const { loadColumnDictionary } = await import("../src/services/columnDictionary.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
   const { tmpdir: td } = await import("node:os");
@@ -366,7 +365,7 @@ test("column dictionary: a defined column with no data type counts as incomplete
 });
 
 test("knowledge editor: adds a new column, defined or incomplete, with its type, and one Undo takes it all back", async () => {
-  const { addColumn, undoColumnChange, versionOf } = await import("../src/services/knowledgeEditor.js");
+  const { addColumn, undoColumnChange } = await import("../src/services/knowledgeEditor.js");
   const { loadColumnDictionary } = await import("../src/services/columnDictionary.js");
   const { readFile: read, mkdir: md, mkdtemp: mt, writeFile: wf } = await import("node:fs/promises");
   const { tmpdir: td } = await import("node:os");

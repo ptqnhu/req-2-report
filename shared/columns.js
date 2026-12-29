@@ -1,5 +1,5 @@
 import { NUMERIC } from "./constants.js";
-import { prettify } from "./text.js";
+import { prettify, idLike } from "./text.js";
 
 /**
  * Merges the selected query columns with the template's per-column settings.
@@ -31,5 +31,8 @@ export function alignOf(c) {
   if (c.type === "Boolean") return "center";
   return "left";
 }
+
+/** How a column is totalled: "sum", "avg" for percentages, or null (not a number, or an ID-like number). */
+export const totalKind = (c) => (!NUMERIC.has(c.type) || idLike(c.name) ? null : c.type === "Percentage" ? "avg" : "sum");
 
 export const keyBy = (cols) => Object.fromEntries(cols.map((c) => [c.key, c]));
